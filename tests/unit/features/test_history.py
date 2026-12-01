@@ -18,7 +18,7 @@ import pytest
 from moto import mock_aws
 
 from airwatch.features import history
-from airwatch.features.build import FEATURE_COLUMNS, build_features
+from airwatch.features.build import FEATURE_COLUMNS, KEY_COLUMNS, build_features
 from airwatch.observations.aqs_bulk import MANIFEST_KEY
 from airwatch.observations.aqs_bulk import Part as AqsPart
 from airwatch.observations.schema import concat_hourly
@@ -62,7 +62,10 @@ def _seed(store: S3Store, *, with_2025: bool = True) -> None:
     """Both sites: AQS for Dec 2024 (and Jan 2025), ERA5 for the last days of 2024."""
     manifest: dict[str, dict[str, int]] = {}
     for site in SITES:
-        dec = concat_hourly(pm_day(LAST - timedelta(days=k), 10.0, site=site) for k in range(1, 9))
+        dec = concat_hourly(
+            pm_day(LAST - timedelta(days=k), [k + h / 10 for h in range(24)], site=site)
+            for k in range(1, 9)
+        )
         part = AqsPart(site, 2024)
         _put(store, part.key, dec)
         manifest[part.key] = {"rows": len(dec)}
@@ -141,15 +144,19 @@ def test_a_well_formed_table_passes_the_shape_check(store: S3Store) -> None:
 @pytest.mark.parametrize(
     ("damage", "reason"),
     [
-        (lambda t: t.iloc[1:], r"5 rows, expected 6 \(2 monitors x 3 days\)"),
-        (lambda t: pd.concat([t, t.iloc[:1]]), r"1 duplicate \(monitor, target day\)"),
+        (lambda t: t.iloc[1:], r"^5 rows, expected 6 \(2 monitors x 3 days\)$"),
+        (lambda t: pd.concat([t, t.iloc[:1]]), r"^1 duplicate \(monitor, target day\) rows$"),
+        (
+            lambda t: pd.concat([t, t.iloc[:1].assign(temp_mean=-1.0)]),
+            r"^1 duplicate \(monitor, target day\) rows$",
+        ),
         (
             lambda t: t.assign(target_day=t["target_day"].replace({LAST: LAST + timedelta(1)})),
-            r"target days outside 2009-01-01 to 2024-12-31",
+            r"^2 target days outside 2009-01-01 to 2024-12-31$",
         ),
-        (lambda t: t.drop(columns=["temp_mean"]), r"columns differ from D-062's"),
+        (lambda t: t.drop(columns=["temp_mean"]), r"^columns differ from D-062's$"),
     ],
-    ids=["missing-row", "duplicate-row", "day-outside", "columns"],
+    ids=["missing-row", "duplicate-row", "duplicate-key", "day-outside", "columns"],
 )
 def test_a_misshapen_table_is_refused_with_its_reason(
     store: S3Store, damage: object, reason: str
@@ -161,31 +168,56 @@ def test_a_misshapen_table_is_refused_with_its_reason(
 
 def test_the_summary_counts_blanks_per_feature_and_by_monitor_year(store: S3Store) -> None:
     table = _table(store)
+    assert table[list(FEATURE_COLUMNS)].notna().all().all(), "the seed has every feature"
     table.loc[table["site_id"] == SITE_B, "pm_mean_d1"] = float("nan")
+    table.loc[0, "temp_mean"] = float("nan")
     s = history.summarise(table)
     assert s["rows"] == 6
+    assert s["monitors"] == 2
     assert s["first_day"] == "2024-12-29" and s["last_day"] == "2024-12-31"
     assert s["blank_cells"]["pm_mean_d1"] == 3
-    assert s["blank_cells"]["temp_mean"] == 0
+    assert s["blank_cells"]["temp_mean"] == 1
     assert set(s["blank_cells"]) == set(FEATURE_COLUMNS)
-    assert s["complete_rows"] == 3
+    assert s["complete_rows"] == 2
     assert s["pm_mean_d1_blank_by_monitor_year"] == {SITE_A: {"2024": 0}, SITE_B: {"2024": 3}}
 
 
-def test_a_run_saves_the_table_and_a_counts_only_report(store: S3Store, tmp_path: Path) -> None:
-    _seed(store)
-    summary = history.run(
-        store,
-        SITES,
-        PHOENIX,
-        DAYS,
-        out_dir=tmp_path / "features",
-        report_dir=tmp_path / "reports",
-        years=range(2024, 2025),
+def test_the_markdown_report_reads_exactly() -> None:
+    summary = {
+        "rows": 6,
+        "monitors": 2,
+        "first_day": "2024-12-29",
+        "last_day": "2024-12-31",
+        "complete_rows": 2,
+        "blank_cells": {"pm_mean_d1": 3, "temp_mean": 1},
+    }
+    assert history.render_markdown(summary) == (
+        "# Development-period feature table\n"
+        "\n"
+        "6 rows: 2 monitors, 2024-12-29 to 2024-12-31. 2 rows have every feature.\n"
+        "\n"
+        "| Feature | Blank rows |\n"
+        "| --- | ---: |\n"
+        "| pm_mean_d1 | 3 |\n"
+        "| temp_mean | 1 |\n"
     )
-    table = pd.read_parquet(tmp_path / "features" / history.TABLE_NAME)
-    assert len(table) == summary["rows"] == 6
-    report = json.loads((tmp_path / "reports" / "features.json").read_text(encoding="utf-8"))
-    assert report == summary
-    md = (tmp_path / "reports" / "features.md").read_text(encoding="utf-8")
-    assert "6 rows" in md and "pm_mean_d1" in md
+
+
+def test_a_run_saves_the_table_and_a_counts_only_report(store: S3Store, tmp_path: Path) -> None:
+    """Twice into nested folders: a rerun overwrites, and the table is the Phoenix-day build."""
+    _seed(store)
+    out, reports = tmp_path / "a" / "features", tmp_path / "b" / "reports"
+    for _ in range(2):
+        summary = history.run(
+            store, SITES, PHOENIX, DAYS, out_dir=out, report_dir=reports, years=range(2024, 2025)
+        )
+    path = out / history.TABLE_NAME
+    table = pd.read_parquet(path)
+    assert list(table.columns) == [*KEY_COLUMNS, *FEATURE_COLUMNS]
+    assert isinstance(table.index, pd.RangeIndex), "no stored index"
+    pm, wx = history.load_inputs(store, SITES, PHOENIX, years=range(2024, 2025))
+    expected = build_features(pm, wx, DAYS, sites=SITES, tz=PHOENIX)
+    pd.testing.assert_frame_equal(table, expected)
+    assert summary == history.summarise(expected)
+    assert json.loads((reports / "features.json").read_text(encoding="utf-8")) == summary
+    assert (reports / "features.md").read_text(encoding="utf-8") == history.render_markdown(summary)

@@ -16,7 +16,7 @@ line** (2026-12-16) · **D: Complete**.
 | T0c | [#3](https://github.com/siddharthps/pm25-forecast/issues/3) | AWS hygiene and project identity | A | closed 2026-11-25 (old key, user and policy deleted); register completed (#96) |
 | T0d | [#4](https://github.com/siddharthps/pm25-forecast/issues/4) | Create the new public GitHub repo | A | closed |
 | T1 | [#5](https://github.com/siddharthps/pm25-forecast/issues/5) | Day-zero scaffold and quality gates | A | closed |
-| T2 | [#6](https://github.com/siddharthps/pm25-forecast/issues/6) | CI on GitHub Actions | A | open: merged (#39); closes after the 11-23 lock-job PR passes CI |
+| T2 | [#6](https://github.com/siddharthps/pm25-forecast/issues/6) | CI on GitHub Actions | A | closed 2026-11-23 (merged #39) |
 | T3 | [#7](https://github.com/siddharthps/pm25-forecast/issues/7) | Typed config and time rules | A | closed |
 | T3b | [#8](https://github.com/siddharthps/pm25-forecast/issues/8) | Terraform base: data buckets and permissions | A | closed |
 | T4 | [#9](https://github.com/siddharthps/pm25-forecast/issues/9) | City data check (D-006) | B | closed |
@@ -31,7 +31,7 @@ line** (2026-12-16) · **D: Complete**.
 | T11 | [#18](https://github.com/siddharthps/pm25-forecast/issues/18) | Docs stub, number check and README skeleton | B | closed (merged #84, 2026-11-22 UTC, D-043) |
 | T14 | [#19](https://github.com/siddharthps/pm25-forecast/issues/19) | Weather ingestion | C | closed 2026-11-25 (#125, #127, #128; D-051, D-052, D-053) |
 | T12b | [#20](https://github.com/siddharthps/pm25-forecast/issues/20) | Validation, remaining problem classes and weather sources | C | closed (#129, D-054, 2026-11-24) |
-| T15 | [#21](https://github.com/siddharthps/pm25-forecast/issues/21) | Leakage-safe features | C | open |
+| T15 | [#21](https://github.com/siddharthps/pm25-forecast/issues/21) | Leakage-safe features | C | closed 2026-12-01 (#147, #153; D-062) |
 | T16 | [#22](https://github.com/siddharthps/pm25-forecast/issues/22) | CV harness and baselines | C | open |
 | T17 | [#23](https://github.com/siddharthps/pm25-forecast/issues/23) | MLflow backend and promotion pointer | C | open |
 | T18 | [#24](https://github.com/siddharthps/pm25-forecast/issues/24) | Ridge + Random Forest (CV only) | C | open |
@@ -53,7 +53,7 @@ line** (2026-12-16) · **D: Complete**.
 | Issue | Title | Found in | Milestone |
 | --- | --- | --- | --- |
 | [#42](https://github.com/siddharthps/pm25-forecast/issues/42) | Mutation testing (mutmut) on the existing core logic (merged #95, 2026-11-22 UTC, D-048) | T3b | B |
-| [#43](https://github.com/siddharthps/pm25-forecast/issues/43) | uv-lock job: idempotency and step-failure tests (merged #94; open until a real run opens a PR with CI) | T3b | B |
+| [#43](https://github.com/siddharthps/pm25-forecast/issues/43) | uv-lock job: idempotency and step-failure tests (merged #94; closed 2026-11-23) | T3b | B |
 | [#52](https://github.com/siddharthps/pm25-forecast/issues/52) | Log timestamps in UTC with the zone shown (one logging setup) (merged #92, 2026-11-22 UTC) | T12a | B |
 | [#56](https://github.com/siddharthps/pm25-forecast/issues/56) | Forecast failure log prints the exception message, not only its type (merged #91, 2026-11-22 UTC) | comment audit (#55) | B |
 | [#57](https://github.com/siddharthps/pm25-forecast/issues/57) | AirNow POC: replace the 0 sentinel or record it (merged #93, 2026-11-22 UTC, D-047) | comment audit (#55) | B |
@@ -85,6 +85,7 @@ line** (2026-12-16) · **D: Complete**.
 | [#122](https://github.com/siddharthps/pm25-forecast/issues/122) | Lock job: a 7-day cooldown on new Python releases, as for Actions (fill-in, D-050; merged #133, D-056, 2026-11-24) | #119 (a 2-minute-old release, 2026-11-23) | C |
 | [#124](https://github.com/siddharthps/pm25-forecast/issues/124) | Core suite back under its 30 s goal after T14's weather tests (fill-in, D-050; merged #135, D-057, 2026-11-24) | T14 (#19), 2026-11-24 | C |
 | [#150](https://github.com/siddharthps/pm25-forecast/issues/150) | Weekly lock PR fails CI: `uv lock --check` rejects the job's 7-day wait (merged #151, D-063, 2026-12-01; closed after #119's CI passed) | the 2026-11-30 health check (#119's CI) | C |
+| [#154](https://github.com/siddharthps/pm25-forecast/issues/154) | Core suite back under its 30 s goal after T15's tests (fill-in, D-050; quiet median 33.0 s on 2026-12-01) | #21's quiet suite timing, 2026-12-01 | C |
 
 The **State** column is a snapshot. GitHub is the source of truth, and this column is not kept in
 sync.

@@ -149,6 +149,23 @@ def test_load_reads_every_manifest_part_and_nothing_else(store: S3Store) -> None
     assert sorted(df["site_id"].unique()) == [SITE_A, SITE_B]
 
 
+def test_load_with_years_never_reads_another_years_part(store: S3Store) -> None:
+    a, later = Part(SITE_A, 2024), Part(SITE_A, 2025)
+    put_part(store, a, frame(varying(24)))
+    put_part(store, later, frame(varying(7)))
+    manifest = {"version": 1, "parts": {a.key: {"rows": 24}, later.key: {"rows": 99}}}
+    store.put(MANIFEST_KEY, json.dumps(manifest).encode())
+    df, n_parts = load_aqs_bulk(store, years=range(2009, 2025))
+    assert (n_parts, len(df)) == (1, 24), "the 2025 part was read (its row count would fail)"
+
+
+def test_load_with_years_refuses_a_key_without_a_year(store: S3Store) -> None:
+    odd = "raw/aqs/hourly/site=040130019/all.parquet"
+    store.put(MANIFEST_KEY, json.dumps({"version": 1, "parts": {odd: {"rows": 0}}}).encode())
+    with pytest.raises(ValueError, match=r"not an AQS part key: raw/aqs/hourly/site=040130019/all"):
+        load_aqs_bulk(store, years=range(2009, 2025))
+
+
 def test_load_refuses_a_part_whose_rows_disagree_with_the_manifest(store: S3Store) -> None:
     a = Part(SITE_A, 2024)
     put_part(store, a, frame(varying(24)))

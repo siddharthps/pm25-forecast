@@ -19,8 +19,9 @@ import argparse
 import io
 import json
 import logging
+import re
 import sys
-from collections.abc import Sequence
+from collections.abc import Container, Sequence
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -59,6 +60,7 @@ log = logging.getLogger(__name__)
 
 REPORT_VERSION = 1
 REPORT_DIR = Path("data/reports/validation")
+_PART_YEAR = re.compile(r"/year=(\d{4})\.parquet$")
 REFERENCE_NOTE = "aqs monitors + airnow site list"
 MARKDOWN_ITEM_CAP = 20
 
@@ -157,12 +159,19 @@ def save_report(report: dict[str, Any], out_dir: Path) -> tuple[Path, Path]:
     return json_path, md_path
 
 
-def load_aqs_bulk(store: S3Store) -> tuple[pd.DataFrame, int]:
-    """Every part the manifest lists, stacked; and how many parts. Checks each part's row count."""
+def load_aqs_bulk(
+    store: S3Store, *, years: Container[int] | None = None
+) -> tuple[pd.DataFrame, int]:
+    """Every part the manifest lists, stacked; and how many parts. Checks each part's row count.
+
+    With `years`, only parts for those years are read; the others are never fetched.
+    """
     raw = store.get(MANIFEST_KEY)
     if raw is None:
         raise FileNotFoundError("no AQS bulk manifest in the bucket: run the download first")
     parts: dict[str, dict[str, Any]] = json.loads(raw)["parts"]
+    if years is not None:
+        parts = {k: v for k, v in parts.items() if _part_year(k) in years}
     frames = []
     for key in sorted(parts):
         data = store.get(key)
@@ -175,6 +184,13 @@ def load_aqs_bulk(store: S3Store) -> tuple[pd.DataFrame, int]:
     hourly = concat_hourly(frames)
     validate_hourly(hourly)
     return hourly, len(parts)
+
+
+def _part_year(key: str) -> int:
+    match = _PART_YEAR.search(key)
+    if match is None:
+        raise ValueError(f"not an AQS part key: {key}")
+    return int(match.group(1))
 
 
 def _aqs_window(today: date, tz: ZoneInfo) -> Window:

@@ -131,7 +131,8 @@ T14 weather → T12b validation (rest) → T15 features → T16 CV harness + bas
   T27); #82 the `/report/` deploy, dry-run and kept off until T28
 - [x] T12b: Validation: remaining problem classes + weather sources (D-021)
   (2026-11-24, D-054, #129)
-- [ ] T15: Leakage-safe features + property tests + mutation testing
+- [x] T15: Leakage-safe features + property tests + mutation testing
+  (2026-12-01, D-062, #147, #153)
 - [ ] T16: CV harness + 3 baselines (must reproduce a hand-computed persistence MAE first)
 - [ ] T17: MLflow backend (OQ-2) + promotion pointer
 - [ ] T18: Ridge + Random Forest (CV only)

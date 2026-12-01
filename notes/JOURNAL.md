@@ -2394,7 +2394,7 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
 2. **#146** (the live run's issue-instant edge, size S).
 3. Waypoints (D-050): 12-05 T15–T17 · 12-12 check-in · 12-16 cut line · 12-23 freeze.
 
-## 2026-12-01: T15 (#21) on real data, branch `21-features-real` (CST, 13:15 to 14:50)
+## 2026-12-01: T15 (#21) on real data, branch `21-features-real` (CST, 13:15 to 15:10)
 
 - **The real-data build** (#21's first box): a scratch run first, timed on one month (3.6 s,
   118 ms per target day), then the whole development period. Owner's choice (the recommended
@@ -2425,8 +2425,15 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
   - `run` (11): `to_parquet` with `index=None` or the default (a RangeIndex is stored as
     metadata and reads back the same), the JSON indent (layout only), and the `write_text`
     encoding (`None`, `UTF-8`, the default; both reports are ASCII).
-- **Suite:** 1,114 passed. Three back-to-back runs, 38.6 / 42.1 / 39.0 s (median 39.0), with
-  Firefox busy (about 25 % load at idle), so not a quiet timing under D-057; still to do.
+- **Suite timing (D-057):** a first three runs (median 39.0 s) had Firefox busy, so they don't
+  count. Quiet runs at 14:48 to 15:05, only VS Code open (about 14 % load):
+  - `main` (`0a32967`): 30.96 / 31.14 / 31.90 s, median **31.1 s**: already over the 30 s goal
+    since T15's first slice (#147);
+  - the branch as first written: 33.71 / 34.73 / 34.43 s, median 34.4 s (16 tests, each with
+    its own moto bucket, five rebuilding one table);
+  - after sharing one seeded bucket (its own name, so damaging tests can't reach it) and one
+    built table across the read-only tests: 33.51 / 33.03 / 32.58 s, median **33.0 s**, about
+    2 s over `main`. CI's 75 s limit (D-046) is far off. Back under 30 s is its own work.
 
 ### Traps found
 
@@ -2436,5 +2443,5 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
 
 ### Next
 
-1. A quiet three-run suite timing (D-057) with heavy apps closed.
-2. #21's PR; then **#146**; then **T16** (#22), aiming at the 12-05 waypoint.
+1. #21's PR; then **#146**; then **T16** (#22), aiming at the 12-05 waypoint.
+2. The suite back under its 30 s goal (D-057): an issue, with the owner's OK.

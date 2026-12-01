@@ -28,6 +28,7 @@ from airwatch.weather.openmeteo import Source
 from tests.unit.features.helpers import PHOENIX, SITE_A, SITE_B, SITES, pm_day, weather_day
 
 BUCKET = "test-private-bucket"
+SHARED_BUCKET = "test-shared-read-only-bucket"
 LAST = history.DEV_LAST
 DAYS = [LAST - timedelta(days=2), LAST - timedelta(days=1), LAST]
 
@@ -80,15 +81,31 @@ def _seed(store: S3Store, *, with_2025: bool = True) -> None:
     store.put(MANIFEST_KEY, json.dumps({"version": 1, "parts": manifest}).encode())
 
 
+@pytest.fixture(scope="module")
+def seeded() -> Iterator[S3Store]:
+    """One seeded bucket for the tests that only read it; the others get their own."""
+    with mock_aws():
+        s3 = boto3.client("s3", region_name="us-east-1")
+        s3.create_bucket(Bucket=SHARED_BUCKET)
+        bucket = S3Store(s3, SHARED_BUCKET)
+        _seed(bucket)
+        yield bucket
+
+
+@pytest.fixture(scope="module")
+def built(seeded: S3Store) -> pd.DataFrame:
+    pm, wx = history.load_inputs(seeded, SITES, PHOENIX, years=range(2024, 2025))
+    return build_features(pm, wx, DAYS, sites=SITES, tz=PHOENIX)
+
+
 def test_the_development_period_is_d008s() -> None:
     assert (date(2009, 1, 1), date(2024, 12, 31)) == (history.DEV_FIRST, history.DEV_LAST)
     days = history.dev_days()
     assert (days[0], days[-1], len(days)) == (history.DEV_FIRST, history.DEV_LAST, 5844)
 
 
-def test_no_2025_part_is_ever_read(store: S3Store) -> None:
-    _seed(store)
-    recording = RecordingStore(store)
+def test_no_2025_part_is_ever_read(seeded: S3Store) -> None:
+    recording = RecordingStore(seeded)
     pm, wx = history.load_inputs(recording, SITES, PHOENIX, years=range(2024, 2025))
     assert recording.read, "the loader read nothing"
     assert not [k for k in recording.read if "year=2025" in k or "year=2026" in k]
@@ -131,14 +148,8 @@ def test_a_missing_weather_part_stops_the_run(store: S3Store) -> None:
         history.load_inputs(store, SITES, PHOENIX, years=range(2024, 2025))
 
 
-def _table(store: S3Store) -> pd.DataFrame:
-    _seed(store)
-    pm, wx = history.load_inputs(store, SITES, PHOENIX, years=range(2024, 2025))
-    return build_features(pm, wx, DAYS, sites=SITES, tz=PHOENIX)
-
-
-def test_a_well_formed_table_passes_the_shape_check(store: S3Store) -> None:
-    history.check_table(_table(store), SITES, DAYS)
+def test_a_well_formed_table_passes_the_shape_check(built: pd.DataFrame) -> None:
+    history.check_table(built, SITES, DAYS)
 
 
 @pytest.mark.parametrize(
@@ -159,15 +170,15 @@ def test_a_well_formed_table_passes_the_shape_check(store: S3Store) -> None:
     ids=["missing-row", "duplicate-row", "duplicate-key", "day-outside", "columns"],
 )
 def test_a_misshapen_table_is_refused_with_its_reason(
-    store: S3Store, damage: object, reason: str
+    built: pd.DataFrame, damage: object, reason: str
 ) -> None:
-    table = damage(_table(store))  # type: ignore[operator]
+    table = damage(built.copy())  # type: ignore[operator]
     with pytest.raises(history.TableShapeError, match=reason):
         history.check_table(table, SITES, DAYS)
 
 
-def test_the_summary_counts_blanks_per_feature_and_by_monitor_year(store: S3Store) -> None:
-    table = _table(store)
+def test_the_summary_counts_blanks_per_feature_and_by_monitor_year(built: pd.DataFrame) -> None:
+    table = built.copy()
     assert table[list(FEATURE_COLUMNS)].notna().all().all(), "the seed has every feature"
     table.loc[table["site_id"] == SITE_B, "pm_mean_d1"] = float("nan")
     table.loc[0, "temp_mean"] = float("nan")
@@ -203,21 +214,19 @@ def test_the_markdown_report_reads_exactly() -> None:
     )
 
 
-def test_a_run_saves_the_table_and_a_counts_only_report(store: S3Store, tmp_path: Path) -> None:
+def test_a_run_saves_the_table_and_a_counts_only_report(
+    seeded: S3Store, built: pd.DataFrame, tmp_path: Path
+) -> None:
     """Twice into nested folders: a rerun overwrites, and the table is the Phoenix-day build."""
-    _seed(store)
     out, reports = tmp_path / "a" / "features", tmp_path / "b" / "reports"
     for _ in range(2):
         summary = history.run(
-            store, SITES, PHOENIX, DAYS, out_dir=out, report_dir=reports, years=range(2024, 2025)
+            seeded, SITES, PHOENIX, DAYS, out_dir=out, report_dir=reports, years=range(2024, 2025)
         )
-    path = out / history.TABLE_NAME
-    table = pd.read_parquet(path)
+    table = pd.read_parquet(out / history.TABLE_NAME)
     assert list(table.columns) == [*KEY_COLUMNS, *FEATURE_COLUMNS]
     assert isinstance(table.index, pd.RangeIndex), "no stored index"
-    pm, wx = history.load_inputs(store, SITES, PHOENIX, years=range(2024, 2025))
-    expected = build_features(pm, wx, DAYS, sites=SITES, tz=PHOENIX)
-    pd.testing.assert_frame_equal(table, expected)
-    assert summary == history.summarise(expected)
+    pd.testing.assert_frame_equal(table, built)
+    assert summary == history.summarise(built)
     assert json.loads((reports / "features.json").read_text(encoding="utf-8")) == summary
     assert (reports / "features.md").read_text(encoding="utf-8") == history.render_markdown(summary)

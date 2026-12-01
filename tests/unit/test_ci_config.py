@@ -181,25 +181,27 @@ def test_dependabot_updates_actions_but_not_python() -> None:
 
 
 COOLDOWN_DAYS = 7
-LOCK_UPGRADE_CMD = f'uv lock --upgrade --exclude-newer "{COOLDOWN_DAYS} days"'
+LOCK_UPGRADE_CMD = "uv lock --upgrade"
 
 
-def test_the_weekly_lock_waits_as_long_as_dependabot_does_for_actions() -> None:
-    """D-056: a release reaches the lock PR only once it's a week old, as Actions updates do
-    (Dependabot's cooldown). Only the job sets it, so a local `uv lock` is unaffected."""
+def test_the_lock_waits_as_long_as_dependabot_does_for_actions() -> None:
+    """D-063 (refines D-056): a release enters the lock only once it's a week old, as Actions
+    updates do (Dependabot's cooldown). The wait lives in pyproject.toml, so the weekly job, CI's
+    check and a local `uv lock` agree; no workflow passes its own, or uv.lock gets a setting the
+    check doesn't have (#150). An urgent release's exemption is a per-package `false`."""
     (actions,) = [
         u for u in load_yaml(DEPENDABOT)["updates"] if u["package-ecosystem"] == "github-actions"
     ]
     assert actions["cooldown"]["default-days"] == COOLDOWN_DAYS
+    uv_settings = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["tool"]["uv"]
+    assert uv_settings["exclude-newer"] == f"{COOLDOWN_DAYS} days"
+    exemptions = uv_settings.get("exclude-newer-package", {})
+    assert all(v is False for v in exemptions.values()), "an exemption only switches the wait off"
     runs = [str(step.get("run", "")).strip() for step in steps(load_yaml(LOCK_UPGRADE))]
     (upgrade,) = [r for r in runs if r.startswith("uv lock")]
-    assert upgrade.startswith(LOCK_UPGRADE_CMD), "no upgrade without the wait"
-    extra = upgrade.removeprefix(LOCK_UPGRADE_CMD).split()
-    assert all(re.fullmatch(r"--exclude-newer-package=[a-z0-9-]+=false", e) for e in extra), (
-        "only an urgent release's exemption (DEVELOPMENT.md) may follow"
-    )
-    pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-    assert "exclude-newer" not in pyproject["tool"]["uv"], "the wait lives in the job only"
+    assert upgrade == LOCK_UPGRADE_CMD
+    for path in workflow_files():
+        assert "exclude-newer" not in run_lines(load_yaml(path)), path.name
 
 
 def test_the_weekly_lock_upgrade_refreshes_both_exports_then_opens_its_pr() -> None:

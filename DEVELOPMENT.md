@@ -77,19 +77,21 @@ AWS_PROFILE=pm25 uv run python -m airwatch.validation.report --source all  # D-0
 AWS_PROFILE=pm25 uv run python -m airwatch.forecast.run   # D+1 forecast: dry run; --publish acts
 ```
 
-## Dependencies: the 7-day wait (D-056)
+## Dependencies: the 7-day wait (D-056, D-063)
 
-The weekly lock job (`uv-lock-upgrade.yml`, started by the watchdog on Mondays, D-058) takes
-a release only once it is 7 days old. A local
-`uv lock` keeps the locked versions, so it never undoes the wait.
+Every `uv lock` takes a release only once it is 7 days old: the wait is `pyproject.toml`'s
+`[tool.uv] exclude-newer`, so the weekly lock job (`uv-lock-upgrade.yml`, started by the
+watchdog on Mondays, D-058), CI's `uv lock --check` and a local `uv lock` all agree. Never pass
+`--exclude-newer` on the command line: it writes a setting into `uv.lock` that the others
+don't have, and CI's check fails (#150).
 
 - **Adding a package or raising a minimum:** pick a release at least 7 days old
-  (`uv add "pkg>=<that version>"`). A newer minimum makes the job fail, and uv's error names it.
+  (`uv add "pkg>=<that version>"`). A newer one fails at once, and uv's error names it.
 - **An urgent release** (a security fix inside the week):
-  1. on a branch: `uv lock --upgrade-package <pkg>`, then both exports below, and a PR;
-  2. in the same PR, append `--exclude-newer-package=<pkg>=false` to the job's `uv lock` line, or
-     the next weekly run downgrades it (with `--upgrade` uv re-resolves under the cutoff);
-  3. a week later, drop the exemption.
+  1. on a branch, add `exclude-newer-package = { <pkg> = false }` under `[tool.uv]` in
+     `pyproject.toml`, so neither this lock nor the next weekly run holds it back;
+  2. `uv lock --upgrade-package <pkg>`, then both exports below, and a PR;
+  3. a week later, remove the exemption and run `uv lock` (the lock's versions stay).
 
 ## After a `uv.lock` change, and before a Terraform plan
 

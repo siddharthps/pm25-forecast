@@ -50,6 +50,10 @@ build-backend = "uv_build"
 
 [tool.uv]
 required-version = ">=0.13.9"
+# A release must be 7 days old to enter the lock, as Dependabot's cooldown does for Actions.
+# It lives here so every uv command agrees: the weekly job, CI's `uv lock --check` and a local
+# `uv lock` (D-063, refining D-056). An urgent release is exempted per package (DEVELOPMENT.md).
+exclude-newer = "7 days"
 
 # ---------------------------------------------------------------------------
 # Ruff: lint + format. It covers every folder by default; nothing is excluded,

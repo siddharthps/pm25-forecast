@@ -1942,7 +1942,8 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   malicious release be found and yanked before it reaches the lock.
 - **Alternatives (rejected by the owner):** the cutoff in `pyproject.toml` for everyone (an
   exemption for every new minimum until it ages); no wait, holding each lock PR by hand.
-- **Status:** Active. 2026-11-24.
+- **Status:** Refined by D-063 (2026-12-01): the wait moved into `pyproject.toml`, and the second
+  fact was wrong for the job's real output (#150). 2026-11-24.
 
 ---
 
@@ -2129,6 +2130,42 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   run's first 12 hours, D-052). For cloud cover: treating the values as missing, or keeping
   them.
 - **Status:** Active. 2026-11-25. Refines D-054 (the cloud-cover values it found).
+
+---
+
+## D-063 · 2026-12-01 · The 7-day wait moves into pyproject.toml (#150, refines D-056)
+
+- **Decision (owner's choice, 2026-12-01):** the wait is `[tool.uv] exclude-newer = "7 days"` in
+  `pyproject.toml`, and the weekly job runs a plain `uv lock --upgrade`. No workflow passes
+  `--exclude-newer`. An urgent release is exempted in `pyproject.toml`
+  (`exclude-newer-package = { <pkg> = false }`) instead of on the job's line (DEVELOPMENT.md).
+  This replaces D-056's "only the job sets it"; the 7 days, Dependabot's equal cooldown and the
+  7-day-old minimums stand. Tests: `tests/integration/test_lock_wait.py` runs the job's and CI's
+  exact commands on a fixture with the real `[tool.uv]`, offline, and a local `uv lock` after them;
+  `test_ci_config.py` checks the setting, its exemptions and that no workflow command sets one.
+- **Facts (uv 0.13.9, tried 2026-12-01 on a copy of the real project; these correct D-056's
+  second fact):**
+  - A lock made with `--exclude-newer "7 days"` records `exclude-newer-span = "P7D"` under
+    `[options]` in `uv.lock`. A later `uv lock --check`, `uv lock`, `uv sync` or `uv run`
+    without the same setting reports "removal of global exclude newer": the check fails, and the
+    others rewrite the lock without the block. D-056's copy-of-the-project trial missed this.
+  - The lock check compares the span setting, not upload dates: a `P7D` lock holding releases
+    under 7 days old still passes a check with the same span, so the check gives the same answer
+    on any date.
+  - With the wait in `pyproject.toml`, the job's lock passes CI's plain check and a local
+    `uv lock` leaves it byte-for-byte unchanged. Adding the setting to the 2026-12-01 `uv.lock`
+    added only the `[options]` block; no version moved.
+  - A per-package `false` exemption lets `uv lock --upgrade-package` take a release under 7 days
+    old, a later `uv lock --upgrade` keeps it, and the check passes.
+  - Cost: `uv add` of a release under 7 days old fails locally (uv: "only boto3<=1.44.10 is
+    available"). D-056 already required new minimums to be 7 days old, so no current rule changes.
+- **Why:** one setting read by every uv command can't disagree between the job, CI and a PC. The
+  alternatives each leave two places that must match.
+- **Alternatives (offered, not chosen):** keep the flag in the job and strip the `[options]` lines
+  from `uv.lock` after locking (works, but edits a file uv generates, so a format change in uv
+  could break it silently); the same flag on CI's check (not recommended: any local `uv run`,
+  `uv sync` or `uv add` strips the block, and the next CI check fails).
+- **Status:** Active. 2026-12-01. Refines D-056.
 
 ---
 

@@ -2443,5 +2443,9 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
 
 ### Next
 
-1. #21's PR; then **#146**; then **T16** (#22), aiming at the 12-05 waypoint.
-2. The suite back under its 30 s goal (D-057): an issue, with the owner's OK.
+- **After the PR:** #153 merged (20:59 UTC, four checks green; `main`'s CI after it green).
+  #21 closed on the owner's OK, boxes ticked, evidence commented. **#154** opened on the
+  owner's OK (fill-in, milestone C): the suite back under 30 s, done in a gap.
+
+1. **#146** (the live run's issue-instant edge, size S).
+2. **T16** (#22), aiming at the 12-05 waypoint; #154 in a gap.

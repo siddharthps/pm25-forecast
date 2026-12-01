@@ -31,7 +31,7 @@ line** (2026-12-16) · **D: Complete**.
 | T11 | [#18](https://github.com/siddharthps/pm25-forecast/issues/18) | Docs stub, number check and README skeleton | B | closed (merged #84, 2026-11-22 UTC, D-043) |
 | T14 | [#19](https://github.com/siddharthps/pm25-forecast/issues/19) | Weather ingestion | C | closed 2026-11-25 (#125, #127, #128; D-051, D-052, D-053) |
 | T12b | [#20](https://github.com/siddharthps/pm25-forecast/issues/20) | Validation, remaining problem classes and weather sources | C | closed (#129, D-054, 2026-11-24) |
-| T15 | [#21](https://github.com/siddharthps/pm25-forecast/issues/21) | Leakage-safe features | C | open |
+| T15 | [#21](https://github.com/siddharthps/pm25-forecast/issues/21) | Leakage-safe features | C | closed 2026-12-01 (#147, #153; D-062) |
 | T16 | [#22](https://github.com/siddharthps/pm25-forecast/issues/22) | CV harness and baselines | C | open |
 | T17 | [#23](https://github.com/siddharthps/pm25-forecast/issues/23) | MLflow backend and promotion pointer | C | open |
 | T18 | [#24](https://github.com/siddharthps/pm25-forecast/issues/24) | Ridge + Random Forest (CV only) | C | open |
@@ -85,6 +85,7 @@ line** (2026-12-16) · **D: Complete**.
 | [#122](https://github.com/siddharthps/pm25-forecast/issues/122) | Lock job: a 7-day cooldown on new Python releases, as for Actions (fill-in, D-050; merged #133, D-056, 2026-11-24) | #119 (a 2-minute-old release, 2026-11-23) | C |
 | [#124](https://github.com/siddharthps/pm25-forecast/issues/124) | Core suite back under its 30 s goal after T14's weather tests (fill-in, D-050; merged #135, D-057, 2026-11-24) | T14 (#19), 2026-11-24 | C |
 | [#150](https://github.com/siddharthps/pm25-forecast/issues/150) | Weekly lock PR fails CI: `uv lock --check` rejects the job's 7-day wait (merged #151, D-063, 2026-12-01; closed after #119's CI passed) | the 2026-11-30 health check (#119's CI) | C |
+| [#154](https://github.com/siddharthps/pm25-forecast/issues/154) | Core suite back under its 30 s goal after T15's tests (fill-in, D-050; quiet median 33.0 s on 2026-12-01) | #21's quiet suite timing, 2026-12-01 | C |
 
 The **State** column is a snapshot. GitHub is the source of truth, and this column is not kept in
 sync.

@@ -109,6 +109,18 @@ def test_rows_after_the_period_inside_a_2024_part_are_dropped(store: S3Store) ->
     assert pm["time_utc"].max() < history.dev_end_utc(PHOENIX)
 
 
+def test_weather_after_the_period_inside_a_2024_part_is_dropped(store: S3Store) -> None:
+    _seed(store)
+    key = WeatherPart(Source.ERA5, SITE_A, 2024).key
+    raw = store.get(key)
+    assert raw is not None
+    wx = pd.read_parquet(io.BytesIO(raw))
+    stray = wx.tail(1).assign(valid_utc=history.dev_end_utc(PHOENIX) + timedelta(hours=1))
+    _put(store, key, pd.concat([wx, stray], ignore_index=True))
+    _, loaded = history.load_inputs(store, SITES, PHOENIX, years=range(2024, 2025))
+    assert loaded["valid_utc"].max() == history.dev_end_utc(PHOENIX)
+
+
 def test_a_missing_weather_part_stops_the_run(store: S3Store) -> None:
     _seed(store)
     store._s3.delete_object(Bucket=BUCKET, Key=WeatherPart(Source.ERA5, SITE_B, 2024).key)

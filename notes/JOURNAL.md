@@ -2341,3 +2341,55 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
 - A quiet three-run timing of the suite with the branch (D-057), before the PR.
 - **#146** (the live run's issue-instant edge, size S): fill-in work, before T23.
 - The 12-01 session as planned above: health check, #113, then #21's real-data run and PR.
+
+## 2026-11-30: evening check-in (CST, short; recorded 2026-12-01)
+
+- **Health check:** a `forecast.json` and a `cams.json` existed for every target day 11-26 to
+  12-01 (written about 12:01 UTC). Existence only; the contents were read on 12-01.
+- **The watchdog's first Monday dispatch** ran on time (run 46434199912, 14:00 UTC) and
+  refreshed #119. #119's CI failed at `uv lock --check` (run 46434288028): the job's
+  `--exclude-newer "7 days"` writes `exclude-newer-span` into `uv.lock`, against D-056's second
+  fact. **#150** opened on the owner's OK (milestone C). The wait itself worked: `pydocket` was
+  held at 0.31.0.
+- **Dependabot #149** (setup-uv v10.4.0, create-github-app-token v3.4.0) squash-merged on the
+  owner's OK, 2026-12-01 02:24 UTC.
+
+## 2026-12-01: health check, #150 fixed, #113 closed, branch `session-records-1201` (CST, from 12:15)
+
+- **Health check, contents this time:** every target day 11-26 to 12-02 has both files in
+  `records/`, written 06:01:23 to 06:01:47 Chicago. Each `forecast.json` has 10 forecasts, none
+  in `no_forecast`, and `validation.passed` true (14 counts); each `cams.json` has 10 monitors
+  and `published_before_issue` true (the 00 UTC run was available 09:45 to 10:20 UTC). The public
+  `latest.json` is for 12-02, written 12:01:34 UTC. The owner saw no watchdog or alarm email.
+- **#150 (owner's choice, the recommended one: the wait in `pyproject.toml`, D-063).** All three
+  options were tried on a copy of the project with uv 0.13.9 first:
+  - each passed CI's check right after the job;
+  - the check compares the span setting, not upload dates, so the issue's worry that a flagged
+    check would depend on the date was wrong;
+  - with the flag only on CI's check, a plain local `uv run`, `uv sync` or `uv lock` strips the
+    `[options]` block, so CI would fail again;
+  - under A, `uv add` of a release under 7 days old fails (D-056 already forbids such
+    minimums), and a per-package `false` exemption lets an urgent release through.
+  Check first: `tests/integration/test_lock_wait.py` runs both workflows' exact commands
+  offline on a fixture with the real `[tool.uv]`, failed on `main` with the 11-30 error and
+  passes with the fix. Four planted mistakes all caught. `uv.lock` gained only the `[options]`
+  block. Suite 1,098 passed in 46 s. **#151 merged** (18:27 UTC, four checks green).
+- **Lock job started by hand** (owner's OK): run 46715263769 refreshed #119 with 10 bumps;
+  #119's CI (run 46715338144) green on all four checks. **#150 and #113 closed** (owner's OK),
+  boxes ticked, evidence commented. **#119 merged** (owner's OK, 18:34 UTC).
+
+### Traps found
+
+- **A trial on a copy can differ from the real job:** D-056's second fact came from one. The new
+  test runs the commands as the workflow files spell them.
+- **`gh pr checks --watch` straight after `gh pr create`** still says "no checks"; wait until a
+  check appears first.
+- **`sed` on an issue body fetched with `gh issue view --jq .body`** reported every line
+  changed (line endings); the boxes were ticked with a byte-preserving Python script instead.
+
+### Next
+
+1. **#21:** time a small real-data build, then the full history, then three quiet timed runs
+   of the suite (D-057), then the PR.
+2. **#146** (the live run's issue-instant edge, size S).
+3. Waypoints (D-050): 12-05 T15–T17 · 12-12 check-in · 12-16 cut line · 12-23 freeze.

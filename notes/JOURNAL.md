@@ -2393,3 +2393,55 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
    of the suite (D-057), then the PR.
 2. **#146** (the live run's issue-instant edge, size S).
 3. Waypoints (D-050): 12-05 T15–T17 · 12-12 check-in · 12-16 cut line · 12-23 freeze.
+
+## 2026-12-01: T15 (#21) on real data, branch `21-features-real` (CST, 13:15 to 15:10)
+
+- **The real-data build** (#21's first box): a scratch run first, timed on one month (3.6 s,
+  118 ms per target day), then the whole development period. Owner's choice (the recommended
+  one): make it a command, `python -m airwatch.features.history` (reads only; DEVELOPMENT.md).
+  Its table equals the scratch build's cell for cell.
+  - **58,440 rows:** 10 monitors x 5,844 target days, 2009-01-01 to 2024-12-31, no duplicate
+    (monitor, day), D-062's columns. 44,172 rows have every feature. 851 s in all.
+  - **Weather blanks:** only 2024-12-31 (10 rows). ERA5's parts are UTC years ending 2024, so
+    Phoenix's local 12-31 has 17 of 24 hours, under the 18-hour rule.
+  - **PM2.5 history blanks:** 13,211 rows for D-1's mean, 12,472 of them with no D-1 hour at
+    all: every monitor in 2009, then each monitor's years before its hourly instrument started
+    (2010 to 2016, the 29 empty monitor-years of the 11-18 download). In service, under 30
+    blank days a year for most monitor-years. Descriptive only; T16 decides how models meet
+    blanks (D-062).
+  - **2025 never read** (D-008): `load_aqs_bulk` gained a `years` filter so other years' parts
+    are never fetched, and rows after 2024-12-31's local midnight are dropped from both inputs.
+- **Checks:** tests first, on moto; 16 new tests, the module and the filter fully covered.
+  Seven planted mistakes, all caught (one, the weather cut, only after a new test).
+- **mutmut on `features/history.py`** (WSL, clone-only list): 290 mutants, 58 in `main` (no
+  tests: the real edges, as for every command). First run 51 survivors; the real ones (about
+  25) killed by anchored messages, a duplicate key with different features, uneven
+  complete-row counts, the exact Markdown, and a run twice into nested folders against a direct
+  Phoenix-day build of hour-varying values. Rerun: 22 survivors, all equivalent:
+  - `load_inputs` (8): `reset_index(drop=None/False)`, `ignore_index` dropped, the default
+    parquet engine. No feature reads the row index, and `build_features` ignores extra columns;
+  - `summarise` (3): `astype(None)` and the `unstack` fill (`None`, 1). A checked table has
+    every monitor in every year, so nothing is filled, and `int()` gives the same counts;
+  - `run` (11): `to_parquet` with `index=None` or the default (a RangeIndex is stored as
+    metadata and reads back the same), the JSON indent (layout only), and the `write_text`
+    encoding (`None`, `UTF-8`, the default; both reports are ASCII).
+- **Suite timing (D-057):** a first three runs (median 39.0 s) had Firefox busy, so they don't
+  count. Quiet runs at 14:48 to 15:05, only VS Code open (about 14 % load):
+  - `main` (`0a32967`): 30.96 / 31.14 / 31.90 s, median **31.1 s**: already over the 30 s goal
+    since T15's first slice (#147);
+  - the branch as first written: 33.71 / 34.73 / 34.43 s, median 34.4 s (16 tests, each with
+    its own moto bucket, five rebuilding one table);
+  - after sharing one seeded bucket (its own name, so damaging tests can't reach it) and one
+    built table across the read-only tests: 33.51 / 33.03 / 32.58 s, median **33.0 s**, about
+    2 s over `main`. CI's 75 s limit (D-046) is far off. Back under 30 s is its own work.
+
+### Traps found
+
+- **`FEATURE_COLUMNS` is a tuple:** `df[FEATURE_COLUMNS]` reads it as one column name. A
+  12-minute run was lost to that in a scratch script; save first, check after.
+- **Edit scripts on Windows wrote CRLF** into LF files; the mixed-line-ending hook caught it.
+
+### Next
+
+1. #21's PR; then **#146**; then **T16** (#22), aiming at the 12-05 waypoint.
+2. The suite back under its 30 s goal (D-057): an issue, with the owner's OK.

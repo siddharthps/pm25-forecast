@@ -3,6 +3,7 @@
 Each of the 4 workers collects every test file, so an import at the top of a test file is paid
 4 times. Prefect alone took about 2 s per worker, to collect a handful of tests. Those tests
 import it through the `daily` fixture instead, so only a worker that runs one pays.
+MLflow (about 2.4 s) comes through the `tracking` fixture the same way (#23).
 """
 
 import ast
@@ -12,7 +13,7 @@ from types import ModuleType
 import pytest
 
 TESTS = Path(__file__).resolve().parents[1]
-HEAVY = ("prefect", "airwatch.flows")
+HEAVY = ("prefect", "airwatch.flows", "mlflow", "airwatch.training.tracking")
 
 
 def _top_level_imports(path: Path) -> set[str]:
@@ -52,7 +53,7 @@ def test_no_test_file_imports_prefect_at_the_top() -> None:
         for p in files
         if (heavy := _heavy(_top_level_imports(p)))
     }
-    assert not found, f"import these through the `daily` fixture instead: {found}"
+    assert not found, f"import these through the `daily` or `tracking` fixture: {found}"
 
 
 def test_every_prefect_test_shares_one_worker(
@@ -65,3 +66,16 @@ def test_every_prefect_test_shares_one_worker(
     assert daily.__name__ == "airwatch.flows.daily"
     addopts = request.config.getini("addopts")
     assert addopts[addopts.index("--dist") + 1] == "loadgroup"
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="pytest 9 builds node IDs from _id; xdist 3.8.0 sets _nodeid, so no group applies",
+)
+def test_a_group_marker_reaches_the_scheduler(
+    request: pytest.FixtureRequest, daily: ModuleType
+) -> None:
+    """Fails (xfail) until xdist's rename takes effect again; then remove the mark (#23)."""
+    assert daily.__name__ == "airwatch.flows.daily"
+    assert hasattr(request.config, "workerinput"), "run with workers, as the suite does"
+    assert request.node.nodeid.endswith("@prefect")

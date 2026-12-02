@@ -2611,8 +2611,26 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
 - **A smoke check's prints** stayed clean only by filtering MLflow's INFO lines; nothing secret
   is printed (AWS checked by exit code).
 
+- **PR #159's first CI failed its time budget:** every test passed, but the run took 82.4 s
+  against D-046's 75 s (`main` after T16: 55.8 s; `main`'s recent runs 37.6 to 71.2 s, so the
+  runner is noisy too). Cause: `test_tracking.py` imported MLflow at the top (2.4 s, paid by
+  every worker while collecting), and the store tests landed on up to three workers, each
+  building its own store (4 to 10 s: about 80 Alembic migration steps). Fixed, not loosened:
+  MLflow comes through a `tracking` fixture (the speed guard now bans it at the top of a test
+  file, red first), and one migrated `mlflow_template` per run, built under a file lock
+  (`filelock`, now a declared dev dependency at the locked 4.3.1), is copied by each test.
+  The missing-folders case got its own test that stops MLflow before any store.
+- **Found on the way: `--dist loadgroup` groups nothing here.** pytest 9 builds a node's ID
+  from `_id`; xdist 3.8.0 (the latest, 2025-07-01) renames a grouped test by setting
+  `_nodeid`, which no longer takes effect, so no test reaches the scheduler as `<id>@<group>`.
+  Checked inside a worker in a two-test scratch project: even a decorated test keeps its plain
+  ID. So #124's Prefect group has never applied (pytest has been 9.x since the scaffold), and
+  its test only checked the marker. A strict xfail now asserts the rename; it fails once xdist
+  fixes it. No upstream issue found. Our hook now runs `tryfirst`, the right order once it works.
+
 ### Next
 
 1. **T17's PR** on the owner's go; then #23's boxes, T17 ticked in the plan, and close.
+   The `loadgroup` finding needs its own issue (owner's OK).
 2. **T18** (#24), Ridge and Random Forest in CV: the owner logs the first MLflow run (plan).
 3. #158 (owner applies) and #154 in gaps.

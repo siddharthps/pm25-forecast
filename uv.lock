@@ -97,6 +97,7 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "boto3-stubs", extra = ["s3"] },
+    { name = "filelock" },
     { name = "hypothesis" },
     { name = "mlflow" },
     { name = "moto" },
@@ -135,6 +136,7 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "boto3-stubs", extras = ["s3"], specifier = ">=1.44.6" },
+    { name = "filelock", specifier = ">=4.3.1" },
     { name = "hypothesis", specifier = ">=6.170.15" },
     { name = "mlflow", specifier = ">=3.18.0" },
     { name = "moto", specifier = ">=5.2.5" },

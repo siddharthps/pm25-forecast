@@ -2701,3 +2701,67 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
 4. **#160, then #154** in gaps; **T18** (#24) after #163, explained to the owner first.
 5. **Branches:** `158-models-read-only` (PR #162, open); `163-timing-runs` (measurement only,
    never merged; delete once #163 is done; its runs stay on GitHub).
+
+## 2026-12-02: #163 calibration measured, #160 built, #164 opened (CST, from 09:55)
+
+- **Start:** status from the 12-01 late entry; PR #162 still held on the 75 s limit.
+- **#163, the owner's choice: calibrate** the limit to the runner's speed (option 1 on the
+  issue; fallback to D-046's 1.45 rule, about 135 s, if no probe tracks the suite).
+  - **Rule fixed before any numbers:** a probe qualifies if the suite's time divided by the
+    probe's stays within ±10% across every CPU model.
+  - **First batch** (`163-timing-runs`, `f9717b2`: five candidate probes timed before and after
+    the core step; measurement only, never merged): 10 usable runs on 4 CPU models. The suite
+    alone spread 1.79 times (43.6 to 78.2 s). Ratio spread, probe timed before the suite: the
+    pandas probe (`np`, a 1.5M-row groupby and rolling mean) ±7.0%; mixed ±8.8%; import ±8.5%;
+    pure Python ±9.7%; four parallel processes ±11.8%. One EPYC 9V74 run took 57 s and another
+    73 s, and the probe moved with it (0.11 against 0.14 s). Before and after the suite, a
+    probe agreed within about 6%.
+  - **Not yet proof:** `np` was picked as the best of five on the same runs, and the two Intel
+    Xeon 6973P-C/6975P-C models from 12-01 didn't come up. A second batch of 12, with `np` and
+    the ±10% rule fixed beforehand, is running.
+  - **Built meanwhile on `163-calibrated-budget`** (`3ade5f0`, stacked on #160):
+    `SUITE_BUDGET_UNITS` replaces `SUITE_BUDGET_S`; the plugin times the pandas probe (fastest
+    of 7) on the controller before the session, and fails a run past units × probe seconds;
+    it prints the time, limit and CPU model on every timed run. The probe's work is pinned by
+    a checksum, so changing what a unit means needs a new D-entry. 14 of 16 tests pass; the
+    other two wait for CI's units value (`UNITS_TBD` in `ci.yml` and DEVELOPMENT.md).
+- **#160 built on `160-xdist-groups`** (`d425c30`, stacked on these records), owner's choice:
+  keep groups and wait for xdist's release (D-069). Upstream fixed it in PR #1388 (merged
+  2026-10-07, closes #1386), unreleased; #1407 asks for a release. #159's strict xfail looked
+  for an `@prefect` node-ID suffix, which the fix never adds, so it could never have passed.
+  New check: twelve grouped tests on two workers must all run on one, a strict xfail with
+  `raises=GroupSplitError`. Planted (and restored): one worker turns the run red; a broken
+  inner file fails outright. Suite 1,232 passed, 1 xfailed, 41.9 s on this PC.
+  - **Saving not measured:** running upstream's unreleased commit in a throwaway `uv run
+    --with git+…` was blocked by the auto-mode classifier; not worked around. D-069 gives the
+    estimate (Prefect about 2.5 s per worker; roughly 1.5 to 2 s of wall time).
+- **#164 opened** (owner's OK): Dependabot alerts #1 and #2, one advisory (`semver` 3.1.2,
+  ReDoS, GHSA-3qgw-g8j9-rcg4) on `uv.lock` and `requirements/prefect-run.txt`. It comes only
+  through Prefect; nothing installed imports it except two `pydantic_extra_types` modules that
+  nothing uses. Owner's choice: the 7-day path, no exemption; 3.1.3 qualifies at
+  2026-12-03 09:59 UTC (03:59 CST).
+
+### Traps found
+
+- **`gh run list` lags a fresh dispatch:** the timing script took the newest listed run as the
+  one it had started, so it waited on old runs and dispatched early, and CI's `concurrency`
+  cancelled 7 of 12. `gh workflow run` prints the new run's URL: take the id from it.
+- **A strict xfail must name its exception** (`raises=`), or any error, such as a broken
+  fixture or subprocess, passes as "expected". And it must check behaviour, not the spelling of
+  an internal (the node-ID suffix).
+- **`Path.write_text` on Windows writes CRLF;** write bytes (or `newline="\n"`) in scratch edit
+  scripts. A `sed` replacement with `\n` wrote a real line break into an f-string.
+- **Picking the best of several candidates on the same runs flatters it:** confirm on fresh runs
+  with the choice fixed beforehand.
+
+### Next
+
+1. **#163:** read the second batch against the fixed rule. Pass: the owner picks the headroom
+   (D-046's 1.45 × the largest ratio seen, or tighter now the noise is smaller); then the
+   units into `ci.yml`/DEVELOPMENT.md, D-070 refining D-046, D-046's Status, and proof: the
+   measured runs pass, a planted 15 s test fails. Fail: back to the owner with the 135 s option.
+2. **PRs in stack order, on the owner's go:** these records, then #160, then #163 (dry-merge
+   every pair and run the suite on all merged first); merge `main` into the next after each
+   squash merge. Then re-run #162's CI and merge it; the owner applies #158.
+3. **#164** after 03:59 CST on 12-03: `uv lock --upgrade-package semver`, both exports, a PR.
+4. **Branches:** `163-timing-runs` (measurement only; delete once #163 merges).

@@ -2274,6 +2274,30 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 
 ---
 
+## D-067 · 2026-12-01 · One SQLAlchemy warning from MLflow is ignored in tests until its fix ships (#23)
+
+- **Decision (owner's choice, 2026-12-01, the recommended option):** pytest still turns every
+  warning into a failure, except SQLAlchemy's `SADeprecationWarning` whose message starts "The
+  ``noload`` loader strategy is deprecated" (`pyproject.toml`, `filterwarnings`). It's scoped by
+  that exact message and type, not by module: SQLAlchemy raises it from its own mapper set-up,
+  so a module filter on `mlflow` doesn't match (tried 2026-12-01). Two tests keep the exception
+  from spreading: none of our own code uses `noload`, so only someone else's code can raise it;
+  and once an MLflow release newer than 3.18.0 is installed, a test fails until this filter is
+  removed and checked.
+- **Facts (2026-12-01):** MLflow 3.18.0 declares SQLAlchemy `>=1.4.0,<3` but maps
+  `SqlMCPAccessEndpoint.resolved_version_rel` with `lazy="noload"`, which SQLAlchemy 2.1
+  deprecates; under `error` the first MLflow store fails to open. MLflow issue #27466; fix
+  #27467 merged 2026-11-05, a day after 3.18.0 (2026-11-04), so no release has it. SQLAlchemy
+  2.1.9 also runs Prefect in the daily job (`requirements/prefect-run.txt`). We don't use
+  MLflow's MCP access endpoints.
+- **Why:** a code we don't own, scoped exactly (D-029's rule), with a test that ends the
+  exception; the daily job's dependencies stay as they are.
+- **Alternatives (offered, not chosen):** cap SQLAlchemy below 2.1 for the whole project (it
+  would also move the daily job's Prefect from 2.1.9 to 2.0.58); an older MLflow.
+- **Status:** Active, temporary. 2026-12-01. Ends when an MLflow release includes #27467.
+
+---
+
 ## Open questions (to settle, then move into a D-entry)
 
 - Further open items are listed in [SPEC.md](SPEC.md) § Open Questions.

@@ -139,8 +139,10 @@ pm25-forecast/                 new public repo (D-002, D-017); package name `air
 │   ├── validation/            checks.py (whole problem classes), reference.py (D-054), report.py
 │   ├── features/              build.py (as-of-issue-time feature rows), history.py (the 2009–2024 table, T15)
 │   ├── training/              split.py (folds, the 2025 guard), labels.py, baselines.py, cv.py,
-│   │                          run_cv.py (the baselines in CV, T16), models/, final_test.py, registry.py
-│   ├── forecast/              run.py, record.py (conditional write), publish.py, schemas/ (D-036)
+│   │                          run_cv.py (the baselines in CV, T16), tracking.py (MLflow, D-066),
+│   │                          registry.py (promotion, D-066), models/, final_test.py
+│   ├── forecast/              run.py, record.py (conditional write), publish.py, pointer.py (the
+│   │                          model pointer, D-066), schemas/ (D-036)
 │   ├── monitoring/            compute.py (Prefect minutes ledger), score.py (daily scoring, D-042), drift.py, flags.py
 │   ├── flows/                 Prefect flows (thin wrappers that call the modules above)
 │   ├── watchdog/              handler.py (the backup-trigger Lambda; stdlib + boto3 only), build.py (its zip; D-041)

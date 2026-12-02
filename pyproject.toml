@@ -171,7 +171,10 @@ markers = [
     "live: calls real external APIs; opt-in only, never in CI",
 ]
 xfail_strict = true
-filterwarnings = ["error"]
+filterwarnings = [
+    "error",
+    "ignore:The ``noload`` loader strategy is deprecated:sqlalchemy.exc.SADeprecationWarning",
+]
 
 [tool.mutmut]
 source_paths = ["src/"]
@@ -198,6 +201,9 @@ only_mutate = [
     "src/airwatch/training/baselines.py",
     "src/airwatch/training/cv.py",
     "src/airwatch/training/run_cv.py",
+    "src/airwatch/forecast/pointer.py",
+    "src/airwatch/training/registry.py",
+    "src/airwatch/training/tracking.py",
 ]
 also_copy = [
     ".claude/",

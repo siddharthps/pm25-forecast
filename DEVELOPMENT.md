@@ -41,7 +41,7 @@ if it doesn't, prefix each `uv` with `uvx --from uv==<floor>`. The paths it muta
 `pyproject.toml`'s `[tool.mutmut]`: add a module by extending `only_mutate`.
 
 ```bash
-uv sync --frozen && uv run mutmut run  # in WSL; 22 to 36 min for #112's 15 modules (features/build.py and history.py since added)
+uv sync --frozen && uv run mutmut run  # in WSL; 22 to 36 min for #112's 15 modules (more since: the list in pyproject.toml)
 uv run mutmut results                  # every mutant not killed; `uv run mutmut show <name>` for one
 gh workflow run mutmut.yml --ref <branch>  # the same on GitHub (UTC); results in the run's summary
 ```
@@ -50,7 +50,11 @@ Each survivor is killed by a new test or explained in the journal. Run it after 
 mutated module, before its merge.
 
 Timed in WSL (12 CPUs, 2026-11-24): `validation/checks.py` alone takes about 14 min (1,111
-mutants), `watchdog/handler.py` about 5 min, the whole list of 15 modules 22 to 36 min. The test
+mutants), `watchdog/handler.py` about 5 min, the whole list of 15 modules 22 to 36 min; on
+2026-12-02, T18's `training/models.py` and `training/tuning.py` together about 5 min (222
+mutants). To run only the modules a change touched, narrow `only_mutate` in the WSL clone
+alone, never in a commit. A mutant that fails a property test can time out while Hypothesis
+shrinks: it counts as killed, but a quick unit test for the same rule saves minutes. The test
 selection includes `tests/integration`: without it, every mutant only those tests catch is
 reported as a survivor. `mutmut
 results` and `mutmut show` read the same `only_mutate` as the run: with a different list they

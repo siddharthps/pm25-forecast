@@ -1,4 +1,4 @@
-"""CAMS run rules (#19, T14; D-052): the as-issued run was out by the issue time, every day.
+"""CAMS run rules (#19, T14; D-052): the as-issued run was out before the issue time, every day.
 
 "As issued" is the run started at 00 UTC on the issue day. These tests check it as "the newest run
 published before the issue time, given the observed delay", against a reference that steps
@@ -36,20 +36,20 @@ instants = st.datetimes(min_value=LO, max_value=HI, timezones=st.just(UTC))
 
 
 def _reference_issued_run(target: date, delay: timedelta) -> datetime:
-    """The newest CAMS start published by the issue time, by stepping through two days of starts."""
+    """The newest CAMS start published before the issue time, from two days of real starts."""
     issue = issue_time_utc(target)
     starts = [
         datetime(d.year, d.month, d.day, h, tzinfo=UTC)
         for d in (issue.date() - timedelta(days=1), issue.date())
         for h in CAMS_START_HOURS
     ]
-    return max(s for s in starts if s + delay <= issue)
+    return max(s for s in starts if s + delay < issue)
 
 
 @given(days)
 @example(WINTER)
 @example(SUMMER)
-def test_the_issued_run_is_the_newest_one_out_by_the_issue_time(target: date) -> None:
+def test_the_issued_run_is_the_newest_one_out_before_the_issue_time(target: date) -> None:
     for delay in (PUBLISH_DELAY, *OBSERVED_CAMS_DELAYS):
         assert issued_run_start(target) == _reference_issued_run(target, delay)
 

@@ -10,7 +10,7 @@ from typing import Any
 
 import pandas as pd
 import pytest
-from hypothesis import assume, event, given, settings
+from hypothesis import assume, event, example, given, settings
 from hypothesis import strategies as st
 
 from airwatch.forecast.run import NoForecastError, run_daily
@@ -60,8 +60,9 @@ def _site_range(site: str) -> tuple[float, float]:
 @given(
     late=st.sets(st.integers(min_value=0, max_value=len(BASE) - 1)),
     values=st.lists(any_value, min_size=len(BASE), max_size=len(BASE)),
-    after_s=st.integers(min_value=1, max_value=8 * 3600),
+    after_s=st.integers(min_value=0, max_value=8 * 3600),
 )
+@example(late={0}, values=[1000.0] * len(BASE), after_s=0)
 def test_a_row_published_after_issue_counts_as_if_deleted(
     late: set[int], values: list[float], after_s: int
 ) -> None:

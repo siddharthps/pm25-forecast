@@ -887,7 +887,8 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
   or fall back to an older day (that would change D-009's persistence); (3) build the email
   now; (4) use the latest files and flag the record.
 - **Status:** Active. Owner's choices, 2026-11-19. Refines D-019 (the AirNow timing) and D-009
-  (persistence on a thin day).
+  (persistence on a thin day). (4)'s "published by the issue time" is refined by D-064: published
+  strictly before it.
 
 ---
 
@@ -2166,6 +2167,32 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   could break it silently); the same flag on CI's check (not recommended: any local `uv run`,
   `uv sync` or `uv add` strips the block, and the next CI check fails).
 - **Status:** Active. 2026-12-01. Refines D-056.
+
+---
+
+## D-064 · 2026-12-01 · Known at the issue time means published strictly before it (#146)
+
+- **Decision (owner's choice, 2026-11-25, for the whole project):** a row is known at the issue
+  time only if it was published strictly before it. A row stamped exactly at the issue instant
+  (e.g. an AirNow file last modified at 12:00:00 UTC for a 06:00 Chicago issue) is not yet known.
+  - `forecast/run.py` `drop_after_issue` drops rows with `available_at_utc >= issue_at` and
+    counts them;
+  - `weather/cams_save.py` sets `published_before_issue` with `run_available < issue`;
+  - the features already follow it (`features/build.py`, `<`; D-062), as does SPEC § Code
+    Style's leakage rule (any input with `available_at_utc ≥ issue time` changes nothing).
+- **Tests:** the at-issue row is dropped and a row one second earlier is kept
+  (`tests/unit/forecast/test_run.py`); a CAMS run published exactly at the issue time is not
+  before it, one a second earlier is (`tests/unit/weather/test_cams_save.py`); the leakage
+  property draws the delay from 0 seconds, with the 0 case pinned as an `@example`
+  (`tests/property/test_forecast_leakage.py`). The CAMS run reference
+  (`tests/property/test_cams_runs.py`) uses `<` too; its answer can't change, since the as-issued
+  run is out at least an hour before the issue time.
+- **Why:** the features (T15) and the live forecast must follow one rule before T23 puts the
+  model into the daily run, or a training row and a live row could differ on what was known. In
+  practice it's a one-second edge.
+- **Alternatives (not chosen):** "at or before" everywhere (would need the spec's leakage rule
+  and D-062's features changed instead).
+- **Status:** Active. 2026-12-01. Refines D-034 (4).
 
 ---
 

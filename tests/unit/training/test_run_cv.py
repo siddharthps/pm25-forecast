@@ -31,6 +31,7 @@ from airwatch.weather.cams import CamsSource
 from tests.unit.features.helpers import PHOENIX, SITE_A, SITE_B, SITES, pm_day
 
 BUCKET = "test-cv-bucket"
+SHARED_BUCKET = "test-cv-shared-read-only-bucket"
 DAYS_2018 = [date(2018, 12, 20) + timedelta(days=k) for k in range(12)]
 DAYS_2024 = [date(2024, 12, 20) + timedelta(days=k) for k in range(12)]
 LEVEL = {SITE_A: 10.0, SITE_B: 20.0}
@@ -104,14 +105,20 @@ def _features() -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-@pytest.fixture
-def store() -> Iterator[RecordingStore]:
+@pytest.fixture(scope="module")
+def seeded() -> Iterator[S3Store]:
+    """One seeded bucket for the tests that only read it; the missing-part test has its own."""
     with mock_aws():
         s3 = boto3.client("s3", region_name="us-east-1")
-        s3.create_bucket(Bucket=BUCKET)
-        bucket = RecordingStore(S3Store(s3, BUCKET))
+        s3.create_bucket(Bucket=SHARED_BUCKET)
+        bucket = S3Store(s3, SHARED_BUCKET)
         _seed(bucket)
         yield bucket
+
+
+@pytest.fixture
+def store(seeded: S3Store) -> RecordingStore:
+    return RecordingStore(seeded)
 
 
 def test_a_run_scores_both_tables_and_saves_the_report(

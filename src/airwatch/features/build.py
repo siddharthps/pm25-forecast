@@ -31,6 +31,7 @@ from airwatch.timeutil import ensure_utc, issue_time_utc, local_day_window_utc
 
 __all__ = [
     "CLOUD_RANGE",
+    "FEATURES_VERSION",
     "FEATURE_COLUMNS",
     "KEY_COLUMNS",
     "PM_SOURCES_AS_PUBLISHED",
@@ -71,6 +72,7 @@ WEATHER_FEATURES = (
 )
 CALENDAR_FEATURES = ("doy_sin", "doy_cos", "day_of_week", "fireworks_day")
 FEATURE_COLUMNS = (*PM_FEATURES, *WEATHER_FEATURES, *CALENDAR_FEATURES, "monitor")
+FEATURES_VERSION = "D-062"
 
 
 class MixedSourcesError(ReportableError):

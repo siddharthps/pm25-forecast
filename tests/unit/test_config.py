@@ -34,6 +34,16 @@ def _settings() -> Settings:
     return Settings(_env_file=None)
 
 
+@pytest.mark.parametrize(("raw", "required"), [(None, False), ("true", True), ("false", False)])
+def test_a_model_is_required_only_when_set(
+    env: pytest.MonkeyPatch, raw: str | None, required: bool
+) -> None:
+    env.delenv("MODEL_REQUIRED", raising=False)
+    if raw is not None:
+        env.setenv("MODEL_REQUIRED", raw)
+    assert _settings().model_required is required
+
+
 @pytest.mark.usefixtures("env")
 def test_reads_the_environment() -> None:
     s = _settings()

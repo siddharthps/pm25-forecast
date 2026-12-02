@@ -77,7 +77,7 @@ comment.
 | Language | Python 3.12, the version the Prefect Managed image uses (D-026) |
 | Packaging | `uv`, `pyproject.toml`, `uv.lock`. The only `requirements` file is exported from `uv.lock` for the Prefect run (`requirements/prefect-run.txt`, D-040) |
 | Orchestration | Prefect 3 + Prefect Cloud Hobby, Prefect Managed work pool (D-011) |
-| Tracking and registry | MLflow; backend per OQ-2 |
+| Tracking and registry | MLflow, local store on the owner's PC; promotion through `models/production.json` (D-066) |
 | Models | scikit-learn (Ridge, RF), XGBoost, LightGBM, PyTorch (LSTM, TCN), all on CPU |
 | Monitoring | Evidently 0.7+ (`DataDefinition` API) |
 | Data | pandas, pyarrow (Parquet) |
@@ -337,14 +337,12 @@ V1 is done when all of the following hold. Each is checkable.
 
 ## Open Questions
 
-- **OQ-2 · MLflow backend:** with no always-on server, where do runs and the registry live? For
-  example, a local SQLite tracking store on the owner's PC plus S3 artifacts, with the daily flow
-  loading the *promoted* model from S3 through a pinned pointer file (no MLflow server needed at
-  forecast time), or a hosted free MLflow. To check: current hosted options and limits.
+None open (2026-12-01).
 
 Closed after approval (recorded as D-entries, no change to V1's requirements):
 
 - OQ-1 → D-004 and D-025 (AirNow limits and history, then the data-use rules; T0a);
+- OQ-2 → D-066 (MLflow on the owner's PC, the model pointer; T17);
 - OQ-3 → D-018 (Terraform);
 - OQ-4 → D-026 (Python 3.12; T1);
 - OQ-5 → D-006 (city-check criteria frozen; T4);

@@ -172,6 +172,7 @@ def _run(  # noqa: PLR0913  (daily_job's arguments, with the target day settled)
                 tz=settings.city_tz,
                 sites=wanted,
                 publish=publish,
+                model_required=settings.model_required,
             )
             try:
                 try:

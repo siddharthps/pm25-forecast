@@ -23,6 +23,7 @@ dependencies = [
 dev = [
     "boto3-stubs[s3]>=1.44.6",
     "hypothesis>=6.170.15",
+    "mlflow>=3.18.0",
     "moto>=5.2.5",
     "mutmut>=3.8.1",
     "mypy>=2.4.1",

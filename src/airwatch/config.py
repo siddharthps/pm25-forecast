@@ -61,6 +61,8 @@ class Settings(BaseSettings):
     data_bucket: BucketName = "pm25-forecast-data-65bc08"
     public_bucket: BucketName = "pm25-forecast-public-65bc08"
 
+    model_required: bool = False
+
     def aqs_credentials(self) -> dict[str, str]:
         """The AQS email and key for the scripts that call AQS; fails clearly if either is unset."""
         if self.aqs_email is None or self.aqs_api_key is None:

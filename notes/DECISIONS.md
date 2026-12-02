@@ -2236,6 +2236,44 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 
 ---
 
+## D-066 · 2026-12-01 · MLflow on the owner's PC, and the model pointer (#23, settles OQ-2)
+
+- **Decision (owner's choices, 2026-12-01, the recommended options):**
+  1. **Tracking:** MLflow with a local SQLite store on the owner's PC (`data/mlflow/`,
+     gitignored), model files in the private bucket under `models/mlflow/`, and a command that
+     backs the store up to `models/mlflow/backup/` (a versioned prefix, so every copy is kept).
+     MLflow is a `dev` dependency: training runs on the owner's PC (INTENT), and the daily job's
+     and the watchdog's requirements never include it (D-040, D-041).
+  2. **Promotion** writes `models/production.json` to the private bucket: the model file's key,
+     its SHA-256, the feature version it was trained on, the variant, the MLflow run and the
+     UTC time. Only the promotion command on the owner's PC writes it, a dry run unless
+     `--apply`.
+  3. **The daily run reads the pointer every morning, from now on:**
+     - no pointer: persistence, as before (the record already names its method);
+     - a pointer: its format, its feature version and the model file's SHA-256 are checked;
+       any failure refuses the run (a `ReportableError`, no record, the run fails and alerts);
+     - a valid pointer before T23 wires model forecasts in is refused too, so a promotion is
+       never silently ignored;
+     - from T23 a setting makes a missing pointer a refusal as well, so a pointer that goes
+       missing is never quietly replaced by persistence.
+- **Facts (official pages read 2026-12-01):**
+  - DagsHub's free Individual plan: up to 100 tracked experiments in private repositories,
+    unlimited only for public ones (dagshub.com/pricing). Six variants x six folds is 36 runs
+    before any tuning, and a public repository would publish every run and model file.
+  - Databricks Free Edition: non-commercial use only; a fair-usage quota with no numbers, past
+    which compute stops for the day or month; inactive accounts may be deleted; the page doesn't
+    say whether a PC's MLflow client can log to it
+    (docs.databricks.com/aws/en/getting-started/free-edition-limitations, updated 2026-11-16).
+  - MLflow 3.18.0 was released 2026-11-03 (PyPI), older than the 7-day wait (D-056, D-063).
+- **Why:** no new account, token or quota; nothing published; and the daily forecast never
+  needs MLflow, which is the usual split between tracking and serving. Wiring the check in now
+  puts it on the real path weeks before the first promotion.
+- **Alternatives (offered, not chosen):** DagsHub, or Databricks Free Edition, for tracking;
+  build the pointer check now and wire it into the daily run at T23.
+- **Status:** Active. 2026-12-01. Settles OQ-2.
+
+---
+
 ## Open questions (to settle, then move into a D-entry)
 
 - Further open items are listed in [SPEC.md](SPEC.md) § Open Questions.

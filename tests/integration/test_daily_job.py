@@ -3,6 +3,7 @@
 moto stands in for both buckets; AirNow is a fake fetch; the clock is frozen (#15, T8; D-040).
 """
 
+import hashlib
 import json
 import logging
 import traceback
@@ -16,7 +17,9 @@ import pytest
 from moto import mock_aws
 
 from airwatch.config import Settings
+from airwatch.features.build import FEATURES_VERSION
 from airwatch.forecast.job import JobFailedError, daily_job
+from airwatch.forecast.pointer import POINTER_KEY, PointerError
 from airwatch.forecast.publish import HISTORY_KEY, LATEST_KEY
 from airwatch.forecast.record import record_key, score_key
 from airwatch.forecast.run import NoForecastError
@@ -54,16 +57,22 @@ def s3() -> Iterator[Any]:
         yield client
 
 
-def _job(
+def _job(  # noqa: PLR0913  (each argument is one injected edge or a setting)
     s3: Any,
     *,
     publish: bool,
     fetch: Any = None,
     run_id: str = RUN,
     cams: CamsFetcher | None = None,
+    model_required: bool = False,
 ) -> Any:
     return daily_job(
-        Settings(_env_file=None, data_bucket=PRIVATE, public_bucket=PUBLIC),
+        Settings(
+            _env_file=None,
+            data_bucket=PRIVATE,
+            public_bucket=PUBLIC,
+            model_required=model_required,
+        ),
         run_id=run_id,
         scheduled_start=ISSUE_AT,
         publish=publish,
@@ -73,6 +82,41 @@ def _job(
         now=lambda: NOW,
         sites=SITES,
     )
+
+
+def test_a_required_model_without_a_pointer_fails_the_run(s3: Any) -> None:
+    """D-066: the setting reaches the forecast; the run fails (and alerts), with no record."""
+    with pytest.raises(PointerError, match=r"^pointer_missing:"):
+        _job(s3, publish=True, model_required=True)
+    assert len(_ledger(s3)) == 1
+    assert object_versions(s3, PRIVATE, record_key(TARGET)) == 0
+    assert S3Store(s3, PUBLIC).list_keys("") == []
+
+
+def test_a_pointer_hash_mismatch_fails_the_run_and_publishes_nothing(s3: Any) -> None:
+    private = S3Store(s3, PRIVATE)
+    sha = hashlib.sha256(b"model").hexdigest()
+    key = f"models/promoted/{sha}.bin"
+    private.put(key, b"swapped")
+    private.put(
+        POINTER_KEY,
+        json.dumps(
+            {
+                "version": 1,
+                "model_key": key,
+                "sha256": sha,
+                "features_version": FEATURES_VERSION,
+                "method": "ridge",
+                "mlflow_run_id": "run",
+                "promoted_at_utc": "2026-12-15T18:00:00Z",
+            }
+        ).encode(),
+    )
+    with pytest.raises(PointerError, match=r"^pointer_hash_mismatch:"):
+        _job(s3, publish=True)
+    assert len(_ledger(s3)) == 1
+    assert object_versions(s3, PRIVATE, record_key(TARGET)) == 0
+    assert S3Store(s3, PUBLIC).list_keys("") == []
 
 
 def _ledger(s3: Any) -> list[str]:

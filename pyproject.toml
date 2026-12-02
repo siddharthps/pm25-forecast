@@ -148,7 +148,7 @@ disallow_untyped_defs = false
 disallow_incomplete_defs = false
 
 # scikit-learn ships no type information and has no official stubs (T18, #24): its imports are
-# treated as untyped, nothing else is. Our own code stays strict (D-029's scoping exception).
+# treated as untyped, nothing else is. Our own code stays strict (D-072, D-029).
 [[tool.mypy.overrides]]
 module = ["sklearn", "sklearn.*"]
 ignore_missing_imports = true

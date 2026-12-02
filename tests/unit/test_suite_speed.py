@@ -1,7 +1,7 @@
-"""The core suite stays under its 30 s budget (SPEC § Testing, D-035, #83).
+"""The core suite stays under its 35 s goal (SPEC § Testing, D-035, D-071, #83).
 
-Each of the 4 workers collects every test file, so an import at the top of a test file is paid
-4 times. Prefect alone took about 2 s per worker, to collect a handful of tests. Those tests
+Each worker collects every test file, so an import at the top of a test file is paid once
+per worker. Prefect alone took about 2 s per worker, to collect a handful of tests. Those tests
 import it through the `daily` fixture instead, so only a worker that runs one pays.
 MLflow (about 2.4 s) comes through the `tracking` fixture the same way (#23).
 """
@@ -110,6 +110,13 @@ def test_a_group_runs_on_one_worker(
     assert len(list(seen.glob("*.txt"))) == 12
     if len(workers) != 1:
         raise GroupSplitError(f"one group ran on {sorted(workers)}")
+
+
+def test_the_suite_runs_one_worker_per_logical_cpu(request: pytest.FixtureRequest) -> None:
+    """D-071: `-n auto`, so 12 workers on the owner's PC (about 31 s, against about 36 s on 4)
+    and 4 on CI's 4-vCPU runners, as before."""
+    addopts = request.config.getini("addopts")
+    assert addopts[addopts.index("-n") + 1] == "auto"
 
 
 def test_the_core_suite_leaves_out_the_mlflow_tests(request: pytest.FixtureRequest) -> None:

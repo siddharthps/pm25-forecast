@@ -135,7 +135,8 @@ T14 weather → T12b validation (rest) → T15 features → T16 CV harness + bas
   (2026-12-01, D-062, #147, #153)
 - [x] T16: CV harness + 3 baselines (must reproduce a hand-computed persistence MAE first)
   (2026-12-02 UTC, D-065, #157)
-- [ ] T17: MLflow backend (OQ-2) + promotion pointer
+- [x] T17: MLflow backend (OQ-2) + promotion pointer
+  (2026-12-02 UTC, D-066, D-067, D-068, #159)
 - [ ] T18: Ridge + Random Forest (CV only)
 - [ ] T19: XGBoost + LightGBM (CV only; time one small run first)
 - [ ] T20: LSTM (CV only)

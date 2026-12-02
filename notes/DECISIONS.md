@@ -915,6 +915,8 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
   creep fixed, 4 workers re-measured, and CI's 75 s limit.
   *Refined 2026-11-24 (D-057):* the goal is the median of three quiet runs; tests
   distribute by group.
+  *2026-12-01 (T17):* the groups have never applied (pytest 9 with xdist 3.8.0), so tests
+  distribute singly, as with `load`; the fix is #160.
 
 ---
 

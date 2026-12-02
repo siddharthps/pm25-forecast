@@ -1,6 +1,6 @@
-"""Fail a test run that takes longer than `SUITE_BUDGET_S` seconds (#83, D-046).
+"""Fail a test run that takes longer than `SUITE_BUDGET_S` seconds (#83, D-046, D-070).
 
-CI sets 75 s on the core suite. Unset, nothing is timed. A value that isn't a positive finite
+CI sets 135 s on the core suite. Unset, nothing is timed. A value that isn't a positive finite
 number is a usage error, so a typo can't switch the check off. Timing starts before collection,
 so a slow import counts too. Under xdist only the controller judges; workers don't.
 """

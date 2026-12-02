@@ -1,8 +1,8 @@
-"""The suite's time limit (#83, D-046): a run longer than `SUITE_BUDGET_S` seconds fails.
+"""The suite's time limit (#83, D-046, D-070): a run longer than `SUITE_BUDGET_S` seconds fails.
 
-CI sets the limit at 75 s, about 1.45 times its slowest run seen (52 s): shared runners vary
-too much for 30 s. Unset, as on the owner's PC, nothing is timed. The plugin runs here inside
-a small inner pytest session.
+CI sets the limit at 135 s, about 1.45 times its slowest run seen (93.2 s, #163): runners come
+on CPUs up to 1.8 times apart, too much for 30 s. Unset, as on the owner's PC, nothing is
+timed. The plugin runs here inside a small inner pytest session.
 """
 
 import pytest
@@ -57,10 +57,10 @@ def test_a_bad_budget_is_a_usage_error(
     assert _run(pytester, SLOW).ret == pytest.ExitCode.USAGE_ERROR
 
 
-def test_ci_runs_the_core_suite_with_the_75_s_budget() -> None:
+def test_ci_runs_the_core_suite_with_the_135_s_budget() -> None:
     core = [s for s in steps(workflow("ci.yml")) if s.get("name") == "Core tests with coverage"]
     assert len(core) == 1
-    assert core[0].get("env", {}).get(ENV) == "75"
+    assert core[0].get("env", {}).get(ENV) == "135"
 
 
 def test_the_plugin_is_loaded_for_every_run() -> None:

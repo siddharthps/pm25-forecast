@@ -1,7 +1,7 @@
-"""The core suite stays under its 30 s budget (SPEC § Testing, D-035, #83).
+"""The core suite stays under its 35 s goal (SPEC § Testing, D-035, D-071, #83).
 
-Each of the 4 workers collects every test file, so an import at the top of a test file is paid
-4 times. Prefect alone took about 2 s per worker, to collect a handful of tests. Those tests
+Each worker collects every test file, so an import at the top of a test file is paid once
+per worker. Prefect alone took about 2 s per worker, to collect a handful of tests. Those tests
 import it through the `daily` fixture instead, so only a worker that runs one pays.
 MLflow (about 2.4 s) comes through the `tracking` fixture the same way (#23).
 """
@@ -68,17 +68,55 @@ def test_every_prefect_test_shares_one_worker(
     assert addopts[addopts.index("--dist") + 1] == "loadgroup"
 
 
+GROUPED = """
+import os
+from pathlib import Path
+
+import pytest
+
+
+@pytest.mark.parametrize("i", range(12))
+@pytest.mark.xdist_group("g")
+def test_grouped(i):
+    Path(os.environ["SEEN_DIR"], f"{i}.txt").write_text(os.environ["PYTEST_XDIST_WORKER"])
+"""
+
+
+class GroupSplitError(Exception):
+    """Raised only when one group ran on several workers, so the xfail can't hide other errors."""
+
+
 @pytest.mark.xfail(
     strict=True,
-    reason="pytest 9 builds node IDs from _id; xdist 3.8.0 sets _nodeid, so no group applies",
+    raises=GroupSplitError,
+    reason="#160: pytest 9.2 + xdist 3.8.0 ignore groups; fixed upstream (#1386), unreleased",
 )
-def test_a_group_marker_reaches_the_scheduler(
-    request: pytest.FixtureRequest, daily: ModuleType
+def test_a_group_runs_on_one_worker(
+    pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """Fails (xfail) until xdist's rename takes effect again; then remove the mark (#23)."""
-    assert daily.__name__ == "airwatch.flows.daily"
-    assert hasattr(request.config, "workerinput"), "run with workers, as the suite does"
-    assert request.node.nodeid.endswith("@prefect")
+    """With `--dist loadgroup`, twelve tests in one group run on a single worker (D-069).
+
+    Strict xfail: once an xdist release with the fix is locked, this passes, the run fails,
+    and the mark comes off. Checks what the scheduler does, not a node ID's spelling."""
+    seen = tmp_path / "seen"
+    seen.mkdir()
+    monkeypatch.setenv("SEEN_DIR", str(seen))
+    pytester.makepyfile(GROUPED)
+    result = pytester.runpytest_subprocess(
+        "-n", "2", "--dist", "loadgroup", "-p", "no:cacheprovider"
+    )
+    result.assert_outcomes(passed=12)
+    workers = {p.read_text(encoding="utf-8") for p in seen.glob("*.txt")}
+    assert len(list(seen.glob("*.txt"))) == 12
+    if len(workers) != 1:
+        raise GroupSplitError(f"one group ran on {sorted(workers)}")
+
+
+def test_the_suite_runs_one_worker_per_logical_cpu(request: pytest.FixtureRequest) -> None:
+    """D-071: `-n auto`, so 12 workers on the owner's PC (about 31 s, against about 36 s on 4)
+    and 4 on CI's 4-vCPU runners, as before."""
+    addopts = request.config.getini("addopts")
+    assert addopts[addopts.index("-n") + 1] == "auto"
 
 
 def test_the_core_suite_leaves_out_the_mlflow_tests(request: pytest.FixtureRequest) -> None:

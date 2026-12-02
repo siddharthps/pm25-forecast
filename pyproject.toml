@@ -153,9 +153,9 @@ disallow_incomplete_defs = false
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 # Tests run in parallel (pytest-xdist; owner, 2026-11-19, D-035) to keep the core suite under
-# the SPEC's 30 s: 4 workers handed single tests (`load`) measured fastest here (D-035; 6 were
-# no better when re-measured in D-046; 12 spend longer starting up than they save). Pass -n 0 to
-# run serially, e.g. when debugging one test. CI fails a run past 75 s (SUITE_BUDGET_S, D-046).
+# the SPEC's 35 s: one worker per logical CPU (`-n auto`, D-071), 12 on the owner's PC and 4 on
+# CI; `loadgroup` measured fastest of the modes (D-071). Pass -n 0 to run serially, e.g. when
+# debugging one test. CI fails a run past 135 s (SUITE_BUDGET_S, D-070).
 addopts = [
     "-ra",
     "--strict-markers",
@@ -163,7 +163,7 @@ addopts = [
     "-m",
     "not slow and not live and not mlflow",
     "-n",
-    "4",
+    "auto",
     "--dist",
     "loadgroup",
 ]

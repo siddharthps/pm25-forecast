@@ -921,6 +921,8 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
   distribute by group.
   *2026-12-01 (T17):* the groups have never applied (pytest 9 with xdist 3.8.0), so tests
   distribute singly, as with `load`; the fix is #160.
+  *2026-12-02 (D-069):* groups stay; they apply once an xdist release carries upstream's fix.
+  *Refined 2026-12-02 (D-071):* a worker per logical CPU (`-n auto`); the goal is 35 s.
 
 ---
 
@@ -1502,6 +1504,9 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 - **Status:** Active. Owner's choice, 2026-11-22 (the CI limit). Refines D-035.
   *Refined 2026-11-24 (D-057):* the goal is the median of three quiet runs; tests
   distribute by group.
+  *2026-12-01:* the 75 s limit now fails at random on CI (one commit 44 to 93 s); the fix is
+  #163, chosen by the owner from measured runs. The limit is unchanged until then.
+  *Refined 2026-12-02 (D-070):* CI's limit is 135 s, by this entry's own 1.45 rule.
 
 ---
 
@@ -2333,6 +2338,85 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   PR); one combined test kept in the core suite (still about 3 to 10 s, and CI's own timing
   varies by up to 30 s).
 - **Status:** Active. 2026-12-02.
+
+---
+
+## D-069 · 2026-12-02 · Test groups: keep them, and wait for xdist's release (#160)
+
+- **Decision (owner's choice, 2026-12-02, the recommended option):** keep `--dist loadgroup`
+  and the hook that puts every `daily` test in the `prefect` group, and take pytest-xdist's
+  fix when a release carries it, by the usual 7-day lock (D-056). No workaround of our own,
+  no pin on pytest. The check is `test_a_group_runs_on_one_worker`: twelve tests in one group,
+  two workers, all must run on one. It is a strict xfail that accepts only its own
+  `GroupSplitError`, so the release turns CI red on purpose (the mark then comes off) and any
+  other breakage fails at once. It replaces #159's xfail, which checked for an `@prefect`
+  suffix on the node ID: the fix keeps IDs plain, so that check could never have passed.
+- **Facts (2026-12-02):** pytest 9.2 with xdist 3.8.0 (the latest release, 2025-07-01) spread
+  one group's twelve tests over both workers. Upstream fixed it in PR #1388 (merged
+  2026-10-07, closes #1386), not yet released; #1407 asks for the release. Prefect costs about
+  2.5 s to import per worker; working groups would save up to about 7.5 s of CPU, roughly
+  1.5 to 2 s of wall time on 4 workers (estimated, not measured: running the unreleased
+  commit here was declined). The new check costs about 2 s of one worker.
+- **Alternatives (offered, not chosen):** drop grouping and its hook (simplest, gives up the
+  saving); pin pytest below 9.2 (holds back the test runner for about 2 s).
+- **Upstream report:** existing reports linked (#1386, #1407); nothing posted by us.
+- **Status:** Active. 2026-12-02. Refines D-035.
+
+---
+
+## D-070 · 2026-12-02 · CI's suite limit: 135 s, after calibration failed its test (#163)
+
+- **Decision (owner's choice, 2026-12-02, the recommended option):** CI fails the core test
+  step past **135 s** (`SUITE_BUDGET_S`), D-046's own rule applied to the slowest run now seen:
+  1.45 × 93.2 s (#162, 2026-12-01). The plugin is unchanged.
+- **Why not calibration (the owner's first choice, option 1 on #163):** the rule, fixed before
+  any numbers, was that the suite's time divided by a probe's stays within ±10% across every
+  CPU model. A first batch (10 runs, 4 models) put a pandas probe at ±7.0% (picked as the best
+  of five). A second batch of 12 fresh runs, with that probe and the rule fixed beforehand,
+  put it at ±13.5% on 6 models (the Intel Xeon 6973P-C and 6975P-C run pandas relatively
+  slowly). Over all 22 runs no probe held: a mixed Python and pandas probe came closest at
+  ±10.6%. Calibration still narrows the spread (suite alone 1.85×; calibrated about 1.24×),
+  but widening the rule after the results was declined.
+- **Facts:** across every CI run timed on 2026-12-01/02 (#163's 12 on 12-01, these 22, and
+  the PR runs before them), the core step took 43.6 to 93.2 s, all tests passing. Proved
+  locally: the unchanged suite passes with the limit (40.6 s); a planted test sleeping 140 s
+  fails it ("the run took 170.0 s, over its budget of 135 s"), exit code 1. Per-run data: the
+  journal for 2026-12-02.
+- **Cost:** on a fast runner (about 45 s) the suite could roughly triple before this fails.
+  The 30 s goal on the owner's PC (D-035, D-057) stays the main guard against creep.
+- **Alternatives (offered, not chosen):** calibrate with the mixed probe and a wider margin;
+  a third batch for the mixed probe; a limit per CPU model (offered on #163 before).
+- **Status:** Active. 2026-12-02. Refines D-046.
+
+---
+
+## D-071 · 2026-12-02 · A test worker per logical CPU, and a 35 s goal (#154)
+
+- **Decision (owner's choice, 2026-12-02, the recommended option; 35 s over 40 s, also
+  recommended):** the core suite runs with `-n auto`, one worker per logical CPU: 12 on the
+  owner's PC (Ryzen 5 3600, 6 cores), 4 on CI's 4-vCPU runners as before. The goal (D-035,
+  D-057) becomes the median of three quiet runs under **35 s** on the owner's PC. It is checked
+  by hand; CI's hard limit stays D-070's 135 s. `test_the_suite_runs_one_worker_per_logical_cpu`
+  pins the setting.
+- **Facts (2026-12-02, owner's PC; each comparison interleaved, three rounds):**
+  - 4 workers: median 35.8 s (30 s goal missed; 33.0 s on 12-01). 116.9 s of test time summed
+    over 1,232 tests: the property tests about 35 s (pandas' fixed 3 to 5 ms per `groupby` on
+    small frames), moto setup about 20 s over five files (mostly once per worker, such as about
+    0.9 s for moto's first SecureString write), `test_daily_job.py` 12 s, one storage test
+    3.7 s (1,005 objects past S3's page). Collection about 3.6 s per worker.
+  - Workers: 4 about 36.3 s, 6 about 32.0, 8 about 30.8, 10 to 12 and `auto` about 30.5 to
+    31.5 (the floor is each worker's fixed start-up). D-046's "6 no better than 4" no longer
+    holds for this suite.
+  - Modes on 4 workers: `loadgroup` 35.8 s, `loadfile` 37.9, `load` 42.4: `loadgroup` stays,
+    although its groups are ignored (D-069), its scheduler orders work better here.
+  - Slow tests first (the property files): no gain on 4 workers or on `auto`.
+  - With `auto`, three quiet runs (load 12 % before, 6 % after): 30.06, 30.91, 31.36 s, median
+    **30.9 s**. With Firefox busy (65 % load) the same took 38 to 41 s: "quiet" matters.
+- **Why:** the gain is measured and costs nothing on CI; no test is weakened. The goal keeps
+  about 13 % headroom so creep shows within a task or two.
+- **Alternatives (offered, not chosen):** keep 4 workers and raise the goal; keep cutting 1 to
+  2 s at a time through production-code rewrites (each needing a mutmut re-run); a 40 s goal.
+- **Status:** Active. 2026-12-02. Refines D-035 and D-046 (the worker count), D-057 (the goal).
 
 ---
 

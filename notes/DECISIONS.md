@@ -2306,6 +2306,30 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 
 ---
 
+## D-068 · 2026-12-02 · Tests that build a real MLflow store run in their own CI job (#23)
+
+- **Decision (owner's choice, 2026-12-02, the recommended option):** tests that need a real
+  MLflow SQLite store carry the `mlflow` marker. The core suite leaves them out (`addopts`:
+  `not slow and not live and not mlflow`), so they don't count against D-046's 75 s; CI's job
+  "MLflow tests" runs them on every PR (`uv run pytest -m mlflow -n 0`); mutmut keeps them
+  (its own `-m`, after `addopts`, wins). A test using `mlflow_template` without the marker stops
+  collection (`tests/conftest.py`), so none slips back into the core suite. The cheap tracking
+  tests (the store's homes, the missing folders) stay in the core suite.
+- **Facts (2026-12-02, Linux in WSL, coverage on, as CI):** building a store runs about 80
+  Alembic migration steps, about 10.5 s; with one store per run under a file lock, one worker
+  builds it and another waits, so `main` 54.9 s became 65.2 s. On CI the branch took 82.4 s
+  and then 81.4 s (`main` after T16: 55.8 s). Branch coverage on Python 3.12 rules out
+  coverage's faster `sysmon` core.
+- **Why:** the usual split between fast unit tests and slower integration tests: the core
+  loop stays fast, and the real store is still checked on every PR, not mocked.
+- **Alternatives (offered, not chosen):** commit a ready-built empty store (fastest, but a
+  person must rebuild it whenever MLflow changes its schema, which would stall the weekly lock
+  PR); one combined test kept in the core suite (still about 3 to 10 s, and CI's own timing
+  varies by up to 30 s).
+- **Status:** Active. 2026-12-02.
+
+---
+
 ## Open questions (to settle, then move into a D-entry)
 
 - Further open items are listed in [SPEC.md](SPEC.md) § Open Questions.

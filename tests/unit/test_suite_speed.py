@@ -79,3 +79,13 @@ def test_a_group_marker_reaches_the_scheduler(
     assert daily.__name__ == "airwatch.flows.daily"
     assert hasattr(request.config, "workerinput"), "run with workers, as the suite does"
     assert request.node.nodeid.endswith("@prefect")
+
+
+def test_the_core_suite_leaves_out_the_mlflow_tests(request: pytest.FixtureRequest) -> None:
+    """D-068: building a real MLflow store costs about 10 s with coverage; those tests carry
+    `mlflow` and run in their own CI job (`uv run pytest -m mlflow -n 0`)."""
+    addopts = request.config.getini("addopts")
+    assert addopts[addopts.index("-m") + 1] == "not slow and not live and not mlflow"
+    assert "mlflow: builds a real MLflow store; its own CI job (D-068)" in request.config.getini(
+        "markers"
+    )

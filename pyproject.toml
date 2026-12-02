@@ -161,7 +161,7 @@ addopts = [
     "--strict-markers",
     "--strict-config",
     "-m",
-    "not slow and not live",
+    "not slow and not live and not mlflow",
     "-n",
     "4",
     "--dist",
@@ -170,6 +170,7 @@ addopts = [
 markers = [
     "slow: model smoke tests on small data (not in the core suite)",
     "live: calls real external APIs; opt-in only, never in CI",
+    "mlflow: builds a real MLflow store; its own CI job (D-068)",
 ]
 xfail_strict = true
 filterwarnings = [
@@ -248,7 +249,7 @@ pytest_add_cli_args_test_selection = [
     "--deselect",
     "tests/unit/test_mutmut_config.py::test_every_tracked_top_level_entry_is_copied",
 ]
-pytest_add_cli_args = ["-n", "0", "-p", "no:cacheprovider"]
+pytest_add_cli_args = ["-n", "0", "-p", "no:cacheprovider", "-m", "not slow and not live"]
 
 [tool.coverage.run]
 source = ["airwatch"]

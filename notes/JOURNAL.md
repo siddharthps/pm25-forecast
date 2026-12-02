@@ -2627,6 +2627,11 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
   ID. So #124's Prefect group has never applied (pytest has been 9.x since the scaffold), and
   its test only checked the marker. A strict xfail now asserts the rename; it fails once xdist
   fixes it. No upstream issue found. Our hook now runs `tryfirst`, the right order once it works.
+- **The second CI run took 81.4 s,** so the template alone wasn't enough. Measured in WSL with
+  coverage, as CI: `main` 54.9 s, the branch 65.2 s; the store build is about 10.5 s, and a
+  second worker waits for it. Owner's choice (D-068): the three store tests carry `mlflow`
+  and run in their own CI job; the core suite leaves them out; mutmut keeps them; a store
+  test without the marker stops collection (planted: exit 4 with the test named).
 
 ### Next
 

@@ -6,8 +6,9 @@ here a local folder stands in for it. An experiment already pointing its files e
 refused, so runs never land somewhere unexpected.
 
 MLflow comes through the `tracking` fixture, never a top-level import: every worker collects
-this file. Building a store takes seconds, so each test file copies one built per run
-(`mlflow_template`, tests/conftest.py, #23).
+this file. Building a store takes about 10 s with coverage, so the tests that need one carry
+`mlflow` and run in their own CI job (D-068), copying one store built per run
+(`mlflow_template`, tests/conftest.py). Locally: `uv run pytest -m mlflow -n 0`.
 """
 
 import shutil
@@ -60,6 +61,7 @@ def test_start_makes_the_store_folders_of_a_fresh_clone(
     assert not db.exists()
 
 
+@pytest.mark.mlflow
 def test_a_logged_run_is_stored_and_found_again(
     tracking: ModuleType, mlflow: Any, db: Path, tmp_path: Path
 ) -> None:
@@ -81,6 +83,7 @@ def test_a_logged_run_is_stored_and_found_again(
     assert tracking.run_exists(db, run.info.run_id) is True, "it reads the store it's given"
 
 
+@pytest.mark.mlflow
 def test_starting_twice_reuses_the_experiment(
     tracking: ModuleType, db: Path, tmp_path: Path
 ) -> None:
@@ -88,6 +91,7 @@ def test_starting_twice_reuses_the_experiment(
     assert tracking.start(db, files, "twice") == tracking.start(db, files, "twice")
 
 
+@pytest.mark.mlflow
 def test_an_experiment_storing_its_files_elsewhere_is_refused(
     tracking: ModuleType, db: Path, tmp_path: Path
 ) -> None:

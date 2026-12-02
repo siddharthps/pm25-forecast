@@ -282,3 +282,13 @@ def test_no_workflow_runs_on_a_schedule(path: Path) -> None:
     """D-003: GitHub Actions is for CI only; its cron drops runs (2026-11-23). The weekly lock
     run is started by the watchdog (D-058), nothing else here keeps time."""
     assert "schedule" not in triggers(load_yaml(path)), path.name
+
+
+def test_the_mlflow_tests_run_in_their_own_ci_job() -> None:
+    """D-068: tests that build a real MLflow store (about 10 s) run on every PR, outside the core
+    suite's 75 s budget."""
+    jobs = [j for j in load_yaml(CI)["jobs"].values() if j.get("name") == "MLflow tests"]
+    assert len(jobs) == 1, "ci.yml needs exactly one job named 'MLflow tests' (D-068)"
+    runs = [s.get("run", "") for s in jobs[0]["steps"]]
+    assert "uv sync --frozen" in runs
+    assert "uv run --frozen pytest -m mlflow -n 0" in runs

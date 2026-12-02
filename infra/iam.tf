@@ -2,11 +2,17 @@
 # (a role assumed without keys, or a narrow rotated-key user) was decided in T8: the keyless
 # Prefect run role in prefect.tf (D-040).
 #
-# Least privilege: read and write on the private prefixes, put *.json on the public bucket,
-# no deletes anywhere (overwrites create versions, so history is never lost).
+# Least privilege: read and write on the private prefixes except models/, read only there (the
+# owner's PC promotes, D-066; #158), put *.json on the public bucket, no deletes anywhere
+# (overwrites create versions, so history is never lost). The description below is left as it
+# was: changing it makes the provider replace the policy, not update it.
 
 locals {
-  private_objects = [for p in local.private_prefixes : "${local.private_arn}/${p}*"]
+  read_only_prefixes = ["models/"]
+  private_objects = [
+    for p in local.private_prefixes : "${local.private_arn}/${p}*" if !contains(local.read_only_prefixes, p)
+  ]
+  read_only_objects = [for p in local.read_only_prefixes : "${local.private_arn}/${p}*"]
 }
 
 resource "aws_iam_policy" "pipeline" {
@@ -30,6 +36,12 @@ resource "aws_iam_policy" "pipeline" {
         Effect   = "Allow"
         Action   = ["s3:GetObject", "s3:PutObject"]
         Resource = local.private_objects
+      },
+      {
+        Sid      = "ReadModels"
+        Effect   = "Allow"
+        Action   = "s3:GetObject"
+        Resource = local.read_only_objects
       },
       {
         Sid      = "PublishPublicJson"

@@ -601,6 +601,10 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
   federation, so the run assumes `pm25-forecast-prefect-run` and no key exists.
   *2026-12-01 (T17, D-066):* the run now only reads under `models/` (the pointer and its model),
   but the policy still allows writes there; making it read-only is #158 (the owner applies).
+  *2026-12-01 (#158):* `infra/iam.tf` gives `models/` its own read-only statement (`ReadModels`,
+  `s3:GetObject`), keeping it in the listing so a missing pointer reads as absent;
+  `infra/tests/storage.tftest.hcl` fails if any write covers `models/`. In force once the owner
+  applies it.
 
 ---
 

@@ -2743,6 +2743,20 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
   - **Saving not measured:** running upstream's unreleased commit in a throwaway `uv run
     --with git+…` was blocked by the auto-mode classifier; not worked around. D-069 gives the
     estimate (Prefect about 2.5 s per worker; roughly 1.5 to 2 s of wall time).
+- **PRs:** the owner's go to open and merge in stack order. Every pair of the four branches
+  dry-merged clean; all four merged in a worktree passed ruff, mypy and the suite with coverage
+  (1,232 passed, 86.5 s). Records PR #165 opened at 17:34 UTC; no checks ever started: a GitHub
+  incident ("Webhooks and Actions", Actions in major outage from 17:42 UTC at the latest). A
+  background watcher polls githubstatus.com every 5 minutes; nothing merges until CI runs.
+- **#154 built on `154-suite-speed`** (`9140aad`, stacked on #163), done while Actions was down.
+  The owner's choice: `-n auto` and a 35 s goal (D-071; 35 over 40, both recommended).
+  Profiled: 116.9 s summed over 1,232 tests; property tests about 35 s (pandas' fixed cost
+  per `groupby`), moto setup about 20 s (mostly once per worker: moto's first SecureString
+  write is about 0.9 s), `test_daily_job.py` 12 s. Interleaved timings: `loadgroup` beats
+  `loadfile` and `load` (35.8, 37.9, 42.4 s); slow-tests-first gained nothing; workers 4, 6,
+  8 took about 36.3, 32.0, 30.8 s, flat after. Quiet median with `auto` 30.9 s (30.06, 30.91,
+  31.36; load 12 % then 6 %). No test changed but the new pin; no mutated module's tests
+  changed, so no mutmut run.
 - **#164 opened** (owner's OK): Dependabot alerts #1 and #2, one advisory (`semver` 3.1.2,
   ReDoS, GHSA-3qgw-g8j9-rcg4) on `uv.lock` and `requirements/prefect-run.txt`. It comes only
   through Prefect; nothing installed imports it except two `pydantic_extra_types` modules that
@@ -2751,6 +2765,8 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
 
 ### Traps found
 
+- **A quiet PC is a condition, not a given:** with Firefox busy (65 % load), 4 workers took
+  44 s against 36 s quiet. Check the load, and what's running, before each timed set.
 - **`gh run list` lags a fresh dispatch:** the timing script took the newest listed run as the
   one it had started, so it waited on old runs and dispatched early, and CI's `concurrency`
   cancelled 7 of 12. `gh workflow run` prints the new run's URL: take the id from it.
@@ -2766,8 +2782,9 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
 
 1. **#163's box for the owner:** post the second batch's table on the issue (a public comment)
    if the owner wants it there; the data is in this entry and D-070.
-2. **PRs in stack order, on the owner's go:** these records, then #160, then #163 (dry-merge
-   every pair and run the suite on all merged first); merge `main` into the next after each
-   squash merge. Then re-run #162's CI and merge it; the owner applies #158.
+2. **PRs in stack order (owner's go given):** #165 (these records) once Actions is back and
+   its CI is green, then #160, #163, #154; merge `main` into the next after each squash merge
+   and check the merge changed no file in it. Then re-run #162's CI and merge it; the owner
+   applies #158.
 3. **#164** after 03:59 CST on 12-03: `uv lock --upgrade-package semver`, both exports, a PR.
 4. **Branches:** `163-timing-runs` (measurement only; delete once #163 merges).

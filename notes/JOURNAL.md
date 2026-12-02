@@ -2757,6 +2757,13 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
   8 took about 36.3, 32.0, 30.8 s, flat after. Quiet median with `auto` 30.9 s (30.06, 30.91,
   31.36; load 12 % then 6 %). No test changed but the new pin; no mutated module's tests
   changed, so no mutmut run.
+- **Clean-up (owner's choices):** removed a stray top-level `mlflow.db` (MLflow's default
+  experiment only, 0 runs; the logbook is `data/mlflow/mlflow.db`, 1 run), a byte-identical
+  `data/features/scratch-dev-2009-2024.parquet`, the 2026-11-23 stash (a journal draft already
+  in `main` but for two placeholders), and, against the recommendation to keep it, the D-006
+  city check's raw cache `data/raw/city_check/` (2.1 GB) with its two run logs: the frozen
+  result stays in `data/city_check/result.json`; re-running `scripts/city_check.py` downloads
+  again. Two merged branches (#159's, #161's) were already gone from GitHub.
 - **#164 opened** (owner's OK): Dependabot alerts #1 and #2, one advisory (`semver` 3.1.2,
   ReDoS, GHSA-3qgw-g8j9-rcg4) on `uv.lock` and `requirements/prefect-run.txt`. It comes only
   through Prefect; nothing installed imports it except two `pydantic_extra_types` modules that

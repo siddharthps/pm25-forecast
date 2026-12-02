@@ -138,7 +138,8 @@ pm25-forecast/                 new public repo (D-002, D-017); package name `air
 │   │                          coverage.py, cams_gap.py (D-052), cams_save.py (the daily save, D-053)
 │   ├── validation/            checks.py (whole problem classes), reference.py (D-054), report.py
 │   ├── features/              build.py (as-of-issue-time feature rows), history.py (the 2009–2024 table, T15)
-│   ├── training/              split.py, baselines.py, models/, cv.py, final_test.py, registry.py
+│   ├── training/              split.py (folds, the 2025 guard), labels.py, baselines.py, cv.py,
+│   │                          run_cv.py (the baselines in CV, T16), models/, final_test.py, registry.py
 │   ├── forecast/              run.py, record.py (conditional write), publish.py, schemas/ (D-036)
 │   ├── monitoring/            compute.py (Prefect minutes ledger), score.py (daily scoring, D-042), drift.py, flags.py
 │   ├── flows/                 Prefect flows (thin wrappers that call the modules above)

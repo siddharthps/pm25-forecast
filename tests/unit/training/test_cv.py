@@ -1,0 +1,199 @@
+"""The CV harness (#22, T16; D-009, D-010, D-065).
+
+Each fold's forecasts are scored on its exam rows: a valid label and a persistence forecast (a
+valid D-1). Every forecast is scored on exactly those rows; one that leaves any of them blank is
+refused. The CAMS table also needs a CAMS mean. The harness's numbers are first checked against
+ones worked out by hand.
+"""
+
+from datetime import date
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from airwatch.errors import ReportableError
+from airwatch.training.baselines import persistence
+from airwatch.training.cv import (
+    RESULT_COLUMNS,
+    MissingForecastError,
+    cross_validate,
+    exam_mask,
+    fold_means,
+    score,
+)
+from airwatch.training.split import TestYearError
+
+A, B = "040130019", "040131003"
+
+
+def table(rows: list[tuple[str, date, float, float]]) -> pd.DataFrame:
+    """(monitor, target day, label, D-1 mean); NaN marks a blank."""
+    return pd.DataFrame(rows, columns=["site_id", "target_day", "label", "pm_mean_d1"])
+
+
+HAND = table(
+    [
+        (A, date(2018, 6, 1), 9.0, 8.0),
+        (A, date(2019, 1, 1), 10.0, 12.0),
+        (A, date(2019, 1, 2), 20.0, 15.0),
+        (B, date(2019, 1, 1), 30.0, 30.0),
+        (B, date(2019, 1, 2), 40.0, 50.0),
+        (B, date(2019, 1, 3), np.nan, 41.0),
+        (B, date(2019, 1, 4), 45.0, np.nan),
+    ]
+)
+
+
+def test_it_reproduces_a_persistence_mae_worked_out_by_hand() -> None:
+    """The 2019 fold's exam rows are the four with a label and a D-1 mean.
+
+    Errors |10-12|, |20-15|, |30-30|, |40-50| are 2, 5, 0 and 10: MAE 17 / 4 = 4.25, RMSE
+    sqrt((4 + 25 + 0 + 100) / 4) = sqrt(32.25). The row without a label and the row without a
+    D-1 mean are left out.
+    """
+    out = cross_validate(HAND, {"persistence": persistence})
+    row = out[out["fold"] == 2019].iloc[0]
+    assert row["n"] == 4
+    assert row["mae"] == 4.25
+    assert row["rmse"] == pytest.approx(np.sqrt(32.25))
+    assert row["skill"] == 0.0
+
+
+def test_results_have_one_row_per_fold_and_forecast_with_rows() -> None:
+    out = cross_validate(HAND, {"persistence": persistence, "zero": zero})
+    assert list(out.columns) == list(RESULT_COLUMNS)
+    assert list(zip(out["fold"], out["forecast"], strict=True)) == [
+        (2019, "persistence"),
+        (2019, "zero"),
+    ]
+
+
+def zero(_train: pd.DataFrame, valid: pd.DataFrame) -> pd.Series:
+    return pd.Series(0.0, index=valid.index)
+
+
+def test_skill_is_against_persistence_on_the_same_rows() -> None:
+    out = cross_validate(HAND, {"persistence": persistence, "zero": zero})
+    z = out[out["forecast"] == "zero"].iloc[0]
+    assert z["mae"] == 25.0
+    assert z["skill"] == pytest.approx(1 - 25.0 / 4.25)
+
+
+def test_exam_rows_need_a_label_and_a_d1_mean() -> None:
+    assert list(exam_mask(HAND)) == [True, True, True, True, True, False, False]
+
+
+def test_a_forecast_blank_on_an_exam_row_is_refused() -> None:
+    def gappy(_train: pd.DataFrame, valid: pd.DataFrame) -> pd.Series:
+        out = pd.Series(1.0, index=valid.index)
+        out.iloc[0] = np.nan
+        return out
+
+    with pytest.raises(MissingForecastError, match=r"^forecast_missing: gappy, fold 2019, 1 row"):
+        cross_validate(HAND, {"persistence": persistence, "gappy": gappy})
+    assert issubclass(MissingForecastError, ReportableError)
+
+
+def test_a_forecast_of_the_wrong_length_is_refused() -> None:
+    def short(_train: pd.DataFrame, valid: pd.DataFrame) -> pd.Series:
+        return pd.Series(1.0, index=valid.index[:-1])
+
+    with pytest.raises(MissingForecastError, match=r"^forecast_missing: short, fold 2019"):
+        cross_validate(HAND, {"persistence": persistence, "short": short})
+
+
+def test_a_forecaster_sees_only_its_folds_training_rows_with_labels() -> None:
+    seen: list[tuple[date, date, int]] = []
+
+    def spy(train: pd.DataFrame, valid: pd.DataFrame) -> pd.Series:
+        seen.append((train["target_day"].max(), valid["target_day"].min(), len(train)))
+        assert train["label"].notna().all()
+        return pd.Series(1.0, index=valid.index)
+
+    rows = table(
+        [
+            (A, date(2018, 12, 30), 1.0, 1.0),
+            (A, date(2018, 12, 31), 2.0, 2.0),
+            (A, date(2018, 12, 29), np.nan, 2.0),
+            (A, date(2019, 1, 1), 3.0, 3.0),
+            (A, date(2020, 1, 1), 4.0, 4.0),
+        ]
+    )
+    cross_validate(rows, {"persistence": persistence, "spy": spy})
+    assert seen[0] == (date(2018, 12, 30), date(2019, 1, 1), 1)
+    assert seen[1] == (date(2019, 1, 1), date(2020, 1, 1), 3)
+    assert len(seen) == 2
+
+
+def test_required_columns_narrow_the_exam_rows() -> None:
+    rows = HAND.assign(cams_mean=[np.nan, 11.0, np.nan, 29.0, 41.0, 5.0, 5.0])
+    out = cross_validate(rows, {"persistence": persistence}, require=("cams_mean",))
+    assert out["n"].tolist() == [3]
+    assert out["mae"].tolist() == [4.0]
+
+
+def test_a_fold_without_exam_rows_is_left_out() -> None:
+    rows = table([(A, date(2019, 1, 1), 1.0, 1.0), (A, date(2021, 1, 1), 2.0, 3.0)])
+    out = cross_validate(rows, {"persistence": persistence})
+    assert out["fold"].tolist() == [2019, 2021]
+
+
+def test_a_2025_row_never_reaches_a_forecaster() -> None:
+    calls = []
+
+    def spy(_train: pd.DataFrame, valid: pd.DataFrame) -> pd.Series:
+        calls.append(1)
+        return pd.Series(1.0, index=valid.index)
+
+    rows = pd.concat([HAND, table([(A, date(2025, 1, 1), 1.0, 1.0)])], ignore_index=True)
+    with pytest.raises(TestYearError, match=r"^outside_dev_period:"):
+        cross_validate(rows, {"persistence": persistence, "spy": spy})
+    assert calls == []
+
+
+def test_persistence_must_be_among_the_forecasts() -> None:
+    with pytest.raises(ValueError, match="persistence"):
+        cross_validate(HAND, {"zero": zero})
+
+
+@pytest.mark.parametrize(
+    ("y", "yhat", "usg_days", "recall"),
+    [
+        ([40.0, 10.0], [36.0, 50.0], 1, 1.0),
+        ([40.0, 50.0], [30.0, 36.0], 2, 0.5),
+        ([35.4, 35.5], [0.0, 0.0], 1, 0.0),
+    ],
+)
+def test_recall_counts_days_rated_usg_or_worse(
+    y: list[float], yhat: list[float], usg_days: int, recall: float
+) -> None:
+    got = score(np.array(y), np.array(yhat), np.array(y))
+    assert got["usg_days"] == usg_days
+    assert got["usg_recall"] == recall
+
+
+def test_recall_without_usg_days_is_blank() -> None:
+    got = score(np.array([5.0, 6.0]), np.array([40.0, 6.0]), np.array([5.0, 6.0]))
+    assert got["usg_days"] == 0
+    assert np.isnan(got["usg_recall"])
+
+
+def test_the_fold_means_average_each_forecasts_folds_with_equal_weight() -> None:
+    results = pd.DataFrame(
+        {
+            "fold": [2019, 2019, 2020, 2020],
+            "forecast": ["persistence", "zero", "persistence", "zero"],
+            "n": [10, 10, 1000, 1000],
+            "mae": [2.0, 4.0, 4.0, 4.0],
+            "rmse": [3.0, 5.0, 5.0, 5.0],
+            "skill": [0.0, -1.0, 0.0, 0.0],
+            "usg_days": [1, 1, 0, 0],
+            "usg_recall": [1.0, 0.0, np.nan, np.nan],
+        }
+    )
+    means = fold_means(results)
+    assert means.loc["persistence", "mae"] == 3.0
+    assert means.loc["zero", "mae"] == 4.0
+    assert means.loc["zero", "folds"] == 2
+    assert means.loc["zero", "usg_recall"] == 0.0

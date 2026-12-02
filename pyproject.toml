@@ -213,6 +213,8 @@ only_mutate = [
     "src/airwatch/forecast/pointer.py",
     "src/airwatch/training/registry.py",
     "src/airwatch/training/tracking.py",
+    "src/airwatch/training/models.py",
+    "src/airwatch/training/tuning.py",
 ]
 also_copy = [
     ".claude/",

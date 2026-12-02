@@ -1,0 +1,147 @@
+"""Nested tuning in time (#24, T18; D-072).
+
+The tuned forecaster gets only the outer fold's training rows. It scores each setting on the
+three years before the outer year (each trained on every year before it, with the gap day),
+picks the lowest mean MAE, and refits that setting on all the training rows. The tests use
+constant forecasters, whose MAE on any rows is known exactly.
+"""
+
+from datetime import date
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from airwatch.training.baselines import persistence
+from airwatch.training.cv import Forecaster, cross_validate
+from airwatch.training.tuning import (
+    FOREST_GRID,
+    FOREST_TREES,
+    INNER_YEARS,
+    RIDGE_GRID,
+    NoInnerRowsError,
+    Setting,
+    Tuned,
+    inner_folds,
+)
+
+
+def days_table(first: int, last: int, label_by_year: dict[int, float]) -> pd.DataFrame:
+    days = pd.date_range(f"{first}-01-01", f"{last}-12-31", freq="D")
+    out = pd.DataFrame({"target_day": days})
+    out["label"] = out["target_day"].dt.year.map(label_by_year).astype(float)
+    out["pm_mean_d1"] = 5.0
+    return out
+
+
+def constant(setting: Setting) -> Forecaster:
+    def fn(_train: pd.DataFrame, valid: pd.DataFrame) -> pd.Series:
+        return pd.Series(setting["c"], index=valid.index, dtype=float)
+
+    return fn
+
+
+GRID = ({"c": 10.0}, {"c": 50.0}, {"c": 100.0})
+
+
+def test_the_inner_folds_are_the_three_years_before_with_the_gap_day() -> None:
+    inner = inner_folds(2019)
+    assert INNER_YEARS == 3
+    assert [f.year for f in inner] == [2016, 2017, 2018]
+    for f in inner:
+        assert f.train_first == date(2009, 1, 1)
+        assert f.train_last == date(f.year - 1, 12, 30)
+        assert (f.valid_first, f.valid_last) == (date(f.year, 1, 1), date(f.year, 12, 31))
+
+
+def test_the_outer_years_labels_never_help_choose() -> None:
+    """2016-2018 say 28 (10 is off by 18, 50 by 22); 2019 says 50. Scored with 2019 as well, 50
+    would win (16.5 against 23.5): the choice stays 10."""
+    labels = dict.fromkeys(range(2009, 2016), 100.0) | {2016: 28.0, 2017: 28.0, 2018: 28.0}
+    table = days_table(2009, 2019, labels | {2019: 50.0})
+    tuned = Tuned(GRID, constant)
+    cross_validate(table, {"persistence": persistence, "tuned": tuned})
+    assert tuned.chosen[2019] == {"c": 10.0}
+
+
+def test_only_the_three_inner_years_are_scored() -> None:
+    """Years before the inner ones say 100; they train, but never score a setting."""
+    labels = dict.fromkeys(range(2009, 2016), 100.0) | {2016: 50.0, 2017: 50.0, 2018: 50.0}
+    table = days_table(2009, 2018, labels)
+    train = table[table["target_day"] <= "2018-12-30"]
+    tuned = Tuned(GRID, constant)
+    tuned(train, days_table(2019, 2019, {2019: 0.0}))
+    assert tuned.chosen[2019] == {"c": 50.0}
+    scored = tuned.inner[tuned.inner["year"] == 2019]
+    assert sorted(scored["inner_year"].unique()) == [2016, 2017, 2018]
+
+
+def test_an_exact_tie_goes_to_the_first_setting_in_the_grid() -> None:
+    """Labels of 30 are 20 from both 10 and 50: the first wins (most regularised first)."""
+    labels = dict.fromkeys(range(2009, 2019), 30.0)
+    train = days_table(2009, 2018, labels)
+    train = train[train["target_day"] <= "2018-12-30"]
+    tuned = Tuned(GRID, constant)
+    tuned(train, days_table(2019, 2019, {2019: 0.0}))
+    assert tuned.chosen[2019] == {"c": 10.0}
+    tuned_reversed = Tuned(GRID[::-1], constant)
+    tuned_reversed(train, days_table(2019, 2019, {2019: 0.0}))
+    assert tuned_reversed.chosen[2019] == {"c": 50.0}
+
+
+def test_inner_rows_without_a_persistence_forecast_dont_score() -> None:
+    """As in the outer exam (D-065): 2018's rows lack D-1, so they can't pull the choice to 50,
+    which they would if scored (2016-2017 say 28: 10 is off by 18, 50 by 22)."""
+    labels = dict.fromkeys(range(2009, 2018), 28.0) | {2018: 1000.0}
+    train = days_table(2009, 2018, labels)
+    train.loc[train["target_day"].dt.year == 2018, "pm_mean_d1"] = np.nan
+    train = train[train["target_day"] <= "2018-12-30"]
+    tuned = Tuned(GRID, constant)
+    tuned(train, days_table(2019, 2019, {2019: 0.0}))
+    assert tuned.chosen[2019] == {"c": 10.0}
+
+
+def test_the_chosen_setting_is_refitted_on_every_training_row() -> None:
+    seen: list[tuple[float, int]] = []
+
+    def recording(setting: Setting) -> Forecaster:
+        def fn(train: pd.DataFrame, valid: pd.DataFrame) -> pd.Series:
+            seen.append((setting["c"], len(train)))
+            return pd.Series(setting["c"], index=valid.index, dtype=float)
+
+        return fn
+
+    train = days_table(2009, 2018, dict.fromkeys(range(2009, 2019), 10.0))
+    train = train[train["target_day"] <= "2018-12-30"]
+    valid = days_table(2019, 2019, {2019: 0.0})
+    out = Tuned(GRID, recording)(train, valid)
+    assert seen[-1] == (10.0, len(train))
+    assert out.index.equals(valid.index)
+    assert (out == 10.0).all()
+    assert len(seen) == len(GRID) * INNER_YEARS + 1
+
+
+def test_no_inner_rows_is_refused() -> None:
+    train = days_table(2009, 2015, dict.fromkeys(range(2009, 2016), 10.0))
+    with pytest.raises(NoInnerRowsError, match="no_inner_rows: 2019"):
+        Tuned(GRID, constant)(train, days_table(2019, 2019, {2019: 0.0}))
+
+
+def test_every_settings_inner_score_is_kept() -> None:
+    labels = dict.fromkeys(range(2009, 2019), 10.0)
+    train = days_table(2009, 2018, labels)
+    train = train[train["target_day"] <= "2018-12-30"]
+    tuned = Tuned(GRID, constant)
+    tuned(train, days_table(2019, 2019, {2019: 0.0}))
+    means = tuned.inner.groupby("setting")["mae"].mean()
+    np.testing.assert_allclose(means.sort_index().to_numpy(), [0.0, 40.0, 90.0])
+
+
+def test_the_grids_are_d072s_most_regularised_first() -> None:
+    alphas = [s["alpha"] for s in RIDGE_GRID]
+    np.testing.assert_allclose(alphas, [10 ** (e / 2) for e in range(6, -7, -1)])
+    assert len(alphas) == 13
+    assert FOREST_TREES == 300
+    assert [(s["min_samples_leaf"], s["max_features"]) for s in FOREST_GRID] == [
+        (leaf, f) for leaf in (20, 10, 5, 3, 1) for f in (0.33, 0.5, 0.75, 1.0)
+    ]

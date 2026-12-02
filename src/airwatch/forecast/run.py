@@ -9,8 +9,8 @@ Rules (D-009 clarification, D-019, D-033, D-034):
 - The forecast for target day D+1 is issued at 06:00 Chicago on D. A run before that is refused.
 - **Persistence:** each monitor's forecast is its daily mean on D-1, the last complete local
   day (>= 18 of 24 hours, co-located instruments averaged per hour first).
-- Only AirNow rows published by the issue time are used. AirNow rewrites each hourly file for
-  about 7.7 hours, so a late run drops the rewritten hours and counts them.
+- Only AirNow rows published before the issue time are used (D-064). AirNow rewrites each
+  hourly file for about 7.7 hours, so a late run drops the rewritten hours and counts them.
 - A monitor without a valid D-1 is listed with its hour count. No monitor at all: no record.
 - Order: validation report, then the hard-failure stop, then the **record (at most once)**, then
   the public file. An existing record is reused, never recomputed, so a retry after any failure
@@ -104,8 +104,8 @@ def latest_target_day(now: datetime) -> date:
 
 
 def drop_after_issue(hourly: pd.DataFrame, issue_at_utc: datetime) -> tuple[pd.DataFrame, int]:
-    """Rows published by the issue time, and how many later ones were dropped (D-034)."""
-    late = hourly["available_at_utc"] > pd.Timestamp(ensure_utc(issue_at_utc))
+    """Rows published before the issue time, and how many others were dropped (D-034, D-064)."""
+    late = hourly["available_at_utc"] >= pd.Timestamp(ensure_utc(issue_at_utc))
     return hourly[~late].reset_index(drop=True), int(late.sum())
 
 

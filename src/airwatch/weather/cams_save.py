@@ -117,7 +117,7 @@ def build_save(
         "run_start_utc": _iso(run_start),
         "run_available_utc": _iso(run_available),
         "issue_time_utc": issue.isoformat(),
-        "published_before_issue": bool(run_available <= pd.Timestamp(issue)),
+        "published_before_issue": bool(run_available < pd.Timestamp(issue)),
         "fetched_at_utc": ensure_utc(fetched_utc).isoformat(),
         "monitors": {s: _monitor(rows[rows["site_id"] == s], target, tz) for s in wanted},
     }

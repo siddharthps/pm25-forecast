@@ -253,9 +253,15 @@ def test_the_mean_is_over_phoenixs_day() -> None:
     assert body["monitors"][A]["mean_ug_m3"] == 18.5
 
 
-def test_a_run_published_exactly_at_the_issue_time_was_before_it() -> None:
+def test_a_run_published_exactly_at_the_issue_time_was_not_before_it() -> None:
     store = MemoryStore()
     save(store, FakeLive(published=issue_time_utc(TARGET)))
+    assert saved(store)["published_before_issue"] is False
+
+
+def test_a_run_published_a_second_before_the_issue_time_was_before_it() -> None:
+    store = MemoryStore()
+    save(store, FakeLive(published=issue_time_utc(TARGET) - timedelta(seconds=1)))
     assert saved(store)["published_before_issue"] is True
 
 

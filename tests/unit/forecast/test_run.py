@@ -76,8 +76,15 @@ def test_rows_published_after_the_issue_time_are_dropped_and_counted() -> None:
     assert len(kept) == len(on_time)
 
 
-def test_a_row_published_exactly_at_the_issue_time_is_kept() -> None:
+def test_a_row_published_exactly_at_the_issue_time_is_not_yet_known() -> None:
     kept, dropped = drop_after_issue(observed_day(available_at=ISSUE_AT), ISSUE_AT)
+    assert dropped == 48
+    assert len(kept) == 0
+
+
+def test_a_row_published_a_second_before_the_issue_time_is_kept() -> None:
+    before = ISSUE_AT - timedelta(seconds=1)
+    kept, dropped = drop_after_issue(observed_day(available_at=before), ISSUE_AT)
     assert dropped == 0
     assert len(kept) == 48
 

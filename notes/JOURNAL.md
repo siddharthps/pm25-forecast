@@ -2701,3 +2701,97 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
 4. **#160, then #154** in gaps; **T18** (#24) after #163, explained to the owner first.
 5. **Branches:** `158-models-read-only` (PR #162, open); `163-timing-runs` (measurement only,
    never merged; delete once #163 is done; its runs stay on GitHub).
+
+## 2026-12-02: #163 calibration measured, #160 built, #164 opened (CST, from 09:55)
+
+- **Start:** status from the 12-01 late entry; PR #162 still held on the 75 s limit.
+- **#163, the owner's choice: calibrate** the limit to the runner's speed (option 1 on the
+  issue; fallback to D-046's 1.45 rule, about 135 s, if no probe tracks the suite).
+  - **Rule fixed before any numbers:** a probe qualifies if the suite's time divided by the
+    probe's stays within ±10% across every CPU model.
+  - **First batch** (`163-timing-runs`, `f9717b2`: five candidate probes timed before and after
+    the core step; measurement only, never merged): 10 usable runs on 4 CPU models. The suite
+    alone spread 1.79 times (43.6 to 78.2 s). Ratio spread, probe timed before the suite: the
+    pandas probe (`np`, a 1.5M-row groupby and rolling mean) ±7.0%; mixed ±8.8%; import ±8.5%;
+    pure Python ±9.7%; four parallel processes ±11.8%. One EPYC 9V74 run took 57 s and another
+    73 s, and the probe moved with it (0.11 against 0.14 s). Before and after the suite, a
+    probe agreed within about 6%.
+  - **Not yet proof:** `np` was picked as the best of five on the same runs, and the two Intel
+    Xeon 6973P-C/6975P-C models from 12-01 didn't come up. A second batch of 12 ran with `np`
+    and the ±10% rule fixed beforehand.
+  - **Built meanwhile on `163-calibrated-budget`** (`3ade5f0`, stacked on #160):
+    `SUITE_BUDGET_UNITS` in place of `SUITE_BUDGET_S`, a plugin timing the pandas probe
+    (fastest of 7) before the session, its work pinned by a checksum. Reverted below.
+  - **Second batch (11:20 CST; all 12 sequential, none cancelled): calibration failed.** Six CPU
+    models (adding Intel Xeon Platinum 8370C, 6973P-C, 6975P-C); suite 51.2 to 80.6 s. Ratio
+    spread, probe before the suite: `np` ±13.5% (the two Intel 697x run pandas relatively
+    slowly); mixed ±7.9%; import ±10.5%; pure Python ±15.3%; four processes ±13.3%. Over all
+    22 runs no probe held: mixed ±10.6%, import ±10.5%. The suite alone spread 1.85 times;
+    calibrated by mixed, about 1.24.
+  - **Owner's choice: the fallback,** 135 s by D-046's 1.45 rule on the slowest run seen
+    (93.2 s), D-070 (`efa1ac3`): the plugin restored, 75 replaced by 135 in `ci.yml`,
+    DEVELOPMENT.md, SPEC, `pyproject.toml` and the tests. Proved locally: the unchanged suite
+    passes (40.6 s); a planted test sleeping 140 s fails it (170.0 s, exit 1; deleted after).
+    A first try printed `tail`'s exit code, not pytest's: re-run with the output to a file.
+- **#160 built on `160-xdist-groups`** (`d425c30`, stacked on these records), owner's choice:
+  keep groups and wait for xdist's release (D-069). Upstream fixed it in PR #1388 (merged
+  2026-10-07, closes #1386), unreleased; #1407 asks for a release. #159's strict xfail looked
+  for an `@prefect` node-ID suffix, which the fix never adds, so it could never have passed.
+  New check: twelve grouped tests on two workers must all run on one, a strict xfail with
+  `raises=GroupSplitError`. Planted (and restored): one worker turns the run red; a broken
+  inner file fails outright. Suite 1,232 passed, 1 xfailed, 41.9 s on this PC.
+  - **Saving not measured:** running upstream's unreleased commit in a throwaway `uv run
+    --with git+…` was blocked by the auto-mode classifier; not worked around. D-069 gives the
+    estimate (Prefect about 2.5 s per worker; roughly 1.5 to 2 s of wall time).
+- **PRs:** the owner's go to open and merge in stack order. Every pair of the four branches
+  dry-merged clean; all four merged in a worktree passed ruff, mypy and the suite with coverage
+  (1,232 passed, 86.5 s). Records PR #165 opened at 17:34 UTC; no checks ever started: a GitHub
+  incident ("Webhooks and Actions", Actions in major outage from 17:42 UTC at the latest). A
+  background watcher polls githubstatus.com every 5 minutes; nothing merges until CI runs.
+- **#154 built on `154-suite-speed`** (`9140aad`, stacked on #163), done while Actions was down.
+  The owner's choice: `-n auto` and a 35 s goal (D-071; 35 over 40, both recommended).
+  Profiled: 116.9 s summed over 1,232 tests; property tests about 35 s (pandas' fixed cost
+  per `groupby`), moto setup about 20 s (mostly once per worker: moto's first SecureString
+  write is about 0.9 s), `test_daily_job.py` 12 s. Interleaved timings: `loadgroup` beats
+  `loadfile` and `load` (35.8, 37.9, 42.4 s); slow-tests-first gained nothing; workers 4, 6,
+  8 took about 36.3, 32.0, 30.8 s, flat after. Quiet median with `auto` 30.9 s (30.06, 30.91,
+  31.36; load 12 % then 6 %). No test changed but the new pin; no mutated module's tests
+  changed, so no mutmut run.
+- **Clean-up (owner's choices):** removed a stray top-level `mlflow.db` (MLflow's default
+  experiment only, 0 runs; the logbook is `data/mlflow/mlflow.db`, 1 run), a byte-identical
+  `data/features/scratch-dev-2009-2024.parquet`, the 2026-11-23 stash (a journal draft already
+  in `main` but for two placeholders), and, against the recommendation to keep it, the D-006
+  city check's raw cache `data/raw/city_check/` (2.1 GB) with its two run logs: the frozen
+  result stays in `data/city_check/result.json`; re-running `scripts/city_check.py` downloads
+  again. Two merged branches (#159's, #161's) were already gone from GitHub.
+- **#164 opened** (owner's OK): Dependabot alerts #1 and #2, one advisory (`semver` 3.1.2,
+  ReDoS, GHSA-3qgw-g8j9-rcg4) on `uv.lock` and `requirements/prefect-run.txt`. It comes only
+  through Prefect; nothing installed imports it except two `pydantic_extra_types` modules that
+  nothing uses. Owner's choice: the 7-day path, no exemption; 3.1.3 qualifies at
+  2026-12-03 09:59 UTC (03:59 CST).
+
+### Traps found
+
+- **A quiet PC is a condition, not a given:** with Firefox busy (65 % load), 4 workers took
+  44 s against 36 s quiet. Check the load, and what's running, before each timed set.
+- **`gh run list` lags a fresh dispatch:** the timing script took the newest listed run as the
+  one it had started, so it waited on old runs and dispatched early, and CI's `concurrency`
+  cancelled 7 of 12. `gh workflow run` prints the new run's URL: take the id from it.
+- **A strict xfail must name its exception** (`raises=`), or any error, such as a broken
+  fixture or subprocess, passes as "expected". And it must check behaviour, not the spelling of
+  an internal (the node-ID suffix).
+- **`Path.write_text` on Windows writes CRLF;** write bytes (or `newline="\n"`) in scratch edit
+  scripts. A `sed` replacement with `\n` wrote a real line break into an f-string.
+- **Picking the best of several candidates on the same runs flatters it:** confirm on fresh runs
+  with the choice fixed beforehand.
+
+### Next
+
+1. **#163's box for the owner:** post the second batch's table on the issue (a public comment)
+   if the owner wants it there; the data is in this entry and D-070.
+2. **PRs in stack order (owner's go given):** #165 (these records) once Actions is back and
+   its CI is green, then #160, #163, #154; merge `main` into the next after each squash merge
+   and check the merge changed no file in it. Then re-run #162's CI and merge it; the owner
+   applies #158.
+3. **#164** after 03:59 CST on 12-03: `uv lock --upgrade-package semver`, both exports, a PR.
+4. **Branches:** `163-timing-runs` (measurement only; delete once #163 merges).

@@ -237,6 +237,8 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
   - A 6-month test: rejected because it covers only part of the seasonal cycle.
   - Live only: rejected because there would be no score at launch.
 - **Status:** Active. **Frozen:** never changed after results are seen.
+  *Refined 2026-12-01 (D-065), before any CV result:* the embargo drops each fold's last
+  training day, so every validation year is whole.
 
 ---
 
@@ -266,6 +268,8 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
   *Noted 2026-11-24 (D-052):* the CAMS history is stitched from each run's first 12 hours, so
   the test's CAMS bar is stronger than CAMS was live; the gap is measured and stated, the
   baseline unchanged.
+  *Refined 2026-12-01 (D-065), before any CV result:* inside CV, the rows every forecast is
+  scored on, and climatology built from each fold's training rows with a ±15-day window.
 - **Clarification (2026-11-18, before any result was seen; no change to the decision):**
   **Persistence** means *the forecast for D+1 equals the last complete day's observed mean, which
   is D−1*. At the 06:00 issue time (D-019), day D is not yet observed, so using D would leak. In
@@ -2193,6 +2197,42 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 - **Alternatives (not chosen):** "at or before" everywhere (would need the spec's leakage rule
   and D-062's features changed instead).
 - **Status:** Active. 2026-12-01. Refines D-034 (4).
+
+---
+
+## D-065 · 2026-12-01 · The CV exam's rows, climatology's years and window, the gap day (#22)
+
+- **Decision (owner's choices, 2026-12-01, before any CV result; the recommended options):**
+  1. **Exam rows:** a (monitor, target day) row counts in CV when its label is valid (SPEC
+     § Target) and its persistence forecast exists (a valid D−1, as live, D-034). Every model,
+     persistence and climatology are scored on exactly these rows. **CAMS** gets a second table:
+     the exam rows whose CAMS daily mean also exists (from 2022-08), with every other forecast
+     re-scored on those same rows.
+  2. **Climatology inside CV** is built from each fold's training rows only, the same rows the
+     models learn from. For the 2025 test it uses all of 2009–2024, as D-009 says.
+  3. **Climatology's window:** each monitor's mean of the valid daily labels within ±15 calendar
+     days of the date (a 31-day window, wrapping from 31 December to 1 January).
+  4. **The gap day (D-008's embargo):** the last training day is dropped. For validation year Y,
+     training targets run from 2009-01-01 to Y−1-12-30, Y−1-12-31 is skipped, and validation
+     is all of Y.
+- **Facts behind them (2026-12-01, the dev feature table only; no forecast scored):**
+  - 2019–2024 holds 21,920 monitor-days. About 20,850 have both a valid label and a valid D−1;
+    41 to 68 a year have a label but no valid D−1. From 2022-08-05, 8,384 rows have both.
+  - Before each validation year every monitor has 3 to 14 years of history with 200+ valid
+    days (the newest, 040213015, has 3 before 2019).
+  - On that monitor's 2009–2018 history: by-date means have 1 to 4 values per date and move
+    about 3.6 µg/m³ from one date to the next; ±7 days gives 23 to 45 values (0.33), ±15
+    days 54 to 93 (0.16), ±30 days 130 to 183 (0.10) but cuts the winter peak from 22.4 to
+    19.6 µg/m³. The window was chosen on these properties of the curve, never on a score.
+- **Why:** (1) matches what the live forecast can do and keeps D-009's "same rows"; (2) a
+  climatology built with the validation year has seen its answers; (3) enough values for the
+  newest monitor while keeping the winter peak; (4) keeps every validation year whole,
+  including New Year's Day, a fireworks day.
+- **Alternatives (offered, not chosen):** (1) score models on every labelled row, or only on
+  rows where all three baselines exist; (2) one climatology from all of 2009–2024; (3) ±7 or
+  ±30 days; (4) drop the first validation day.
+- **Status:** Active. **Frozen** (with D-008 and D-009). Refines D-008 (the gap's side) and
+  D-009 (the rows and climatology inside CV).
 
 ---
 

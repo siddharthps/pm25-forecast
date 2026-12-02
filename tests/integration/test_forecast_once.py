@@ -291,6 +291,21 @@ def test_a_late_run_drops_hours_rewritten_after_the_issue_time(s3: Any) -> None:
     assert all(f["n_hours"] == 22 for f in record["forecasts"])
 
 
+def test_the_record_names_its_inputs(s3: Any) -> None:
+    """Killed mutmut survivors (#146): the record's `inputs` keys are part of its format."""
+    on_time = observed_day()
+    late_hours = on_time["time_utc"] == on_time["time_utc"].max()
+    df = on_time.copy()
+    df.loc[late_hours, "available_at_utc"] = pd.Timestamp(ISSUE_AT)
+    record = run(s3, fetch=fetcher(df, {"unmatched_site": 7})).record
+    late = int(late_hours.sum())
+    assert record["inputs"] == {
+        "rows": len(df) - late,
+        "dropped_published_after_issue": late,
+        "drops": {"unmatched_site": 7},
+    }
+
+
 def test_the_validation_summary_is_in_the_record(s3: Any) -> None:
     record = run(s3, fetch=fetcher(observed_day(), {"unmatched_site": 7})).record
     assert record["validation"]["passed"] is True

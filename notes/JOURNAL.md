@@ -2449,3 +2449,42 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
 
 1. **#146** (the live run's issue-instant edge, size S).
 2. **T16** (#22), aiming at the 12-05 waypoint; #154 in a gap.
+
+## 2026-12-01: branch cleanup, #146 the issue-time edge, branch `146-issue-time-edge` (CST, from 19:25)
+
+- **Branches:** every local and GitHub branch but `main` deleted on the owner's ask (16 local,
+  18 on GitHub, Dependabot's merged one included). Each had a merged PR whose head was the
+  branch's tip, and no open PR stacked on it. The repo's "automatically delete head branches"
+  is off; offered to the owner, not changed.
+- **#146 (D-064):** checks first. The at-issue row now dropped and counted, plus one a second
+  earlier kept; a CAMS run published exactly at the issue time is not before it, one a second
+  earlier is; the leakage property's delay drawn from 0 s, with the shrunk case pinned as an
+  `@example`. All three failed on `main`, then `>=` in `drop_after_issue` and `<` in
+  `cams_save`. The CAMS run reference in `test_cams_runs.py` also said `<=`: now `<`, same
+  answers (the run is out at least an hour early). D-034's Status points to D-064.
+- **mutmut on `forecast/run.py` and `weather/cams_save.py`** (WSL, clone-only list): 626
+  mutants, 495 killed, 97 in `main` (no tests: the command's real edges, as since #112), 34
+  survived. None in `drop_after_issue` or `build_save`. Four were real: renaming the record's
+  `inputs.rows` or `inputs.drops` key (mutants 112, 113, 116, 117), there since #112 and
+  missed by its "message text" class. Killed by `test_the_record_names_its_inputs`, which
+  pins the whole `inputs` block on a run with an at-issue row; three planted mistakes (both
+  renames and `>` back in `drop_after_issue`) each fail it. The other 30 are #112's explained
+  classes:
+  - log and message text (16: arguments, `XX` wraps, case, "recorded"/"reused" wording);
+  - `"UTF-8"` (2); `index=None`, `strict=` on a zip of one frame's columns, `ignore_index=`
+    dropped where every read is by column, mask or position (7); `allow_nan=None` (falsy, same as `False`);
+  - the zone and the `published_after_issue` drop count passed to validation (3), which feed
+    only coverage warnings and info counts;
+  - `cams_save`'s dead `else nan` (1).
+
+### Traps found
+
+- **WSL's uv is 0.11.28**, under the 0.13.9 floor: `uvx --from uv==0.13.9 uv` as DEVELOPMENT.md
+  says.
+- **A long background command's `tail -60` cut mutmut's results;** read them with
+  `mutmut results` afterwards.
+
+### Next
+
+1. **#146's PR** on the owner's go; then the issue closed with its boxes.
+2. **T16** (#22), aiming at the 12-05 waypoint; T17 (#23) also on that waypoint; #154 in a gap.

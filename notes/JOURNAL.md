@@ -2717,14 +2717,22 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
     73 s, and the probe moved with it (0.11 against 0.14 s). Before and after the suite, a
     probe agreed within about 6%.
   - **Not yet proof:** `np` was picked as the best of five on the same runs, and the two Intel
-    Xeon 6973P-C/6975P-C models from 12-01 didn't come up. A second batch of 12, with `np` and
-    the ±10% rule fixed beforehand, is running.
+    Xeon 6973P-C/6975P-C models from 12-01 didn't come up. A second batch of 12 ran with `np`
+    and the ±10% rule fixed beforehand.
   - **Built meanwhile on `163-calibrated-budget`** (`3ade5f0`, stacked on #160):
-    `SUITE_BUDGET_UNITS` replaces `SUITE_BUDGET_S`; the plugin times the pandas probe (fastest
-    of 7) on the controller before the session, and fails a run past units × probe seconds;
-    it prints the time, limit and CPU model on every timed run. The probe's work is pinned by
-    a checksum, so changing what a unit means needs a new D-entry. 14 of 16 tests pass; the
-    other two wait for CI's units value (`UNITS_TBD` in `ci.yml` and DEVELOPMENT.md).
+    `SUITE_BUDGET_UNITS` in place of `SUITE_BUDGET_S`, a plugin timing the pandas probe
+    (fastest of 7) before the session, its work pinned by a checksum. Reverted below.
+  - **Second batch (11:20 CST; all 12 sequential, none cancelled): calibration failed.** Six CPU
+    models (adding Intel Xeon Platinum 8370C, 6973P-C, 6975P-C); suite 51.2 to 80.6 s. Ratio
+    spread, probe before the suite: `np` ±13.5% (the two Intel 697x run pandas relatively
+    slowly); mixed ±7.9%; import ±10.5%; pure Python ±15.3%; four processes ±13.3%. Over all
+    22 runs no probe held: mixed ±10.6%, import ±10.5%. The suite alone spread 1.85 times;
+    calibrated by mixed, about 1.24.
+  - **Owner's choice: the fallback,** 135 s by D-046's 1.45 rule on the slowest run seen
+    (93.2 s), D-070 (`efa1ac3`): the plugin restored, 75 replaced by 135 in `ci.yml`,
+    DEVELOPMENT.md, SPEC, `pyproject.toml` and the tests. Proved locally: the unchanged suite
+    passes (40.6 s); a planted test sleeping 140 s fails it (170.0 s, exit 1; deleted after).
+    A first try printed `tail`'s exit code, not pytest's: re-run with the output to a file.
 - **#160 built on `160-xdist-groups`** (`d425c30`, stacked on these records), owner's choice:
   keep groups and wait for xdist's release (D-069). Upstream fixed it in PR #1388 (merged
   2026-10-07, closes #1386), unreleased; #1407 asks for a release. #159's strict xfail looked
@@ -2756,10 +2764,8 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
 
 ### Next
 
-1. **#163:** read the second batch against the fixed rule. Pass: the owner picks the headroom
-   (D-046's 1.45 × the largest ratio seen, or tighter now the noise is smaller); then the
-   units into `ci.yml`/DEVELOPMENT.md, D-070 refining D-046, D-046's Status, and proof: the
-   measured runs pass, a planted 15 s test fails. Fail: back to the owner with the 135 s option.
+1. **#163's box for the owner:** post the second batch's table on the issue (a public comment)
+   if the owner wants it there; the data is in this entry and D-070.
 2. **PRs in stack order, on the owner's go:** these records, then #160, then #163 (dry-merge
    every pair and run the suite on all merged first); merge `main` into the next after each
    squash merge. Then re-run #162's CI and merge it; the owner applies #158.

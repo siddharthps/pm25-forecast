@@ -917,6 +917,7 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
   distribute by group.
   *2026-12-01 (T17):* the groups have never applied (pytest 9 with xdist 3.8.0), so tests
   distribute singly, as with `load`; the fix is #160.
+  *2026-12-02 (D-069):* groups stay; they apply once an xdist release carries upstream's fix.
 
 ---
 
@@ -2331,6 +2332,29 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   PR); one combined test kept in the core suite (still about 3 to 10 s, and CI's own timing
   varies by up to 30 s).
 - **Status:** Active. 2026-12-02.
+
+---
+
+## D-069 · 2026-12-02 · Test groups: keep them, and wait for xdist's release (#160)
+
+- **Decision (owner's choice, 2026-12-02, the recommended option):** keep `--dist loadgroup`
+  and the hook that puts every `daily` test in the `prefect` group, and take pytest-xdist's
+  fix when a release carries it, by the usual 7-day lock (D-056). No workaround of our own,
+  no pin on pytest. The check is `test_a_group_runs_on_one_worker`: twelve tests in one group,
+  two workers, all must run on one. It is a strict xfail that accepts only its own
+  `GroupSplitError`, so the release turns CI red on purpose (the mark then comes off) and any
+  other breakage fails at once. It replaces #159's xfail, which checked for an `@prefect`
+  suffix on the node ID: the fix keeps IDs plain, so that check could never have passed.
+- **Facts (2026-12-02):** pytest 9.2 with xdist 3.8.0 (the latest release, 2025-07-01) spread
+  one group's twelve tests over both workers. Upstream fixed it in PR #1388 (merged
+  2026-10-07, closes #1386), not yet released; #1407 asks for the release. Prefect costs about
+  2.5 s to import per worker; working groups would save up to about 7.5 s of CPU, roughly
+  1.5 to 2 s of wall time on 4 workers (estimated, not measured: running the unreleased
+  commit here was declined). The new check costs about 2 s of one worker.
+- **Alternatives (offered, not chosen):** drop grouping and its hook (simplest, gives up the
+  saving); pin pytest below 9.2 (holds back the test runner for about 2 s).
+- **Upstream report:** existing reports linked (#1386, #1407); nothing posted by us.
+- **Status:** Active. 2026-12-02. Refines D-035.
 
 ---
 

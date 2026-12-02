@@ -175,3 +175,45 @@ run "alert_email_must_look_like_an_email" {
 
   expect_failures = [var.alert_email]
 }
+
+# #158 (D-024, D-066): the run reads the model pointer and the model it names, but only the
+# owner's PC promotes, so no statement may let the pipeline write, or delete, under models/.
+run "pipeline_reads_models_but_never_writes_them" {
+  command = plan
+
+  assert {
+    condition = alltrue(flatten([
+      for s in jsondecode(aws_iam_policy.pipeline.policy).Statement : [
+        for r in flatten([s.Resource]) :
+        !(
+          startswith(r, "arn:aws:s3:::${aws_s3_bucket.private.bucket}/") &&
+          (
+            startswith("models/", trimsuffix(trimprefix(r, "arn:aws:s3:::${aws_s3_bucket.private.bucket}/"), "*")) ||
+            startswith(trimprefix(r, "arn:aws:s3:::${aws_s3_bucket.private.bucket}/"), "models/")
+          )
+        ) || flatten([s.Action]) == ["s3:GetObject"]
+      ]
+    ]))
+    error_message = "Only s3:GetObject may cover models/: the pipeline never writes a pointer or a model (#158)."
+  }
+
+  assert {
+    condition = anytrue([
+      for s in jsondecode(aws_iam_policy.pipeline.policy).Statement :
+      flatten([s.Action]) == ["s3:GetObject"] &&
+      contains(flatten([s.Resource]), "arn:aws:s3:::${aws_s3_bucket.private.bucket}/models/*")
+    ])
+    error_message = "The daily run must read models/ (the pointer and its model, D-066)."
+  }
+
+  assert {
+    # Without ListBucket here, S3 answers a missing pointer with 403, not 404, and the run
+    # would fail instead of keeping persistence.
+    condition = anytrue([
+      for s in jsondecode(aws_iam_policy.pipeline.policy).Statement :
+      flatten([s.Action]) == ["s3:ListBucket"] &&
+      contains(flatten([s.Condition.StringLike["s3:prefix"]]), "models/*")
+    ])
+    error_message = "The pipeline must list models/, so a missing pointer reads as absent (D-066)."
+  }
+}

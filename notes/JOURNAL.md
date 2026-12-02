@@ -2795,3 +2795,72 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
    applies #158.
 3. **#164** after 03:59 CST on 12-03: `uv lock --upgrade-package semver`, both exports, a PR.
 4. **Branches:** `163-timing-runs` (measurement only; delete once #163 merges).
+
+## 2026-12-02 (later): the merge queue, #158 applied, T18 models and nested tuning (CST, from 13:10)
+
+- **Merge queue (owner's go):** Actions recovered at 19:14 UTC. Merged on green CI, in stack
+  order: #165 (records), #166 (#160), #167 (#163), #168 (#154), then #162 (#158) after a
+  fresh CI run. After each squash merge, `main` was merged into the next branch and its diff
+  against `main` checked identical to its own commits; the records' conflicts in the journal
+  and `tasks/todo.md` were already-merged lines (checked line by line). Branches deleted,
+  including `163-timing-runs`. #160, #163 and #154 meet their boxes; closing is the owner's.
+- **#158 applied by the owner** (steps from the 12-01 entry). The plan showed **two** changes,
+  not one: `aws_iam_policy.pipeline` as expected, and the watchdog Lambda. Traced: since its
+  deploy (24 Nov, 20:57 UTC, two minutes after #138 merged), the only input change is #119's
+  weekly lock, boto3 and botocore 1.44.9 → 1.44.10. Proof: building `ab41361` in the project
+  folder reproduces the deployed hash `618df6d5…` exactly. Owner's choice: apply both. Checked
+  after: policy v2 has only `s3:GetObject` on `models/` (`ReadModels`); the Lambda runs
+  `f56c9653…` (Successful, Active); `tfplan` deleted; the owner's final `plan` says
+  "No changes". The 06:00 run on 12-03 confirms the read; then #158 closes.
+- **T18 (#24), on `24-ridge-rf`** (written locally during the outage, rebased onto `main`):
+  - `training/models.py`: Ridge (median fill plus "was blank" flags, scaling, one-hot monitor
+    and day of week) and Random Forest (blanks as they are, monitor as a code, −1 unseen,
+    fixed seed) as scikit-learn pipelines; scikit-learn declared in the dev group.
+  - **Timed small run** (largest fold, 41,661 training rows; timings only, no score computed):
+    Ridge 0.18 s per fit; RF 300 trees 10.2 s (leaf 5, features 0.5) to 25.6 s (leaf 1,
+    features 1.0).
+  - **Owner's choices (D-072, on the branch; also commented on #24 before any CV run):** nested
+    tuning in time; Ridge 13 alphas, RF 20 settings (about 1.5 h estimated); mypy treats only
+    `sklearn` imports as untyped (no official stubs).
+  - `training/tuning.py`: `Tuned`, a CV forecaster that scores each setting on Y−3 to Y−1
+    inside the outer training rows, refits the best on all of them and forecasts Y. Checks
+    first: 11 unit tests and a property (no outer-year label, nor anything on the gap day,
+    changes any inner score, the choice or a forecast).
+  - **mutmut** (WSL, `models.py` and `tuning.py` only, added to `only_mutate`): first run 220
+    mutants, 165 killed, 24 survived, 28 untested, 3 timeouts, 6.5 min. New checks for every
+    real gap; second run 222 mutants, **217 killed**, 4.8 min. The 5 survivors are equivalent:
+    `astype(float)` → `astype(None)` on labels (`forecaster`, mutant 7; `Tuned`, 36),
+    forecasts (`forecaster`, 12 and 15) and inner forecasts (`Tuned`, 24), all already
+    float64, so nothing changes.
+
+### Traps found
+
+- **The watchdog's zip depends on the folder it's built in:** jmespath's `RECORD` differs, so
+  a build in a worktree or a clone never matches the deployed hash. Compare builds made in the
+  project folder only. And the weekly lock reaches the Lambda only at the next apply, so an
+  unrelated plan can show a Lambda change.
+- **A forest's forecasts move in the last digit with the core count** (the trees are summed in
+  another order, about 4e-15): test bit-for-bit on one core count, within 1e-12 across.
+- **A leak property can pass with the leak planted** when the leak moves every setting's score
+  alike: compare every inner score, not only the winner. And a property test changing a row's
+  own input (`pm_mean_d1` is a feature) fails for the right reason, not a leak.
+- **A failing property test spends minutes shrinking:** planting several mistakes against one
+  ran past 20 minutes and was stopped, and stopping it skipped the restore (`tuning.py` kept a
+  plant until checked by hand). Run plants with a subprocess time limit, and grep for every
+  plant after an interrupted run.
+- **Mutation testing found what planted mistakes missed:** Ridge could ignore all 19 numeric
+  inputs, and the forest all but the monitor, with every test passing.
+
+### Next
+
+1. **Tonight, T18 part 2:** connect `tuned_ridge()` and `tuned_forest()` to `training/run_cv.py`
+   and MLflow, checks first (the chosen setting per year and the inner scores logged); time one
+   Ridge pass first.
+2. **Tonight, T18 part 3:** a quiet PC (the owner closes other programs; check the load), AWS
+   login valid (`aws sso login --profile pm25` lasts 8 hours; the 12-02 login runs out about
+   21:35 CST), then the full nested run in the background, about 1.5 h. Neither looks at a
+   score until both models have finished.
+3. **12-03, CST:** 06:00 forecast reads the model pointer with no access error, then close #158;
+   08:00 and 09:00 watchdog runs on boto3 1.44.10, check their logs.
+4. **#164** after 03:59 CST on 12-03: `uv lock --upgrade-package semver`, both exports, a PR.
+5. **Proposed issue (owner's OK needed):** make the watchdog build independent of its folder.

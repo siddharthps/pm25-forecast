@@ -605,6 +605,8 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
   `s3:GetObject`), keeping it in the listing so a missing pointer reads as absent;
   `infra/tests/storage.tftest.hcl` fails if any write covers `models/`. In force once the owner
   applies it.
+  *2026-12-02 (#158):* applied by the owner (#162 merged): policy version 2 allows only
+  `s3:GetObject` on `models/`; the final plan shows no changes.
 
 ---
 

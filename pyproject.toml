@@ -35,6 +35,7 @@ dev = [
     "pytest-xdist>=3.8.0",
     "pyyaml>=6.0.3",
     "ruff>=0.17.5",
+    "scikit-learn>=1.9.1",
     "types-jsonschema>=4.26.0.20261006",
     "types-pyyaml>=6.0.12.20261113",
 ]
@@ -145,6 +146,12 @@ warn_required_dynamic_aliases = true
 module = "tests.*"
 disallow_untyped_defs = false
 disallow_incomplete_defs = false
+
+# scikit-learn ships no type information and has no official stubs (T18, #24): its imports are
+# treated as untyped, nothing else is. Our own code stays strict (D-029's scoping exception).
+[[tool.mypy.overrides]]
+module = ["sklearn", "sklearn.*"]
+ignore_missing_imports = true
 
 # ---------------------------------------------------------------------------
 # pytest: plain `uv run pytest` runs the fast, offline core suite.

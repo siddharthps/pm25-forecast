@@ -60,6 +60,13 @@ def test_the_window_edge(day: date, kept: bool) -> None:
     assert climatology(t, valid([(A, date(2019, 1, 15))])).tolist() == [20.0 if kept else 10.0]
 
 
+@pytest.mark.parametrize(("day", "kept"), [(date(2017, 12, 31), True), (date(2017, 12, 30), False)])
+def test_the_window_edge_before_the_date(day: date, kept: bool) -> None:
+    """Killed mutmut survivor (#22): the window reaches 15 days back as well as forward."""
+    t = train([(A, date(2018, 1, 15), 10.0), (A, day, 30.0)])
+    assert climatology(t, valid([(A, date(2019, 1, 15))])).tolist() == [20.0 if kept else 10.0]
+
+
 def test_the_window_wraps_across_the_new_year() -> None:
     """Dec 25 is 11 days before Jan 5."""
     t = train([(A, date(2018, 12, 25), 30.0), (A, date(2018, 6, 1), 1.0)])

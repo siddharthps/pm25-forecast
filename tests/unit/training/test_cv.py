@@ -80,6 +80,20 @@ def test_skill_is_against_persistence_on_the_same_rows() -> None:
     assert z["skill"] == pytest.approx(1 - 25.0 / 4.25)
 
 
+def test_skill_works_when_persistence_is_off_by_under_one() -> None:
+    """Killed mutmut survivor (#22): a persistence MAE of 0.5 still gives a skill score."""
+    rows = table([(A, date(2019, 1, 1), 10.0, 10.5), (A, date(2019, 1, 2), 20.0, 19.5)])
+    out = cross_validate(rows, {"persistence": persistence, "zero": zero})
+    assert out["skill"].tolist() == [0.0, 1 - 15.0 / 0.5]
+
+
+def test_no_exam_rows_give_an_empty_result_with_its_columns() -> None:
+    rows = table([(A, date(2019, 1, 1), np.nan, 1.0)])
+    out = cross_validate(rows, {"persistence": persistence})
+    assert out.empty
+    assert list(out.columns) == list(RESULT_COLUMNS)
+
+
 def test_exam_rows_need_a_label_and_a_d1_mean() -> None:
     assert list(exam_mask(HAND)) == [True, True, True, True, True, False, False]
 
@@ -153,7 +167,7 @@ def test_a_2025_row_never_reaches_a_forecaster() -> None:
 
 
 def test_persistence_must_be_among_the_forecasts() -> None:
-    with pytest.raises(ValueError, match="persistence"):
+    with pytest.raises(ValueError, match=r"^the forecasts must include persistence"):
         cross_validate(HAND, {"zero": zero})
 
 
@@ -183,7 +197,7 @@ def test_the_fold_means_average_each_forecasts_folds_with_equal_weight() -> None
     results = pd.DataFrame(
         {
             "fold": [2019, 2019, 2020, 2020],
-            "forecast": ["persistence", "zero", "persistence", "zero"],
+            "forecast": ["persistence", "cams", "persistence", "cams"],
             "n": [10, 10, 1000, 1000],
             "mae": [2.0, 4.0, 4.0, 4.0],
             "rmse": [3.0, 5.0, 5.0, 5.0],
@@ -193,7 +207,9 @@ def test_the_fold_means_average_each_forecasts_folds_with_equal_weight() -> None
         }
     )
     means = fold_means(results)
+    assert list(means.index) == ["persistence", "cams"]
     assert means.loc["persistence", "mae"] == 3.0
-    assert means.loc["zero", "mae"] == 4.0
-    assert means.loc["zero", "folds"] == 2
-    assert means.loc["zero", "usg_recall"] == 0.0
+    assert means.loc["cams", "mae"] == 4.0
+    assert means.loc["cams", "folds"] == 2
+    assert means.loc["cams", "n"] == 1010
+    assert means.loc["cams", "usg_recall"] == 0.0

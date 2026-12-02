@@ -74,6 +74,8 @@ def _seed(store: S3Store, *, cams_2024: bool = True) -> None:
     for site in SITES:
         for year, days in ((2018, DAYS_2018), (2024, DAYS_2024)):
             pm = concat_hourly(pm_day(d, LEVEL[site], site=site) for d in days if d.year == year)
+            if year == 2024:
+                pm = concat_hourly([pm, pm_day(date(2025, 1, 1), 999.0, site=site, hours=1)])
             part = AqsPart(site, year)
             _put(store, part.key, pm)
             manifest[part.key] = {"rows": len(pm)}
@@ -97,7 +99,7 @@ def _features() -> pd.DataFrame:
     rows = [
         {"site_id": s, "target_day": d, "pm_mean_d1": LEVEL[s] - 1.0}
         for s in SITES
-        for d in DAYS_2018 + DAYS_2024
+        for d in [date(2018, 12, 19), *DAYS_2018, *DAYS_2024]
     ]
     return pd.DataFrame(rows)
 
@@ -115,7 +117,8 @@ def store() -> Iterator[RecordingStore]:
 def test_a_run_scores_both_tables_and_saves_the_report(
     store: RecordingStore, tmp_path: Path
 ) -> None:
-    summary = run_cv.run(store, SITES, PHOENIX, _features(), report_dir=tmp_path)
+    out = tmp_path / "cv" / "nested"
+    summary = run_cv.run(store, SITES, PHOENIX, _features(), report_dir=out)
     main, with_cams = summary["main"], summary["cams"]
     assert [r["fold"] for r in main["folds"]] == [2024, 2024]
     assert main["means"]["persistence"]["mae"] == 1.0
@@ -123,13 +126,13 @@ def test_a_run_scores_both_tables_and_saves_the_report(
     assert with_cams["means"]["cams"]["mae"] == 2.5
     assert set(with_cams["means"]) == {"persistence", "climatology", "cams"}
     assert summary["rows"] == {
-        "table": 48,
+        "table": 50,
         "labelled": 48,
         "exam": 24,
         "exam_with_cams": 22,
     }
-    assert json.loads((tmp_path / "baselines.json").read_text("utf-8")) == summary
-    assert (tmp_path / "baselines.md").read_text("utf-8") == run_cv.render_markdown(summary)
+    assert json.loads((out / "baselines.json").read_text("utf-8")) == summary
+    assert (out / "baselines.md").read_text("utf-8") == run_cv.render_markdown(summary)
 
 
 def test_no_2025_part_is_ever_read(store: RecordingStore, tmp_path: Path) -> None:
@@ -147,9 +150,14 @@ def test_the_last_day_has_no_cams_mean_since_its_hours_run_into_2025(store: Reco
 
 
 def test_labels_stop_at_the_end_of_the_period(store: RecordingStore) -> None:
+    """The 2024 part holds the first hour of 2025 (local); it is cut, and 31 Dec keeps 24 hours.
+
+    Killed mutmut survivors (#22): a cut at or after local midnight, or one in another zone.
+    """
     labels = run_cv.load_labels(store, PHOENIX)
     assert labels["target_day"].max() == date(2024, 12, 31)
     assert 999.0 not in set(labels["label"])
+    assert labels[labels["target_day"] == date(2024, 12, 31)]["n_hours"].tolist() == [24, 24]
 
 
 def test_a_missing_cams_part_stops_the_run(tmp_path: Path) -> None:
@@ -190,7 +198,15 @@ def test_the_markdown_report_reads_exactly() -> None:
             "usg_recall": None,
             "folds": 1,
             "n": 4,
-        }
+        },
+        "cams": {
+            "mae": 2.0,
+            "rmse": 2.5,
+            "skill": -1.0,
+            "usg_recall": 0.25,
+            "folds": 1,
+            "n": 4,
+        },
     }
     summary = {
         "rows": {"table": 8, "labelled": 6, "exam": 4, "exam_with_cams": 2},
@@ -211,6 +227,7 @@ def test_the_markdown_report_reads_exactly() -> None:
             "| Forecast | Folds | Rows | MAE | RMSE | Skill | USG recall |",
             "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
             "| persistence | 1 | 4 | 1.000 | 1.250 | 0.000 | - |",
+            "| cams | 1 | 4 | 2.000 | 2.500 | -1.000 | 0.250 |",
             "",
             "## CAMS table (rows with a CAMS mean)",
             "",

@@ -2488,3 +2488,67 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
 
 1. **#146's PR** on the owner's go; then the issue closed with its boxes.
 2. **T16** (#22), aiming at the 12-05 waypoint; T17 (#23) also on that waypoint; #154 in a gap.
+
+## 2026-12-01: #146 merged; T16 (#22), branch `22-cv-harness` (CST, 20:00 to 20:45)
+
+- **#146:** PR #156 merged (02:04 UTC 12-02, `8d6359f`, four checks green; `main`'s CI after it
+  green); #146 closed with its boxes and evidence. "Automatically delete head branches" turned
+  on (owner's OK); #156's branch went on merge.
+- **T16 questions (D-065), each checked on the dev feature table before asking, no score seen:**
+  exam rows = a label and a D-1 mean (CAMS: a second table); climatology from each fold's
+  training rows; a ±15-day window; the gap day dropped from training. All four the recommended
+  options. The label needed no question: SPEC § Target and D-032 already fix it.
+- **Built** (`src/airwatch/training/`), tests first, in four slices: `split.py` (six pinned
+  folds, `require_dev` refusing any day outside 2009–2024), `labels.py` (`aqs.daily_means`),
+  `baselines.py`, `cv.py` (identical exam rows, a blank forecast refused, fold means weighing
+  each fold the same), `run_cv.py` (the real-data command, reads only).
+  - **Known number first:** the harness reproduces a persistence MAE worked out by hand (4.25);
+    four of my own hand-worked expectations were wrong on first writing and were fixed before
+    any code ran against them.
+  - **Properties:** rows after a fold's training days never change its forecasts; another
+    monitor or the row order never changes a monitor's climatology. Six planted mistakes all
+    caught; a "pooling" plant that blanked every forecast passed the property (blank equals
+    blank), so a true pooling plant was used instead, and caught.
+- **The real run** (34 s): 58,440 rows, 45,249 labelled, 20,866 exam rows, 8,402 with CAMS.
+  Persistence's mean CV MAE 3.452 µg/m³, climatology 3.196; on the CAMS rows persistence 3.639,
+  climatology 3.380, CAMS 5.409. Days rated USG or worse are few (3 to 40 a year across the 10
+  monitors), so the recall figures rest on few days. Descriptive; nothing chosen from them.
+  - **Independent check:** persistence recomputed from the feature table alone (label = the
+    D-1 mean two rows on) matches the harness exactly for 2019–2023; 2024 has 20 rows fewer
+    (30–31 Dec need 2025 rows the table lacks), which explains its difference.
+  - 2024's CAMS table has exactly 10 rows fewer than its main table: 31 Dec, whose CAMS hours
+    run into the unread 2025 part.
+- **mutmut on the five modules** (WSL, clone-only list): 751 mutants, 610 killed, 70 in
+  `run_cv.main` (no tests: real edges), 71 survived. Eleven were real and are killed by new
+  tests, each proved by a planted mutant: the window's back edge (only the forward edge was
+  tested), skill under a 1 µg/m³ persistence MAE, fold means' `n` and order, an empty result's
+  columns, the anchored message, the label cut at `<=`, the label cut with no zone (it falls
+  back to the PC's Chicago zone, an hour early, and Phoenix's 31 Dec still had 23 hours), the
+  left join, a nested report folder, the recall column. The other 60 can't change a result:
+  `dtype`/`astype`/`to_numpy` `None` on float data; `sort`, `strict`, `ignore_index`,
+  `reset_index(drop=...)` where rows are read by key, mask or column; `"UTF-8"`, the
+  parquet engine, `"RECORDS"`/`"INDEX"` (pandas accepts both cases), `float("NAN")`;
+  `allow_nan` (the summary is cleaned first) and `errstate`; `np.where(..., None)` and
+  `counts >= 0` (0/0 is NaN either way); merges `on=None` (the shared columns are exactly the
+  keys); `persistence(None, ...)` (it ignores training rows); CAMS's cut at `<=` or with no zone
+  (31 Dec already lacks its 2025 hours); the guard's `> DEV_FIRST` on days that are all in the
+  period; `freq=None` (daily is the default).
+- **Suite:** 1,179 passed; 40.6 to 49.6 s on a busy PC (not D-057's quiet runs). The new tests
+  take about 11 s serial, most in the leakage property (3.9 s) and the moto run tests (cut from
+  5.5 to 3.7 s by sharing one seeded bucket). Back under 30 s stays #154's work.
+
+### Traps found
+
+- **A naive midnight reads in the PC's zone:** `datetime.combine(day, time.min, tzinfo=None)
+  .astimezone(UTC)` uses America/Chicago here, so a dropped zone moved the cut an hour and a
+  test on Phoenix didn't notice. Tests near a cut now check the hour count, not just the day.
+- **Writing a script with an emoji from Windows Python** fails under cp1252 after the file is
+  created, leaving it empty; write with `encoding="utf-8"`.
+- **A background watcher piped to `jq`,** which Git Bash lacks, looped forever; another whose
+  `gh run list` filters returned nothing waited out its limit. Use `gh --jq` and run the query
+  once in the foreground first.
+
+### Next
+
+1. **T16's PR** on the owner's go; then #22's boxes and close.
+2. **T17** (#23), MLflow and the promotion pointer, for the 12-05 waypoint; #154 in a gap.

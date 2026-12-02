@@ -155,7 +155,7 @@ testpaths = ["tests"]
 # Tests run in parallel (pytest-xdist; owner, 2026-11-19, D-035) to keep the core suite under
 # the SPEC's 30 s: 4 workers handed single tests (`load`) measured fastest here (D-035; 6 were
 # no better when re-measured in D-046; 12 spend longer starting up than they save). Pass -n 0 to
-# run serially, e.g. when debugging one test. CI fails a run past 75 s (SUITE_BUDGET_S, D-046).
+# run serially, e.g. when debugging one test. CI fails a run past its calibrated limit (D-070).
 addopts = [
     "-ra",
     "--strict-markers",

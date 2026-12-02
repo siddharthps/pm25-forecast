@@ -33,8 +33,9 @@ def test_the_store_and_the_files_have_fixed_homes(tmp_path: Path) -> None:
 
 @pytest.fixture(scope="module")
 def db(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """One store for the module: MLflow migrates each new store, which takes seconds."""
-    return tmp_path_factory.mktemp("store") / "mlflow.db"
+    """One store for the module (MLflow migrates each new store, which takes seconds), two
+    folders deeper than any that exists, as `data/mlflow/` is in a fresh clone."""
+    return tmp_path_factory.mktemp("store") / "data" / "mlflow" / "mlflow.db"
 
 
 def test_a_logged_run_is_stored_and_found_again(db: Path, tmp_path: Path) -> None:
@@ -50,9 +51,10 @@ def test_a_logged_run_is_stored_and_found_again(db: Path, tmp_path: Path) -> Non
     assert found.data.params == {"variant": "persistence"}
     assert found.data.metrics == {"cv_mae": 3.452}
     assert [p.read_text() for p in (tmp_path / "files").rglob("notes.txt")] == ["hello"]
-    assert run_exists(db, run.info.run_id) is True
     assert run_exists(db, "0" * 32) is False
     assert mlflow.get_experiment(experiment_id).name == EXPERIMENT
+    mlflow.set_tracking_uri((tmp_path / "elsewhere").as_uri())
+    assert run_exists(db, run.info.run_id) is True, "it reads the store it's given, not MLflow's"
 
 
 def test_starting_twice_reuses_the_experiment(db: Path, tmp_path: Path) -> None:

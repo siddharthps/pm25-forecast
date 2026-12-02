@@ -75,6 +75,10 @@ def test_a_valid_pointer_loads_its_model() -> None:
     assert data == MODEL
     assert (found.model_key, found.sha256, found.method) == (KEY, SHA, "ridge")
     assert found.features_version == FEATURES_VERSION
+    assert (found.mlflow_run_id, found.promoted_at_utc) == (
+        "0123456789abcdef0123456789abcdef",
+        "2026-12-15T18:00:00Z",
+    )
 
 
 def test_a_hash_mismatch_is_refused() -> None:
@@ -107,8 +111,14 @@ def test_another_feature_version_is_refused() -> None:
         (json.dumps(pointer(method="")).encode(), "method"),
         (json.dumps(pointer(method=3)).encode(), "method"),
         (json.dumps(pointer(mlflow_run_id=None)).encode(), "mlflow_run_id"),
-        (json.dumps(pointer(promoted_at_utc="2026-12-15T18:00:00")).encode(), "promoted_at_utc"),
-        (json.dumps(pointer(promoted_at_utc="yesterday")).encode(), "promoted_at_utc"),
+        (
+            json.dumps(pointer(promoted_at_utc="2026-12-15T18:00:00")).encode(),
+            "promoted_at_utc must be UTC with a Z$",
+        ),
+        (
+            json.dumps(pointer(promoted_at_utc="yesterdayZ")).encode(),
+            "promoted_at_utc is not a timestamp$",
+        ),
     ],
 )
 def test_a_malformed_pointer_is_refused_with_its_reason(raw: bytes, why: str) -> None:
@@ -165,7 +175,10 @@ def test_a_hash_mismatch_stops_the_daily_run_before_anything_is_written() -> Non
 
 def test_a_valid_pointer_is_refused_until_model_forecasts_are_wired_in() -> None:
     private = store_with(pointer())
-    with pytest.raises(PointerError, match=r"^model_forecast_not_wired: ridge"):
+    with pytest.raises(
+        PointerError,
+        match=r"^model_forecast_not_wired: ridge is promoted; model forecasts start in T23$",
+    ):
         run(private)
     assert sorted(private.objects) == sorted([KEY, POINTER_KEY])
 

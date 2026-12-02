@@ -133,7 +133,8 @@ T14 weather → T12b validation (rest) → T15 features → T16 CV harness + bas
   (2026-11-24, D-054, #129)
 - [x] T15: Leakage-safe features + property tests + mutation testing
   (2026-12-01, D-062, #147, #153)
-- [ ] T16: CV harness + 3 baselines (must reproduce a hand-computed persistence MAE first)
+- [x] T16: CV harness + 3 baselines (must reproduce a hand-computed persistence MAE first)
+  (2026-12-02 UTC, D-065, #157)
 - [ ] T17: MLflow backend (OQ-2) + promotion pointer
 - [ ] T18: Ridge + Random Forest (CV only)
 - [ ] T19: XGBoost + LightGBM (CV only; time one small run first)
@@ -234,7 +235,7 @@ owner asks.
 - Settled since the spec: OQ-1 → D-004 and D-025 (AirNow, T0a), OQ-3 → D-018 (Terraform), OQ-4 →
   D-026 (Python 3.12, T1), OQ-6 → D-019 (06:00, D+1), OQ-7 → D-020 (skills in the repo).
 - OQ-5 (city thresholds) → D-006, frozen in T4. OQ-8 (AQS daily rules) → D-032, in T5.
-- Still open, each with a home: **OQ-2** (MLflow backend) → T17 · the v1 S3 buckets → listed in
-  T0c, deleted early on 2026-11-25 (D-061).
+- OQ-2 (MLflow backend) → D-066 (T17, 2026-12-01). The v1 S3 buckets → listed in T0c, deleted
+  early on 2026-11-25 (D-061). None open.
 - The skill's shared `references/definition-of-done.md` wasn't installed with the skills; ours is
   above. Worth noting for the skills trial (D-001).

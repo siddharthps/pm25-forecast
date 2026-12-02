@@ -50,7 +50,8 @@ def test_the_pointer_names_the_model_its_hash_and_the_feature_version() -> None:
 def test_the_pointer_file_is_byte_stable() -> None:
     body = build_pointer(MODEL, method="ridge", mlflow_run_id="abc", promoted_at=NOW)
     raw = encode_pointer(body)
-    assert raw.endswith(b"}\n")
+    assert raw.startswith(b'{\n "features_version": ')
+    assert raw.endswith(b',\n "version": 1\n}\n')
     assert json.loads(raw) == body
     assert raw == encode_pointer(dict(reversed(list(body.items()))))
 
@@ -67,6 +68,7 @@ def test_an_applied_promotion_writes_the_model_then_a_pointer_the_daily_run_acce
     store = MemoryStore()
     out = promote(store, MODEL, method="ridge", mlflow_run_id="abc", now=lambda: NOW, apply=True)
     assert out.applied is True
+    assert out.pointer == build_pointer(MODEL, method="ridge", mlflow_run_id="abc", promoted_at=NOW)
     assert list(store.objects) == [model_key(SHA), POINTER_KEY]
     loaded = load_model(store, required=True)
     assert loaded is not None

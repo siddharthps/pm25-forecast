@@ -599,6 +599,8 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
 - **Status:** Active.
   *2026-11-20 (T8, D-040):* settled as **keyless**. Prefect Managed supports AWS web identity
   federation, so the run assumes `pm25-forecast-prefect-run` and no key exists.
+  *2026-12-01 (T17, D-066):* the run now only reads under `models/` (the pointer and its model),
+  but the policy still allows writes there; making it read-only is #158 (the owner applies).
 
 ---
 
@@ -2271,6 +2273,12 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 - **Alternatives (offered, not chosen):** DagsHub, or Databricks Free Edition, for tracking;
   build the pointer check now and wire it into the daily run at T23.
 - **Status:** Active. 2026-12-01. Settles OQ-2.
+  *2026-12-01 (T17, #23), as built:* `forecast/pointer.py` (the checks), `training/registry.py`
+  (promotion and the backup), `training/tracking.py` (experiment `pm25-cv`); the setting of
+  point 3 is `MODEL_REQUIRED` (`config.py`, false until T23). MLflow 3.18.0 needed D-067 in
+  tests. A real check from the owner's PC (owner's OK) logged one run with its file under
+  `models/mlflow/` and backed the store up; `models/production.json` stays absent. The run
+  role's write access on `models/` is #158.
 
 ---
 

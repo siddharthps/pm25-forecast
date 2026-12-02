@@ -150,7 +150,8 @@ T14 weather → T12b validation (rest) → T15 features → T16 CV harness + bas
 Soft waypoints (D-050; signals for the check-in, not deadlines): **11-29** T14 and #78 ·
 **12-05** T12b, T15, T16, T17 · **12-12** the check-in: T18–T20, T22, #79, #81 · **12-16**
 the rest. Fill-in work goes in gaps or after the freeze: #113, #86 and #87 are done; open on
-2026-12-01 are #154, #158 (the owner applies) and #160.
+2026-12-01 are #154, #158 (the owner applies) and #160. #163 (CI's flaky time limit) goes
+before T18 (owner's choice): it blocks #158's PR (#162).
 
 ### Check-in (Sat 2026-12-12, D-050)
 

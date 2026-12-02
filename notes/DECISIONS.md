@@ -1498,6 +1498,8 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 - **Status:** Active. Owner's choice, 2026-11-22 (the CI limit). Refines D-035.
   *Refined 2026-11-24 (D-057):* the goal is the median of three quiet runs; tests
   distribute by group.
+  *2026-12-01:* the 75 s limit now fails at random on CI (one commit 44 to 93 s); the fix is
+  #163, chosen by the owner from measured runs. The limit is unchanged until then.
 
 ---
 

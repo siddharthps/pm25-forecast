@@ -88,6 +88,7 @@ line** (2026-12-16) · **D: Complete**.
 | [#154](https://github.com/siddharthps/pm25-forecast/issues/154) | Core suite back under its 30 s goal after T15's tests (fill-in, D-050; quiet median 33.0 s on 2026-12-01) | #21's quiet suite timing, 2026-12-01 | C |
 | [#158](https://github.com/siddharthps/pm25-forecast/issues/158) | Pipeline role: read-only on `models/` after T17 (least privilege, D-024; owner applies) | T17 (#23), 2026-12-01 | C |
 | [#160](https://github.com/siddharthps/pm25-forecast/issues/160) | Test groups never apply: pytest 9 + xdist 3.8.0 `loadgroup` (fill-in, D-050) | T17 (#23), PR #159's CI time budget, 2026-12-01 | C |
+| [#163](https://github.com/siddharthps/pm25-forecast/issues/163) | CI's 75 s suite limit fails at random: one commit takes 44–93 s on CI (D-046; before T18, owner's choice) | PR #159 and #162's CI runs, 2026-12-01/02 | C |
 
 The **State** column is a snapshot. GitHub is the source of truth, and this column is not kept in
 sync.

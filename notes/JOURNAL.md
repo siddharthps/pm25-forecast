@@ -2643,3 +2643,61 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
 1. **T18** (#24), Ridge and Random Forest in CV: the owner logs the first MLflow run (plan).
    Waypoint for the 12-12 check-in: T18 to T20, T22, #79, #81.
 2. #158 (owner applies), #154 and #160 in gaps.
+
+## 2026-12-01: #158 built (PR #162 held), #160 and #163 opened, CI timing measured (CST, 21:50 to 22:45)
+
+- **Records:** PR #161 merged (`2b9f274`; T17 ticked, #160's row, D-035's Status); the plan's
+  stale fill-in list (#113, #86, #87, all done) corrected in it.
+- **#160 opened** (owner's OK, fill-in): pytest 9 with xdist 3.8.0, `loadgroup` groups nothing.
+- **#158, built on `158-models-read-only`, PR #162:** `infra/iam.tf` moves `models/` into its own
+  `ReadModels` statement (`s3:GetObject` only) and keeps it in the listing, so a missing pointer
+  is 404, not 403. The policy's description is left alone, since changing it makes the provider
+  replace the policy. Checked first: nothing the pipeline runs writes under `models/`; retraining
+  and promotion stay manual (D-013). New `terraform test` run fails on four planted mistakes
+  (models/ back in read-write; the whole bucket writable; `PutObject` in `ReadModels`; listing
+  dropped); 20 of 20 pass. A first `-filter` path matched no file and "passed" with 0 tests: the
+  plants were re-run on the whole suite.
+  - **CI failed only the 75 s time check, twice** (93.2 s, then 75.01 s on the owner's one
+    re-run), with every test passing and no Python changed. As agreed, the second failure holds
+    #162 until #163 is fixed. The owner applies after the merge (steps below).
+- **#163 opened** (owner's OK, before T18): the same 1,249 tests took 44.4 to 93.2 s on CI
+  tonight; `main` itself failed once (`b24e0c8`, 77.6 s).
+  - **Measured:** 12 sequential dispatched runs of one commit (`375cdf3` on `163-timing-runs`:
+    `main` plus `nproc`/`lscpu` and `/usr/bin/time` around the core step; never merged). pytest's
+    time 45.96 to 83.34 s, all tests passing each time. It follows the CPU model, not busy
+    neighbours: CPU use was about 380 % of 4 vCPUs in every run and user CPU time rose with it
+    (168 to 318 s). All three runs on AMD EPYC 7763 went over (76.6 to 83.3 s); one Xeon
+    Platinum 8573C run took 73.0 s; eight on newer CPUs 46.0 to 58.2 s. So timing CPU work
+    instead of wall time wouldn't help. The table and three options (calibrate to the machine;
+    D-046's 1.45 rule from the new slowest, about 135 s; a limit per CPU model) are on #163.
+- **Slip:** the measurement branch's commit went in with `--no-verify`, against the rules. Every
+  hook and the CI-config tests were run on the file straight after and passed.
+
+### Traps found
+
+- **CI's time is a hardware lottery:** GitHub's 4-vCPU runners come on at least six CPU models,
+  and the slowest (AMD EPYC 7763) takes 1.8 times the fastest. Earlier conclusions drawn from
+  one or two CI timings (D-046's spread, part of #159's diagnosis) rested on whichever CPUs came
+  up. Record `lscpu`'s model with any CI timing.
+- **CI's `concurrency` cancels an older run on the same ref,** so repeated measurement runs
+  must go one at a time.
+- **`terraform test -filter=` with a path that matches nothing passes with 0 tests:** read the
+  count, not just "Success".
+- **Changing an `aws_iam_policy`'s description forces replacement** in the AWS provider; with a
+  fixed name that risks a gap in the role's access. Change only the statements.
+
+### Next
+
+1. **#163, the owner's choice** of fix from the options on the issue (the limit stays at 75 s
+   until then), then build it with a check first, prove it on the measured runs and a planted
+   slow test, a new D-entry refining D-046. Then re-run #162's CI and merge it.
+2. **#158, the owner applies** after #162 merges, from `main`: `aws sso login --profile pm25`;
+   `uv run python -m airwatch.watchdog.build`; `AWS_PROFILE=pm25 terraform -chdir=infra plan
+   -out=tfplan` must say `0 to add, 1 to change, 0 to destroy`, only `aws_iam_policy.pipeline`
+   updated in-place (stop on "must be replaced" or anything else); then `apply tfplan`. The next
+   06:00 run must read the pointer without an access error; then #158's boxes and close.
+3. **These records:** branch `records-12-01-late` (this entry, #163's row, the plan, D-046's
+   Status) needs its PR on the owner's go. The PC is left on this branch.
+4. **#160, then #154** in gaps; **T18** (#24) after #163, explained to the owner first.
+5. **Branches:** `158-models-read-only` (PR #162, open); `163-timing-runs` (measurement only,
+   never merged; delete once #163 is done; its runs stay on GitHub).

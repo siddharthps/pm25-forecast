@@ -1501,6 +1501,7 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   distribute by group.
   *2026-12-01:* the 75 s limit now fails at random on CI (one commit 44 to 93 s); the fix is
   #163, chosen by the owner from measured runs. The limit is unchanged until then.
+  *Refined 2026-12-02 (D-070):* CI's limit is 135 s, by this entry's own 1.45 rule.
 
 ---
 
@@ -2355,6 +2356,32 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   saving); pin pytest below 9.2 (holds back the test runner for about 2 s).
 - **Upstream report:** existing reports linked (#1386, #1407); nothing posted by us.
 - **Status:** Active. 2026-12-02. Refines D-035.
+
+---
+
+## D-070 · 2026-12-02 · CI's suite limit: 135 s, after calibration failed its test (#163)
+
+- **Decision (owner's choice, 2026-12-02, the recommended option):** CI fails the core test
+  step past **135 s** (`SUITE_BUDGET_S`), D-046's own rule applied to the slowest run now seen:
+  1.45 × 93.2 s (#162, 2026-12-01). The plugin is unchanged.
+- **Why not calibration (the owner's first choice, option 1 on #163):** the rule, fixed before
+  any numbers, was that the suite's time divided by a probe's stays within ±10% across every
+  CPU model. A first batch (10 runs, 4 models) put a pandas probe at ±7.0% (picked as the best
+  of five). A second batch of 12 fresh runs, with that probe and the rule fixed beforehand,
+  put it at ±13.5% on 6 models (the Intel Xeon 6973P-C and 6975P-C run pandas relatively
+  slowly). Over all 22 runs no probe held: a mixed Python and pandas probe came closest at
+  ±10.6%. Calibration still narrows the spread (suite alone 1.85×; calibrated about 1.24×),
+  but widening the rule after the results was declined.
+- **Facts:** across every CI run timed on 2026-12-01/02 (#163's 12 on 12-01, these 22, and
+  the PR runs before them), the core step took 43.6 to 93.2 s, all tests passing. Proved
+  locally: the unchanged suite passes with the limit (40.6 s); a planted test sleeping 140 s
+  fails it ("the run took 170.0 s, over its budget of 135 s"), exit code 1. Per-run data: the
+  journal for 2026-12-02.
+- **Cost:** on a fast runner (about 45 s) the suite could roughly triple before this fails.
+  The 30 s goal on the owner's PC (D-035, D-057) stays the main guard against creep.
+- **Alternatives (offered, not chosen):** calibrate with the mixed probe and a wider margin;
+  a third batch for the mixed probe; a limit per CPU model (offered on #163 before).
+- **Status:** Active. 2026-12-02. Refines D-046.
 
 ---
 

@@ -13,9 +13,9 @@ to build each new store (about 80 migration steps), so the run builds one `mlflo
 under a file lock and each test copies it. Those tests carry `mlflow` and run outside the core
 suite, in their own CI job (D-068).
 
-Groups don't take effect yet: pytest 9 builds a node's ID from `_id`, while xdist 3.8.0 renames
-a grouped test by setting `_nodeid`, so `--dist loadgroup` sends no group to one worker (found
-in #23; test_suite_speed.py holds a strict xfail that fails once that's fixed).
+Groups don't take effect yet: with pytest 9.2, xdist 3.8.0 drops them, so `--dist loadgroup`
+sends no group to one worker. Upstream's fix awaits a release (D-069);
+test_suite_speed.py's strict xfail fails once a locked release applies groups.
 """
 
 import importlib
@@ -62,8 +62,8 @@ PREFECT_GROUP = "prefect"
 
 @pytest.hookimpl(tryfirst=True)
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
-    """Before xdist's own hook, which turns each group marker into an `@<group>` node ID, and
-    before `-m` deselects: a test building a real MLflow store must carry `mlflow` (D-068)."""
+    """Before xdist's own hook, which reads each test's group marker, and before `-m`
+    deselects: a test building a real MLflow store must carry `mlflow` (D-068)."""
     for item in items:
         fixtures = getattr(item, "fixturenames", ())
         if "daily" in fixtures:

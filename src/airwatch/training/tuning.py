@@ -18,7 +18,7 @@ import pandas as pd
 
 from airwatch.errors import ReportableError
 from airwatch.training.cv import Forecaster, exam_mask
-from airwatch.training.models import forecaster, forest, ridge
+from airwatch.training.models import Pipeline, forecaster, forest, ridge
 from airwatch.training.split import DEV_FIRST, GAP_DAYS, Fold, fold_masks
 
 __all__ = [
@@ -30,7 +30,9 @@ __all__ = [
     "NoInnerRowsError",
     "Setting",
     "Tuned",
+    "forest_at",
     "inner_folds",
+    "ridge_at",
     "tuned_forest",
     "tuned_ridge",
 ]
@@ -124,20 +126,25 @@ class Tuned:
         return self.make(best)(train, valid)
 
 
+def ridge_at(setting: Setting) -> Pipeline:
+    """The Ridge pipeline for one of D-072's settings."""
+    return ridge(alpha=setting["alpha"])
+
+
+def forest_at(setting: Setting) -> Pipeline:
+    """The forest pipeline for one of D-072's settings: 300 trees, the fixed seed."""
+    return forest(
+        n_estimators=FOREST_TREES,
+        min_samples_leaf=int(setting["min_samples_leaf"]),
+        max_features=setting["max_features"],
+    )
+
+
 def tuned_ridge() -> Tuned:
     """Ridge over D-072's 13 alphas."""
-    return Tuned(RIDGE_GRID, lambda s: forecaster(lambda: ridge(alpha=s["alpha"])))
+    return Tuned(RIDGE_GRID, lambda s: forecaster(lambda: ridge_at(s)))
 
 
 def tuned_forest() -> Tuned:
-    """Random Forest over D-072's 20 settings, 300 trees, the fixed seed."""
-    return Tuned(
-        FOREST_GRID,
-        lambda s: forecaster(
-            lambda: forest(
-                n_estimators=FOREST_TREES,
-                min_samples_leaf=int(s["min_samples_leaf"]),
-                max_features=s["max_features"],
-            )
-        ),
-    )
+    """Random Forest over D-072's 20 settings."""
+    return Tuned(FOREST_GRID, lambda s: forecaster(lambda: forest_at(s)))

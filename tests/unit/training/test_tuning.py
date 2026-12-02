@@ -14,6 +14,7 @@ import pytest
 
 from airwatch.training.baselines import persistence
 from airwatch.training.cv import Forecaster, cross_validate
+from airwatch.training.models import SEED, forecaster, forest, ridge
 from airwatch.training.tuning import (
     FOREST_GRID,
     FOREST_TREES,
@@ -22,8 +23,13 @@ from airwatch.training.tuning import (
     NoInnerRowsError,
     Setting,
     Tuned,
+    forest_at,
     inner_folds,
+    ridge_at,
+    tuned_forest,
+    tuned_ridge,
 )
+from tests.unit.training.test_models import frame
 
 
 def days_table(first: int, last: int, label_by_year: dict[int, float]) -> pd.DataFrame:
@@ -133,6 +139,8 @@ def test_every_settings_inner_score_is_kept() -> None:
     train = train[train["target_day"] <= "2018-12-30"]
     tuned = Tuned(GRID, constant)
     tuned(train, days_table(2019, 2019, {2019: 0.0}))
+    assert list(tuned.inner.columns) == ["year", "inner_year", "setting", "n", "mae"]
+    assert sorted(set(tuned.inner["n"])) == [364, 365, 366]
     means = tuned.inner.groupby("setting")["mae"].mean()
     np.testing.assert_allclose(means.sort_index().to_numpy(), [0.0, 40.0, 90.0])
 
@@ -145,3 +153,53 @@ def test_the_grids_are_d072s_most_regularised_first() -> None:
     assert [(s["min_samples_leaf"], s["max_features"]) for s in FOREST_GRID] == [
         (leaf, f) for leaf in (20, 10, 5, 3, 1) for f in (0.33, 0.5, 0.75, 1.0)
     ]
+
+
+def test_forecasts_are_matched_to_their_rows_by_index() -> None:
+    """A perfect forecaster that returns its rows in reverse order still scores 0, so it wins."""
+
+    def make(setting: Setting) -> Forecaster:
+        def fn(_train: pd.DataFrame, valid: pd.DataFrame) -> pd.Series:
+            if setting["c"] == 0:
+                return valid["label"].iloc[::-1]
+            return pd.Series(setting["c"], index=valid.index, dtype=float)
+
+        return fn
+
+    train = days_table(2009, 2018, dict.fromkeys(range(2009, 2019), 0.0))
+    train["label"] = (train.index % 50).astype(float)
+    train = train[train["target_day"] <= "2018-12-30"]
+    tuned = Tuned(({"c": 25.0}, {"c": 0.0}), make)
+    tuned(train, days_table(2019, 2019, {2019: 0.0}))
+    assert tuned.chosen[2019] == {"c": 0.0}
+
+
+def test_rows_to_forecast_from_two_years_are_refused() -> None:
+    valid = days_table(2019, 2020, {2019: 0.0, 2020: 0.0})
+    train = days_table(2009, 2018, dict.fromkeys(range(2009, 2019), 10.0))
+    with pytest.raises(ValueError, match="span 2 years, not one"):
+        Tuned(GRID, constant)(train, valid)
+
+
+def test_the_settings_reach_the_pipelines() -> None:
+    assert ridge_at({"alpha": 3.0}).named_steps["model"].alpha == 3.0
+    model = forest_at({"min_samples_leaf": 5.0, "max_features": 0.5}).named_steps["model"]
+    assert (model.n_estimators, model.min_samples_leaf, model.max_features) == (300, 5, 0.5)
+    assert isinstance(model.min_samples_leaf, int)
+    assert model.random_state == SEED
+
+
+def test_the_tuned_models_search_d072s_grids_with_their_pipelines() -> None:
+    assert tuned_ridge().grid == RIDGE_GRID
+    assert tuned_forest().grid == FOREST_GRID
+    train, valid = frame(300, 31), frame(30, 32)
+    s = RIDGE_GRID[4]
+    np.testing.assert_allclose(
+        tuned_ridge().make(s)(train, valid),
+        forecaster(lambda: ridge(alpha=s["alpha"]))(train, valid),
+    )
+    s = FOREST_GRID[1]
+    reference = forecaster(lambda: forest(n_estimators=300, min_samples_leaf=20, max_features=0.5))(
+        train, valid
+    )
+    np.testing.assert_allclose(tuned_forest().make(s)(train, valid), reference)

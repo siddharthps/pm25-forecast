@@ -136,3 +136,61 @@ def test_the_forest_reproduces_with_its_seed() -> None:
     np.testing.assert_array_equal(_forest_forecasts(n_jobs=1), one)
     np.testing.assert_allclose(_forest_forecasts(n_jobs=2), one, rtol=1e-12, atol=0)
     assert not np.allclose(_forest_forecasts(n_jobs=1, seed=models.SEED + 1), one)
+
+
+def test_ridge_learns_from_the_numeric_inputs() -> None:
+    train, valid = frame(400, 15), frame(40, 16)
+    train["label"] = 2.0 * train["temp_mean"] - train["wind_speed_mean"]
+    out = forecaster(lambda: ridge(alpha=0.01))(train, valid)
+    expected = 2.0 * valid["temp_mean"] - valid["wind_speed_mean"]
+    np.testing.assert_allclose(out.to_numpy(), expected.to_numpy(), atol=0.5)
+
+
+def test_ridge_learns_what_a_blank_says() -> None:
+    """Rows with a blank temperature run 20 higher: only the "was blank" flag can tell."""
+    train, valid = frame(600, 17), frame(60, 18)
+    blank = train.index[::3]
+    train.loc[blank, "temp_mean"] = np.nan
+    train["label"] = 10.0
+    train.loc[blank, "label"] = 30.0
+    valid.loc[valid.index[::2], "temp_mean"] = np.nan
+    out = forecaster(lambda: ridge(alpha=0.01))(train, valid)
+    expected = np.where(valid["temp_mean"].isna(), 30.0, 10.0)
+    np.testing.assert_allclose(out.to_numpy(), expected, atol=0.5)
+
+
+def test_ridge_fills_a_blank_with_the_training_rows_median() -> None:
+    train = frame(301, 19)
+    train.loc[train.index[:20], "temp_mean"] = 1000.0
+    train.loc[train.index[20:60], "temp_mean"] = np.nan
+    model = ridge(alpha=1.0).fit(train[list(FEATURES)], train["label"])
+    prepare = model.named_steps["prepare"]
+    assert set(prepare.named_transformers_) >= {"numbers", "categories"}
+    imputer = prepare.named_transformers_["numbers"].named_steps["simpleimputer"]
+    numbers = [c for c in FEATURES if c not in ("monitor", "day_of_week")]
+    filled = imputer.statistics_[numbers.index("temp_mean")]
+    assert filled == pytest.approx(train["temp_mean"].median())
+    assert filled != pytest.approx(train["temp_mean"].mean())
+
+
+def test_the_forest_learns_from_the_numeric_inputs() -> None:
+    train, valid = frame(600, 21), frame(60, 22)
+    train["label"] = np.where(train["temp_mean"] > 10, 30.0, 10.0)
+    make = lambda: forest(n_estimators=30, min_samples_leaf=2, max_features=1.0)  # noqa: E731
+    out = forecaster(make)(train, valid)
+    expected = np.where(valid["temp_mean"] > 10, 30.0, 10.0)
+    assert np.mean(np.abs(out.to_numpy() - expected)) < 2.0
+
+
+def test_the_forest_codes_an_unseen_monitor_as_minus_1() -> None:
+    train = frame(300, 23, monitors=MONITORS[:2])
+    valid = frame(10, 24, monitors=MONITORS[2:])
+    model = small_forest().fit(train[list(FEATURES)], train["label"])
+    encoder = model.named_steps["prepare"].named_transformers_["categories"]
+    assert (encoder.transform(valid[["monitor"]]) == models.UNSEEN).all()
+
+
+def test_the_forest_uses_every_core_unless_told() -> None:
+    assert small_forest().named_steps["model"].n_jobs == -1
+    one = forest(n_estimators=7, min_samples_leaf=4, max_features=0.3, n_jobs=3)
+    assert one.named_steps["model"].n_jobs == 3

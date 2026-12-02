@@ -40,7 +40,9 @@ Every command, with how to run it: [DEVELOPMENT.md](DEVELOPMENT.md), imported he
 - Nothing goes public before go-live: never set `PAGES_GO_LIVE` or start a Pages deploy unless
   the owner asks (D-025, D-036). The report at `/report/` stays switched off until the owner's
   go after T28 (D-044). An agent-started `forecast.run --publish` also needs the owner's
-  OK (it writes the real record and the public bucket); the scheduled run (T8) doesn't.
+  OK (it writes the real record and the public bucket); the scheduled run (T8) doesn't. So
+  does `training.registry promote --apply`: it changes what the next daily run forecasts
+  with, or stops it (D-066).
 - Decisions are append-only: to change one, add a new D-entry that supersedes or refines it.
   When a task settles, refines or overtakes a D-entry or an open question, update its **Status**
   line (and the OQ list) in the same PR.

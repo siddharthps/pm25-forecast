@@ -15,6 +15,7 @@ uv run ruff check . && uv run ruff format --check .
 uv run mypy                            # strict; config in pyproject.toml
 uv run pytest                          # fast offline core suite, 4 workers (D-035; goal: median of 3 quiet runs under 30 s, D-057; -n 0 = serial); -m slow / -m live are opt-in
 SUITE_BUDGET_S=75 uv run pytest        # as CI does: fails if the run takes over 75 s (D-046)
+uv run pytest -m mlflow -n 0          # the tests that build a real MLflow store, about 10 s; CI runs them in their own job (D-068)
 uv run pytest tests/property --hypothesis-profile=explore   # fresh random search (default is derandomized)
 uv run pre-commit run --all-files      # every hook: gitleaks, markdownlint, Vale, Biome, docs check, terraform fmt
 node --test tests/site/                # the page's JavaScript tests (Node from .nvmrc)
@@ -74,6 +75,9 @@ AWS_PROFILE=pm25 uv run python -m airwatch.weather.coverage  # every hour and va
 AWS_PROFILE=pm25 uv run python scripts/cams_gap.py            # D-052's CAMS gap, about 1 h (reads only; --days 2 to time it; data/reports/cams_gap/)
 AWS_PROFILE=pm25 uv run python -m airwatch.features.history  # the 2009–2024 feature table (D-008, D-062), about 13 min (reads only; data/features/, report in data/reports/features/)
 AWS_PROFILE=pm25 uv run python -m airwatch.training.run_cv   # the baselines in CV, 2019–2024 (D-065; reads only; needs the feature table; report in data/reports/cv/)
+uv run mlflow ui --backend-store-uri sqlite:///data/mlflow/mlflow.db   # the training logbook at http://localhost:5000 (D-066)
+AWS_PROFILE=pm25 uv run python -m airwatch.training.registry backup    # the logbook to models/mlflow/backup/: dry run; --apply acts (D-066)
+AWS_PROFILE=pm25 uv run python -m airwatch.training.registry promote --model-file F --method M --run-id R   # models/production.json: dry run; --apply acts (D-066)
 uv run python scripts/city_check.py    # the frozen D-006 city check (reads only; cached in data/)
 AWS_PROFILE=pm25 uv run python -m airwatch.validation.report --source all  # D-033/D-054 report (reads only; AQS key from .env)
 AWS_PROFILE=pm25 uv run python -m airwatch.forecast.run   # D+1 forecast: dry run; --publish acts

@@ -8,12 +8,22 @@ The Prefect flow module comes through the `daily` fixture, not a top-level impor
 collects every file, and importing Prefect costs each about 2 s (#83, test_suite_speed.py).
 Every test using that fixture joins the `prefect` xdist group, so with `--dist loadgroup` one
 worker pays the import instead of two or three (#124: about 2 s off the suite, paired runs).
+MLflow is the same (#23): about 2.4 s to import through the `tracking` fixture, and 4 to 10 s
+to build each new store (about 80 migration steps), so the run builds one `mlflow_template`
+under a file lock and each test copies it. Those tests carry `mlflow` and run outside the core
+suite, in their own CI job (D-068).
+
+Groups don't take effect yet: pytest 9 builds a node's ID from `_id`, while xdist 3.8.0 renames
+a grouped test by setting `_nodeid`, so `--dist loadgroup` sends no group to one worker (found
+in #23; test_suite_speed.py holds a strict xfail that fails once that's fixed).
 """
 
 import importlib
+from pathlib import Path
 from types import ModuleType
 
 import pytest
+from filelock import FileLock
 from hypothesis import settings
 
 pytest_plugins = ["pytester", "tests.suite_budget"]
@@ -28,10 +38,35 @@ def daily() -> ModuleType:
     return importlib.import_module("airwatch.flows.daily")
 
 
+@pytest.fixture(scope="session")
+def tracking() -> ModuleType:
+    return importlib.import_module("airwatch.training.tracking")
+
+
+@pytest.fixture(scope="session")
+def mlflow_template(
+    tmp_path_factory: pytest.TempPathFactory, worker_id: str, tracking: ModuleType
+) -> Path:
+    """An empty, fully migrated MLflow store, built once per run whatever the workers."""
+    base = tmp_path_factory.getbasetemp()
+    root = base if worker_id == "master" else base.parent
+    template = root / "mlflow-template.db"
+    with FileLock(f"{template}.lock"):
+        if not template.is_file():
+            tracking.run_exists(template, "0" * 32)
+    return template
+
+
 PREFECT_GROUP = "prefect"
 
 
+@pytest.hookimpl(tryfirst=True)
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    """Before xdist's own hook, which turns each group marker into an `@<group>` node ID, and
+    before `-m` deselects: a test building a real MLflow store must carry `mlflow` (D-068)."""
     for item in items:
-        if "daily" in getattr(item, "fixturenames", ()):
+        fixtures = getattr(item, "fixturenames", ())
+        if "daily" in fixtures:
             item.add_marker(pytest.mark.xdist_group(PREFECT_GROUP))
+        if "mlflow_template" in fixtures and item.get_closest_marker("mlflow") is None:
+            raise pytest.UsageError(f"{item.nodeid} builds an MLflow store: mark it mlflow (D-068)")

@@ -53,3 +53,10 @@ def test_mutmut_runs_every_offline_test_folder() -> None:
     assert folders == {"unit", "property", "integration"}, "a new test folder: add it here"
     selection = set(_mutmut()["pytest_add_cli_args_test_selection"])
     assert {f"tests/{f}" for f in folders} <= selection
+
+
+def test_mutmut_runs_the_mlflow_tests_too() -> None:
+    """D-068: the core suite leaves `-m mlflow` out, but `training/tracking.py` is mutated, so
+    mutmut's own `-m` (it comes after addopts, so it wins) must keep them."""
+    args = _mutmut()["pytest_add_cli_args"]
+    assert args[args.index("-m") + 1] == "not slow and not live"

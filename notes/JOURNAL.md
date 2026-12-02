@@ -2552,3 +2552,90 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
 
 1. **T16's PR** on the owner's go; then #22's boxes and close.
 2. **T17** (#23), MLflow and the promotion pointer, for the 12-05 waypoint; #154 in a gap.
+
+## 2026-12-01: #157 merged; T17 (#23), branch `23-mlflow-pointer` (CST, 20:50 to 21:30)
+
+- **T16:** PR #157 merged (02:46 UTC 12-02, `74dce98`); #22 closed. Plan and task map updated
+  here.
+- **T17 questions (D-066, D-067), all the recommended options:** MLflow on the owner's PC
+  with files in the private bucket (the hosted options' free tiers read first: DagsHub caps
+  private experiments at 100, Databricks Free has an unnumbered quota); the pointer check
+  wired into the daily run now; SQLAlchemy's `noload` warning from MLflow 3.18.0 ignored in
+  tests by its exact message until a release ships mlflow/mlflow#27467; a real end-to-end
+  check from this PC (owner's OK).
+- **Built**, tests first, in two slices:
+  - `forecast/pointer.py`: the pointer's format, feature version (`FEATURES_VERSION`, D-062),
+    model file and SHA-256; `run_daily` reads it after a record's reuse and before any fetch.
+    No pointer keeps persistence; a valid one is refused until T23; `MODEL_REQUIRED`
+    (`config.py`, `.env.example`, passed by `job.py` and `run.py main`) refuses a missing one.
+  - `training/registry.py` (promotion: the model under its SHA-256, read back, then the
+    pointer, checked with the daily run's own rules first; the logbook backup) and
+    `training/tracking.py` (the SQLite store, experiment `pm25-cv`, a different artifact
+    location refused). Both commands dry runs unless `--apply` (DEVELOPMENT.md).
+  - Seven planted mistakes caught, among them a skipped hash check, an overwritten stored
+    model and the job dropping the setting.
+- **The real check** (21:06 CST): one run `t17-smoke` logged to `data/mlflow/mlflow.db`, its
+  file found under `models/mlflow/` and read back; the backup's dry run wrote nothing and
+  `--apply` wrote `models/mlflow/backup/mlflow.db`, byte-identical to the local store.
+  `models/production.json` still absent, so the daily run is unchanged.
+- **mutmut** on `forecast/pointer.py`, `forecast/run.py`, `training/registry.py`,
+  `training/tracking.py` (WSL, clone-only list, 8 min): 814 mutants, 519 killed, 254 in the
+  two `main`s (no tests: real edges), 41 survived.
+  - 14 real, all killed by new or tightened tests, nine replayed as planted mistakes (the
+    rest are variants of those): the not-wired message's tail (3) and the `promoted_at_utc`
+    reasons (4), now matched whole; the parsed pointer's `promoted_at_utc` (1); `mkdir`'s
+    `parents` (3; the test store now sits two missing folders deep, like `data/mlflow/` in a
+    fresh clone); `run_exists` falling back to MLflow's global store (1; the CLI calls it
+    without `start`); the pointer file's layout (3, indent pinned); the promotion's returned
+    pointer (1).
+  - 4 equivalent: `replace(microsecond=1)` (the stamp's format drops microseconds); `"UTF-8"`
+    in `encode_pointer`; `required=None` or `False` in promotion's final `load_model` (the
+    pointer was just written, so it's never absent).
+  - 23 in `run.py`, all #146's explained classes: log and message text, `"UTF-8"`,
+    `index=None`, the zone and `published_after_issue` count passed to validation, the reuse
+    wording.
+- **Records:** D-066 Status as built; D-024 Status points to #158; CLAUDE.md: an agent's
+  `promote --apply` needs the owner's OK; plan (T16 ticked, no open questions), task map.
+- **#158 opened** (owner's OK): the run role still has write on `models/`, though it only
+  reads there now; read-only is an owner-applied Terraform change.
+
+### Traps found
+
+- **MLflow 3.18.0 under `filterwarnings = ["error"]`** fails on its first store: SQLAlchemy
+  2.1 deprecates its `lazy="noload"`. A module-scoped filter (`:mlflow`) doesn't match, as
+  SQLAlchemy raises it from its own mapper set-up; the message filter does (D-067).
+- **Each new MLflow SQLite store takes about 4 s to migrate:** the tracking tests share one
+  per module.
+- **`\n` inside a Python heredoc from Git Bash** reached the file as a literal backslash-n
+  twice (the global notes' trap); multi-line edits with escapes go through the Edit tool.
+- **A smoke check's prints** stayed clean only by filtering MLflow's INFO lines; nothing secret
+  is printed (AWS checked by exit code).
+
+- **PR #159's first CI failed its time budget:** every test passed, but the run took 82.4 s
+  against D-046's 75 s (`main` after T16: 55.8 s; `main`'s recent runs 37.6 to 71.2 s, so the
+  runner is noisy too). Cause: `test_tracking.py` imported MLflow at the top (2.4 s, paid by
+  every worker while collecting), and the store tests landed on up to three workers, each
+  building its own store (4 to 10 s: about 80 Alembic migration steps). Fixed, not loosened:
+  MLflow comes through a `tracking` fixture (the speed guard now bans it at the top of a test
+  file, red first), and one migrated `mlflow_template` per run, built under a file lock
+  (`filelock`, now a declared dev dependency at the locked 4.3.1), is copied by each test.
+  The missing-folders case got its own test that stops MLflow before any store.
+- **Found on the way: `--dist loadgroup` groups nothing here.** pytest 9 builds a node's ID
+  from `_id`; xdist 3.8.0 (the latest, 2025-07-01) renames a grouped test by setting
+  `_nodeid`, which no longer takes effect, so no test reaches the scheduler as `<id>@<group>`.
+  Checked inside a worker in a two-test scratch project: even a decorated test keeps its plain
+  ID. So #124's Prefect group has never applied (pytest has been 9.x since the scaffold), and
+  its test only checked the marker. A strict xfail now asserts the rename; it fails once xdist
+  fixes it. No upstream issue found. Our hook now runs `tryfirst`, the right order once it works.
+- **The second CI run took 81.4 s,** so the template alone wasn't enough. Measured in WSL with
+  coverage, as CI: `main` 54.9 s, the branch 65.2 s; the store build is about 10.5 s, and a
+  second worker waits for it. Owner's choice (D-068): the three store tests carry `mlflow`
+  and run in their own CI job; the core suite leaves them out; mutmut keeps them; a store
+  test without the marker stops collection (planted: exit 4 with the test named).
+
+### Next
+
+1. **T17's PR** on the owner's go; then #23's boxes, T17 ticked in the plan, and close.
+   The `loadgroup` finding needs its own issue (owner's OK).
+2. **T18** (#24), Ridge and Random Forest in CV: the owner logs the first MLflow run (plan).
+3. #158 (owner applies) and #154 in gaps.

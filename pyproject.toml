@@ -22,7 +22,9 @@ dependencies = [
 [dependency-groups]
 dev = [
     "boto3-stubs[s3]>=1.44.6",
+    "filelock>=4.3.1",
     "hypothesis>=6.170.15",
+    "mlflow>=3.18.0",
     "moto>=5.2.5",
     "mutmut>=3.8.1",
     "mypy>=2.4.1",
@@ -159,7 +161,7 @@ addopts = [
     "--strict-markers",
     "--strict-config",
     "-m",
-    "not slow and not live",
+    "not slow and not live and not mlflow",
     "-n",
     "4",
     "--dist",
@@ -168,9 +170,13 @@ addopts = [
 markers = [
     "slow: model smoke tests on small data (not in the core suite)",
     "live: calls real external APIs; opt-in only, never in CI",
+    "mlflow: builds a real MLflow store; its own CI job (D-068)",
 ]
 xfail_strict = true
-filterwarnings = ["error"]
+filterwarnings = [
+    "error",
+    "ignore:The ``noload`` loader strategy is deprecated:sqlalchemy.exc.SADeprecationWarning",
+]
 
 [tool.mutmut]
 source_paths = ["src/"]
@@ -197,6 +203,9 @@ only_mutate = [
     "src/airwatch/training/baselines.py",
     "src/airwatch/training/cv.py",
     "src/airwatch/training/run_cv.py",
+    "src/airwatch/forecast/pointer.py",
+    "src/airwatch/training/registry.py",
+    "src/airwatch/training/tracking.py",
 ]
 also_copy = [
     ".claude/",
@@ -240,7 +249,7 @@ pytest_add_cli_args_test_selection = [
     "--deselect",
     "tests/unit/test_mutmut_config.py::test_every_tracked_top_level_entry_is_copied",
 ]
-pytest_add_cli_args = ["-n", "0", "-p", "no:cacheprovider"]
+pytest_add_cli_args = ["-n", "0", "-p", "no:cacheprovider", "-m", "not slow and not live"]
 
 [tool.coverage.run]
 source = ["airwatch"]

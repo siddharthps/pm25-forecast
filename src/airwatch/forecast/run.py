@@ -34,6 +34,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 
 from airwatch.errors import ReportableError
+from airwatch.forecast.pointer import PointerError, load_model
 from airwatch.forecast.publish import publish as publish_latest
 from airwatch.forecast.publish import publish_history
 from airwatch.forecast.record import Store, build_record, record_key, report_key, write_once
@@ -159,8 +160,12 @@ def run_daily(  # noqa: PLR0913  (each argument is one injected edge or the run'
     tz: ZoneInfo,
     sites: Sequence[str],
     publish: bool,
+    model_required: bool = False,
 ) -> RunOutcome:
-    """One daily run. `publish=False` is a dry run: it computes, and writes nothing anywhere."""
+    """One daily run. `publish=False` is a dry run: it computes, and writes nothing anywhere.
+
+    After an existing record's reuse and before any fetch, the model pointer is checked (D-066).
+    """
     plan = plan_for(target_day)
     started = ensure_utc(now())
     if started < plan.issue_at_utc:
@@ -172,6 +177,13 @@ def run_daily(  # noqa: PLR0913  (each argument is one injected edge or the run'
         published = publish and _publish_all(public, private, record)
         log.info("%s: record exists; reused (published: %s)", target_day, published)
         return RunOutcome("already_recorded", record, published)
+
+    loaded = load_model(private, required=model_required)
+    if loaded is not None:
+        raise PointerError(
+            f"model_forecast_not_wired: {loaded[0].method} is promoted; "
+            "model forecasts start in T23"
+        )
 
     hourly, drops = fetch_day(plan.observed_day)
     hourly, late = drop_after_issue(hourly, plan.issue_at_utc)
@@ -257,6 +269,7 @@ def main(argv: Sequence[str] | None = None) -> int:  # pragma: no cover  (real e
                 tz=settings.city_tz,
                 sites=TRAINING_SITES,
                 publish=args.publish,
+                model_required=settings.model_required,
             )
         except Exception as exc:
             log.error(failure_line(target, exc))

@@ -599,6 +599,8 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
 - **Status:** Active.
   *2026-11-20 (T8, D-040):* settled as **keyless**. Prefect Managed supports AWS web identity
   federation, so the run assumes `pm25-forecast-prefect-run` and no key exists.
+  *2026-12-01 (T17, D-066):* the run now only reads under `models/` (the pointer and its model),
+  but the policy still allows writes there; making it read-only is #158 (the owner applies).
 
 ---
 
@@ -2233,6 +2235,98 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   ±30 days; (4) drop the first validation day.
 - **Status:** Active. **Frozen** (with D-008 and D-009). Refines D-008 (the gap's side) and
   D-009 (the rows and climatology inside CV).
+
+---
+
+## D-066 · 2026-12-01 · MLflow on the owner's PC, and the model pointer (#23, settles OQ-2)
+
+- **Decision (owner's choices, 2026-12-01, the recommended options):**
+  1. **Tracking:** MLflow with a local SQLite store on the owner's PC (`data/mlflow/`,
+     gitignored), model files in the private bucket under `models/mlflow/`, and a command that
+     backs the store up to `models/mlflow/backup/` (a versioned prefix, so every copy is kept).
+     MLflow is a `dev` dependency: training runs on the owner's PC (INTENT), and the daily job's
+     and the watchdog's requirements never include it (D-040, D-041).
+  2. **Promotion** writes `models/production.json` to the private bucket: the model file's key,
+     its SHA-256, the feature version it was trained on, the variant, the MLflow run and the
+     UTC time. Only the promotion command on the owner's PC writes it, a dry run unless
+     `--apply`.
+  3. **The daily run reads the pointer every morning, from now on:**
+     - no pointer: persistence, as before (the record already names its method);
+     - a pointer: its format, its feature version and the model file's SHA-256 are checked;
+       any failure refuses the run (a `ReportableError`, no record, the run fails and alerts);
+     - a valid pointer before T23 wires model forecasts in is refused too, so a promotion is
+       never silently ignored;
+     - from T23 a setting makes a missing pointer a refusal as well, so a pointer that goes
+       missing is never quietly replaced by persistence.
+- **Facts (official pages read 2026-12-01):**
+  - DagsHub's free Individual plan: up to 100 tracked experiments in private repositories,
+    unlimited only for public ones (dagshub.com/pricing). Six variants x six folds is 36 runs
+    before any tuning, and a public repository would publish every run and model file.
+  - Databricks Free Edition: non-commercial use only; a fair-usage quota with no numbers, past
+    which compute stops for the day or month; inactive accounts may be deleted; the page doesn't
+    say whether a PC's MLflow client can log to it
+    (docs.databricks.com/aws/en/getting-started/free-edition-limitations, updated 2026-11-16).
+  - MLflow 3.18.0 was released 2026-11-03 (PyPI), older than the 7-day wait (D-056, D-063).
+- **Why:** no new account, token or quota; nothing published; and the daily forecast never
+  needs MLflow, which is the usual split between tracking and serving. Wiring the check in now
+  puts it on the real path weeks before the first promotion.
+- **Alternatives (offered, not chosen):** DagsHub, or Databricks Free Edition, for tracking;
+  build the pointer check now and wire it into the daily run at T23.
+- **Status:** Active. 2026-12-01. Settles OQ-2.
+  *2026-12-01 (T17, #23), as built:* `forecast/pointer.py` (the checks), `training/registry.py`
+  (promotion and the backup), `training/tracking.py` (experiment `pm25-cv`); the setting of
+  point 3 is `MODEL_REQUIRED` (`config.py`, false until T23). MLflow 3.18.0 needed D-067 in
+  tests. A real check from the owner's PC (owner's OK) logged one run with its file under
+  `models/mlflow/` and backed the store up; `models/production.json` stays absent. The run
+  role's write access on `models/` is #158.
+
+---
+
+## D-067 · 2026-12-01 · One SQLAlchemy warning from MLflow is ignored in tests until its fix ships (#23)
+
+- **Decision (owner's choice, 2026-12-01, the recommended option):** pytest still turns every
+  warning into a failure, except SQLAlchemy's `SADeprecationWarning` whose message starts "The
+  ``noload`` loader strategy is deprecated" (`pyproject.toml`, `filterwarnings`). It's scoped by
+  that exact message and type, not by module: SQLAlchemy raises it from its own mapper set-up,
+  so a module filter on `mlflow` doesn't match (tried 2026-12-01). Two tests keep the exception
+  from spreading: none of our own code uses `noload`, so only someone else's code can raise it;
+  and once an MLflow release newer than 3.18.0 is installed, a test fails until this filter is
+  removed and checked.
+- **Facts (2026-12-01):** MLflow 3.18.0 declares SQLAlchemy `>=1.4.0,<3` but maps
+  `SqlMCPAccessEndpoint.resolved_version_rel` with `lazy="noload"`, which SQLAlchemy 2.1
+  deprecates; under `error` the first MLflow store fails to open. MLflow issue #27466; fix
+  #27467 merged 2026-11-05, a day after 3.18.0 (2026-11-04), so no release has it. SQLAlchemy
+  2.1.9 also runs Prefect in the daily job (`requirements/prefect-run.txt`). We don't use
+  MLflow's MCP access endpoints.
+- **Why:** a code we don't own, scoped exactly (D-029's rule), with a test that ends the
+  exception; the daily job's dependencies stay as they are.
+- **Alternatives (offered, not chosen):** cap SQLAlchemy below 2.1 for the whole project (it
+  would also move the daily job's Prefect from 2.1.9 to 2.0.58); an older MLflow.
+- **Status:** Active, temporary. 2026-12-01. Ends when an MLflow release includes #27467.
+
+---
+
+## D-068 · 2026-12-02 · Tests that build a real MLflow store run in their own CI job (#23)
+
+- **Decision (owner's choice, 2026-12-02, the recommended option):** tests that need a real
+  MLflow SQLite store carry the `mlflow` marker. The core suite leaves them out (`addopts`:
+  `not slow and not live and not mlflow`), so they don't count against D-046's 75 s; CI's job
+  "MLflow tests" runs them on every PR (`uv run pytest -m mlflow -n 0`); mutmut keeps them
+  (its own `-m`, after `addopts`, wins). A test using `mlflow_template` without the marker stops
+  collection (`tests/conftest.py`), so none slips back into the core suite. The cheap tracking
+  tests (the store's homes, the missing folders) stay in the core suite.
+- **Facts (2026-12-02, Linux in WSL, coverage on, as CI):** building a store runs about 80
+  Alembic migration steps, about 10.5 s; with one store per run under a file lock, one worker
+  builds it and another waits, so `main` 54.9 s became 65.2 s. On CI the branch took 82.4 s
+  and then 81.4 s (`main` after T16: 55.8 s). Branch coverage on Python 3.12 rules out
+  coverage's faster `sysmon` core.
+- **Why:** the usual split between fast unit tests and slower integration tests: the core
+  loop stays fast, and the real store is still checked on every PR, not mocked.
+- **Alternatives (offered, not chosen):** commit a ready-built empty store (fastest, but a
+  person must rebuild it whenever MLflow changes its schema, which would stall the weekly lock
+  PR); one combined test kept in the core suite (still about 3 to 10 s, and CI's own timing
+  varies by up to 30 s).
+- **Status:** Active. 2026-12-02.
 
 ---
 

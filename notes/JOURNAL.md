@@ -2633,9 +2633,13 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
   and run in their own CI job; the core suite leaves them out; mutmut keeps them; a store
   test without the marker stops collection (planted: exit 4 with the test named).
 
+- **Merged:** PR #159 (03:48 UTC 12-02, `b24e0c8`) after the third CI run: five checks green,
+  the core suite 60.1 s, the MLflow job 11.0 s, coverage 99 %. #23 closed with its three boxes
+  and evidence; the branch deleted. #160 opened (owner's OK) for the `loadgroup` finding,
+  fill-in; these records on their own PR (owner's choice).
+
 ### Next
 
-1. **T17's PR** on the owner's go; then #23's boxes, T17 ticked in the plan, and close.
-   The `loadgroup` finding needs its own issue (owner's OK).
-2. **T18** (#24), Ridge and Random Forest in CV: the owner logs the first MLflow run (plan).
-3. #158 (owner applies) and #154 in gaps.
+1. **T18** (#24), Ridge and Random Forest in CV: the owner logs the first MLflow run (plan).
+   Waypoint for the 12-12 check-in: T18 to T20, T22, #79, #81.
+2. #158 (owner applies), #154 and #160 in gaps.

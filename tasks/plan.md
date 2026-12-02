@@ -135,7 +135,8 @@ T14 weather → T12b validation (rest) → T15 features → T16 CV harness + bas
   (2026-12-01, D-062, #147, #153)
 - [x] T16: CV harness + 3 baselines (must reproduce a hand-computed persistence MAE first)
   (2026-12-02 UTC, D-065, #157)
-- [ ] T17: MLflow backend (OQ-2) + promotion pointer
+- [x] T17: MLflow backend (OQ-2) + promotion pointer
+  (2026-12-02 UTC, D-066, D-067, D-068, #159)
 - [ ] T18: Ridge + Random Forest (CV only)
 - [ ] T19: XGBoost + LightGBM (CV only; time one small run first)
 - [ ] T20: LSTM (CV only)
@@ -148,7 +149,8 @@ T14 weather → T12b validation (rest) → T15 features → T16 CV harness + bas
 
 Soft waypoints (D-050; signals for the check-in, not deadlines): **11-29** T14 and #78 ·
 **12-05** T12b, T15, T16, T17 · **12-12** the check-in: T18–T20, T22, #79, #81 · **12-16**
-the rest. Fill-in work (#113, #86, #87) goes in gaps or after the freeze.
+the rest. Fill-in work goes in gaps or after the freeze: #113, #86 and #87 are done; open on
+2026-12-01 are #154, #158 (the owner applies) and #160.
 
 ### Check-in (Sat 2026-12-12, D-050)
 

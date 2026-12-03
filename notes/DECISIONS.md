@@ -299,7 +299,8 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
   The owner added XGBoost and RF to my four-model proposal.
 - **Alternatives:** Adding a Temporal Fusion Transformer: rejected because it is heavy to tune, may
   exceed 6 hours on CPU, and the owner would rather understand each model than add more.
-- **Status:** Active. **Frozen.**
+- **Status:** Active. **Frozen.** *2026-12-02:* "within one standard error" is defined, before any
+  model's CV result, as the paired standard error (D-073); the rule is unchanged.
 
 ---
 
@@ -2417,6 +2418,69 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 - **Alternatives (offered, not chosen):** keep 4 workers and raise the goal; keep cutting 1 to
   2 s at a time through production-code rewrites (each needing a mutmut re-run); a 40 s goal.
 - **Status:** Active. 2026-12-02. Refines D-035 and D-046 (the worker count), D-057 (the goal).
+
+---
+
+## D-072 · 2026-12-02 · Ridge and RF: nested tuning in time, the grids, sklearn untyped (#24)
+
+- **Decision (owner's choices, 2026-12-02, before any CV result; the recommended options):**
+  1. **Tuning is nested in time.** For each validation year Y (2019–2024), each setting is
+     scored on the three years before Y (Y−3, Y−2, Y−1), each trained on every year before it
+     with D-065's gap day. The setting with the lowest mean MAE over those three is refitted on
+     all years before Y and scored on Y; that score is the model's CV result for Y. On an
+     exact tie, the more regularised setting wins (larger alpha; larger leaf, then fewer
+     features). Y's own rows never help choose its setting.
+  2. **Ridge's grid:** alpha from 0.001 to 1,000 in half-decade steps, 13 values.
+  3. **RF's grid:** 300 trees (fixed: more trees only smooth the average); min rows per leaf
+     1, 3, 5, 10, 20; features per split 0.33, 0.5, 0.75, 1.0: 20 settings. Seed fixed.
+  4. **mypy treats `sklearn` imports as untyped** (`ignore_missing_imports` for `sklearn.*`
+     only): scikit-learn ships no types, and the one stub package on PyPI is unofficial
+     (scikit-learn-stubs 0.0.3, one maintainer, last upload 2025-08-28). Our own code stays
+     strict: D-029's scoping exception, for code we don't own.
+- **Facts (2026-12-02, owner's PC, Ryzen 5 3600, 12 logical CPUs; timings only, no score
+  computed):** the largest fold (2009–2023 to 2024) has 41,661 training rows and 3,660 rows to
+  forecast. One fit and forecast: Ridge 0.18 s; RF with 300 trees, leaf 5, features 0.5,
+  10.2 s; leaf 1, features 1.0, 25.6 s. Estimate for the nested search: Ridge under a minute,
+  RF about 1.5 h, inside D-010's 6 h.
+- **Why:** with flat tuning the CV score is the best of many tries on the same years, which
+  flatters models with bigger grids and tilts D-010's comparison toward them. Nested tuning
+  costs about three times the compute and keeps each year's score unseen when its setting is
+  chosen. The grids span where these models usually land, with the far ends included so a
+  winner at the edge shows.
+- **Alternatives (offered, not chosen):** flat tuning on the six folds (about 25 min for RF);
+  a bigger RF grid with 500 trees and a depth limit (about 120 settings, 8 to 10 h, over
+  D-010's budget); a smaller one (6 settings); the unofficial stubs.
+- **Status:** Active. 2026-12-02. Applies D-010 (budget, selection) and D-065 (folds, gap day).
+  *2026-12-03 UTC (T18), as built and run:* `training/run_models.py`; Ridge 40 s and RF
+  48 min on the owner's PC (the estimate was about 1.5 h); results and the reproduction on #24
+  and in the journal (2026-12-02, evening). RF chose the grid's smallest features-per-split
+  value (0.33) in four of six years: kept, reported as a limitation (D-010).
+
+---
+
+## D-073 · 2026-12-02 · D-010's tie uses the paired standard error (#24)
+
+- **Decision (owner's choice, 2026-12-02, before any Ridge or RF CV result; the recommended
+  option):** D-010's "within one standard error" means the **paired** standard error. For a
+  simpler model S and the model B with the lowest mean CV MAE, take their MAE differences year by
+  year (S − B, matched on the fold's year, both scored on the same six folds); S ties B when the
+  mean difference is at most the standard error of those differences (sample standard deviation
+  over the square root of the number of folds). The order of simplicity and everything else in
+  D-010 is unchanged. Each model's own mean ± standard error (the same arithmetic on its own
+  yearly MAEs) is still logged and reported, as a description only.
+- **Facts:** D-010 says "within one standard error" without saying of what. The yearly MAEs
+  swing with each year's difficulty (a smoke year is hard for every model), and that swing is
+  shared by all models. A made-up example, given to the owner with the question: A scores 2.1,
+  2.4, 3.9, 2.2, 2.0, 2.6; B scores 0.15 worse every year. A's own SE is about 0.29, so the
+  per-model rule calls B a tie although it lost every year; the paired SE is 0, so A wins.
+- **Why:** the models are scored on the same years, so comparing them year by year removes the
+  swing they share and leaves the doubt about which one is better. The per-model rule would let
+  the simplest model win most comparisons, whatever the gap.
+- **Alternatives (offered, not chosen):** the classic one-standard-error rule, with the best
+  model's own SE.
+- **Built:** `training/selection.py` (`mean_se`, `paired`); `training/run_models.py` logs each
+  model's yearly MAEs, from which T23 applies the rule.
+- **Status:** Active. 2026-12-02. Refines D-010 (defines a term, changes no rule).
 
 ---
 

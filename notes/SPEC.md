@@ -140,7 +140,9 @@ pm25-forecast/                 new public repo (D-002, D-017); package name `air
 │   ├── features/              build.py (as-of-issue-time feature rows), history.py (the 2009–2024 table, T15)
 │   ├── training/              split.py (folds, the 2025 guard), labels.py, baselines.py, cv.py,
 │   │                          run_cv.py (the baselines in CV, T16), tracking.py (MLflow, D-066),
-│   │                          registry.py (promotion, D-066), models/, final_test.py
+│   │                          registry.py (promotion, D-066), models.py and tuning.py (Ridge, RF,
+│   │                          nested tuning, D-072), run_models.py (one model in CV, T18),
+│   │                          selection.py (mean ± SE, the paired tie, D-073), final_test.py
 │   ├── forecast/              run.py, record.py (conditional write), publish.py, pointer.py (the
 │   │                          model pointer, D-066), schemas/ (D-036)
 │   ├── monitoring/            compute.py (Prefect minutes ledger), score.py (daily scoring, D-042), drift.py, flags.py

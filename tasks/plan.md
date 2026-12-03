@@ -137,7 +137,8 @@ T14 weather → T12b validation (rest) → T15 features → T16 CV harness + bas
   (2026-12-02 UTC, D-065, #157)
 - [x] T17: MLflow backend (OQ-2) + promotion pointer
   (2026-12-02 UTC, D-066, D-067, D-068, #159)
-- [ ] T18: Ridge + Random Forest (CV only)
+- [x] T18: Ridge + Random Forest (CV only)
+  (2026-12-03 UTC, D-072, D-073, #169)
 - [ ] T19: XGBoost + LightGBM (CV only; time one small run first)
 - [ ] T20: LSTM (CV only)
 - [ ] T21: TCN (CV only), **first on the cut line**
@@ -150,8 +151,9 @@ T14 weather → T12b validation (rest) → T15 features → T16 CV harness + bas
 Soft waypoints (D-050; signals for the check-in, not deadlines): **11-29** T14 and #78 ·
 **12-05** T12b, T15, T16, T17 · **12-12** the check-in: T18–T20, T22, #79, #81 · **12-16**
 the rest. Fill-in work goes in gaps or after the freeze: #113, #86 and #87 are done; on
-2026-12-02 #154, #160 and #163 were merged (#168, #166, #167), and #158 was applied (it
-closes after the 12-03 06:00 run reads its model pointer).
+2026-12-02 UTC, #154, #160 and #163 merged (#168, #166, #167), and #158 merged (#162) and was
+applied, its last box waiting on the 12-03 06:00 forecast reading its model pointer. The
+`semver` fix, #164, waits for its 7-day path.
 
 ### Check-in (Sat 2026-12-12, D-050)
 

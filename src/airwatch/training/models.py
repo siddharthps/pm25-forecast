@@ -1,0 +1,92 @@
+"""Ridge and Random Forest as CV forecasters (#24, T18; D-010, D-062, D-065).
+
+Both read exactly the 21 D-062 features and are fitted on the fold's training rows only, inside
+one scikit-learn pipeline, so CV refits the blank-filling, the scaling and the encoding in every
+fold and a forecast never depends on the rows being scored.
+
+- **Ridge:** each blank number is filled with the training rows' median, with a "was blank"
+  flag; every number is scaled (mean 0, spread 1), so the penalty treats every weight alike;
+  the monitor and the day of week are one-hot encoded, so each gets its own level. A monitor
+  unseen in training gets none of the monitor columns.
+- **Random Forest:** blanks go in as they are (scikit-learn's trees route them at each split);
+  no scaling, which a threshold split doesn't need; the monitor as a category code, -1 when
+  unseen. The seed is fixed, so a re-run reproduces the forest on any number of cores.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+
+import pandas as pd
+from sklearn.compose import ColumnTransformer
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import Ridge
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.preprocessing import OneHotEncoder, OrdinalEncoder, StandardScaler
+
+from airwatch.features.build import FEATURE_COLUMNS
+from airwatch.training.cv import Forecaster
+
+__all__ = ["FEATURES", "SEED", "Pipeline", "forecaster", "forest", "ridge"]
+
+FEATURES = FEATURE_COLUMNS
+SEED = 20261202
+CATEGORIES = ("monitor",)
+RIDGE_CATEGORIES = ("monitor", "day_of_week")
+UNSEEN = -1
+
+
+def ridge(alpha: float) -> Pipeline:
+    numbers = [c for c in FEATURES if c not in RIDGE_CATEGORIES]
+    prepare = ColumnTransformer(
+        [
+            (
+                "numbers",
+                make_pipeline(
+                    SimpleImputer(strategy="median", add_indicator=True), StandardScaler()
+                ),
+                numbers,
+            ),
+            ("categories", OneHotEncoder(handle_unknown="ignore"), list(RIDGE_CATEGORIES)),
+        ]
+    )
+    return Pipeline([("prepare", prepare), ("model", Ridge(alpha=alpha))])
+
+
+def forest(
+    *,
+    n_estimators: int,
+    min_samples_leaf: int,
+    max_features: float,
+    seed: int = SEED,
+    n_jobs: int = -1,
+) -> Pipeline:
+    prepare = ColumnTransformer(
+        [
+            (
+                "categories",
+                OrdinalEncoder(handle_unknown="use_encoded_value", unknown_value=UNSEEN),
+                list(CATEGORIES),
+            )
+        ],
+        remainder="passthrough",
+    )
+    model = RandomForestRegressor(
+        n_estimators=n_estimators,
+        min_samples_leaf=min_samples_leaf,
+        max_features=max_features,
+        random_state=seed,
+        n_jobs=n_jobs,
+    )
+    return Pipeline([("prepare", prepare), ("model", model)])
+
+
+def forecaster(make: Callable[[], Pipeline]) -> Forecaster:
+    """A CV forecaster: a fresh pipeline from `make`, fitted on `train`, forecasting `valid`."""
+
+    def fit_and_forecast(train: pd.DataFrame, valid: pd.DataFrame) -> pd.Series:
+        model = make().fit(train[list(FEATURES)], train["label"].astype(float))
+        return pd.Series(model.predict(valid[list(FEATURES)]), index=valid.index, dtype=float)
+
+    return fit_and_forecast

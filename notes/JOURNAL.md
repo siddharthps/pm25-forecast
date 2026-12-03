@@ -3091,3 +3091,60 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
 2. **#178** in a gap, before T20's tests make it worse if T20's quiz and timing leave room.
 3. **T20 (#26), LSTM:** the quiz first (re-ask T19's six misses), then time one small run.
 4. **#81, then #79,** while T20's runs go.
+
+## 2026-12-03 (late afternoon): #178, the suite back under 35 s (CST, from 12:30)
+
+- **Diagnosed first (quiet PC, about 3 % load, interleaved runs):** the old suite (`72b19bf`,
+  #154's) 31.3 s against `main` (`02efec8`) 40.1 s, so a real regression, not the PC. Without
+  the training tests 28.8–30.0 s; with them collected but not run 33.1–34.3 s. So the cost
+  split in two:
+  - **Collection, about 4 s of wall time:** each of 12 workers imports every test file. Per
+    worker, collection went from 3.85 s to 5.53 s. The costliest parts were scikit-learn,
+    XGBoost and LightGBM, imported at the top of `models.py` and `tuning.py`, and T18's
+    tuning leakage property, which ran a whole nested-CV reference at import (1.42 s of the
+    2.44 s that all 82 test files cost to import).
+  - **Running, about 6 s of wall time:** the row-independence test refitted each of 4 models
+    once per scored row (about 32 fits each). The tuned-forest and tuned-boosted tests fitted
+    full-size models on every core inside the workers.
+- **Fixed (`8836134`, `a9c3b3f`, `5724869`):**
+  - the three libraries are imported inside the functions that build a model, as MLflow is
+    (#23), and a subprocess test checks that collection loads none of them;
+  - the leakage reference is computed on first use (`functools.cache`);
+  - the row test uses 6 fits: batch, halves, reverse order, one row alone, relabelled;
+  - the tuned-forest and boosted tests record the builder's arguments through a stand-in;
+  - test models use one core.
+  After the fixes, collection loads neither scikit-learn nor SciPy.
+- **No test weakened, each proved by a planted mistake:**
+  - a top-level import fails the lazy-import test;
+  - the outer year's rows joining tuning fail the leakage property (all 51 forecasts change);
+  - the batch size or the row order moving a forecast fails both the old and the new row test;
+  - the forest ignoring `max_features`, depth and rows swapped in `xgb_at`, and leaves and rows
+    swapped in `tuned_lgbm` fail;
+  - a one-core forest default fails.
+  The same tests pass (1,303, one new).
+- **mutmut** (WSL, `models.py` and `tuning.py`, 334 mutants, 343 s, on `5724869`): 326 killed,
+  3 timeouts (`lgbm`'s fixed settings), 3 segfaults (`forecaster`'s `astype` and `dtype` set
+  to `None`, now crashing LightGBM), 2 survived: `Tuned`'s `to_numpy(float)` →
+  `to_numpy(None)` (24, 36), T18's known equivalents (already float64). This also covers
+  T19's new code, which #179 merged without a mutmut run: every mutant in `xgb`, `lgbm`,
+  `xgb_at`, `lgbm_at` and the grids was killed.
+- **Timed (D-057; 3.7 % load before; WSL stopped; three interleaved rounds, 14:13–14:17):**
+  `main` 37.78 / 37.97 / 39.05 s, median **38.0 s**; the branch (`5724869`) 34.81 / 34.61 /
+  34.74 s, median **34.7 s**, under D-071's 35 s. The planned 2-minute cool-down was refused
+  by the agent's tool; the interleaving keeps any drift equal on both. Quiet medians of `main`
+  drifted between 37.0 s and 42.7 s within an hour, so compare branches only in interleaved
+  rounds.
+
+### Traps found
+
+- **A test file's module-level code runs in every test worker:** a reference computed at
+  import costs 12 times its run. Compute it on first use.
+- **pytest captures prints during collection:** an import tracer must write to a file.
+- **The margin is thin (0.3 s):** T20's model tests should use stand-ins and one core from the
+  start, or the goal goes again.
+
+### Next
+
+1. **#178's PR on the owner's go;** its four boxes ticked with this entry's evidence.
+2. **T20 (#26), LSTM:** the quiz first (re-ask T19's six misses), then time one small run.
+3. **#81, then #79,** while T20's runs go.

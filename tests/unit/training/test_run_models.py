@@ -22,6 +22,7 @@ import pytest
 from airwatch.features.history import TABLE_NAME
 from airwatch.training import run_cv, run_models
 from airwatch.training.cv import Forecaster
+from airwatch.training.models import SEED
 from airwatch.training.split import TestYearError
 from airwatch.training.tuning import Setting, Tuned
 from tests.unit.training.test_tuning import GRID, constant, days_table
@@ -126,7 +127,7 @@ def test_the_report_holds_the_summary_and_the_inner_scores(
 
 def test_the_command_takes_one_known_model() -> None:
     assert run_models.parse_args(["--model", "forest"]).model == "forest"
-    assert sorted(run_models.MODELS) == ["forest", "ridge"]
+    assert sorted(run_models.MODELS) == ["forest", "lightgbm", "ridge", "xgboost"]
     for argv in (["--model", "lstm"], []):
         with pytest.raises(SystemExit) as exit_info:
             run_models.parse_args(argv)
@@ -178,3 +179,12 @@ def test_the_run_is_logged_with_its_folds_choices_and_files(
     files = {p.name: p.read_bytes() for p in (tmp_path / "files").rglob("*") if p.is_file()}
     report = run_models.save_report(summary, inner, tmp_path / "report")
     assert files == {p.name: p.read_bytes() for p in report}
+
+
+def test_each_model_logs_its_fixed_settings() -> None:
+    assert run_models.FIXED["ridge"] == {}
+    assert run_models.FIXED["forest"] == {"trees": 300, "seed": SEED}
+    boosted = {"learning_rate": 0.05, "columns_per_tree": 0.8, "row_sampling": 1.0, "seed": SEED}
+    assert run_models.FIXED["xgboost"] == boosted
+    assert run_models.FIXED["lightgbm"] == boosted
+    assert set(run_models.FIXED) == set(run_models.MODELS)

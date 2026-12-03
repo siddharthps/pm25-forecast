@@ -2493,6 +2493,54 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 
 ---
 
+## D-074 · 2026-12-03 · XGBoost and LightGBM: matched grids, codes, no row sampling (#25)
+
+- **Decision (owner's choices, 2026-12-03, before any XGBoost or LightGBM CV result; the
+  recommended options):**
+  1. **The monitor is a number code, as RF's** (-1 when unseen in training), not either
+     library's own category handling.
+  2. **The number of trees is a setting in the grid,** tuned by D-072's nested tuning; no early
+     stopping. Learning rate fixed at 0.05.
+  3. **The grids, matched, 27 settings each,** most regularised first (ties go to the first,
+     as D-072):
+     - XGBoost (`tree_method="hist"`, level-wise): `max_depth` 3, 5, 7 ×
+       `min_child_weight` 50, 20, 5 × `n_estimators` 150, 500, 1,500;
+     - LightGBM (leaf-wise, `max_depth=-1`): `num_leaves` 8, 32, 128 (the same leaf maximums)
+       × `min_data_in_leaf` 50, 20, 5 × `n_estimators` 150, 500, 1,500;
+     - both: 80% of the columns per tree, **no row sampling**, the seed fixed, every core;
+       LightGBM also `deterministic=True`, `force_row_wise=True`.
+  4. **`xgboost-cpu`, not `xgboost`,** as a dev dependency (the daily run doesn't install it,
+     like scikit-learn): the same project, version and import, built without GPU support.
+- **Facts (2026-12-03, owner's PC, 12 logical CPUs; timings only, no score computed):**
+  - The largest fold (2009–2023 to 2024): 41,661 training rows, 3,660 to forecast. One fit and
+    forecast at 1,500 trees: XGBoost depth 3, 5, 7: 1.96, 3.02, 5.07 s; LightGBM 8, 32, 128
+    leaves: 1.71, 3.56, 9.20 s. Estimate for the nested search: about 10–20 min per model.
+  - XGBoost 3.4.1's `subsample` < 1 changed forecasts with the CPU thread count (up to 0.87 on
+    a synthetic set; identical without it, and with column sampling only). LightGBM, with or
+    without bagging, matched across thread counts.
+  - XGBoost's own category handling fails on a monitor unseen in training unless its
+    categories are first narrowed to the training set; LightGBM's sends an unseen one to an
+    arbitrary side. Monitor 040213015 starts in 2016, so it is unseen in the 2019 fold's tuning.
+  - `xgboost` 3.4.1 on Linux pulls `nvidia-nccl-cu13` (a 207 MB wheel) and is a 57.6 MB wheel
+    itself; `xgboost-cpu` 3.4.1 is 5.8 MB (Linux) and 2.2 MB (Windows), with no GPU package.
+- **Why:**
+  1. One preparation and one tested unseen-monitor path for all three tree models, so they
+     differ only in the model.
+  2. The nested tuning already picks settings on earlier years. Early stopping would need a
+     third split of every training window, and each fit would lose a year of rows.
+  3. The learning rate and the tree count largely trade off (half the rate needs about twice
+     the trees). One small rate with a wide range of trees covers rate × trees from 7.5 to 75
+     with fewer settings than tuning both. Matched sizes keep the comparison about how each
+     model grows its trees. Nested tuning means a bigger grid costs time, not fairness.
+  4. Row sampling would make a rerun depend on the machine's cores. Leaving it out of both
+     keeps them matched.
+- **Alternatives (offered, not chosen):** each library's category handling; early stopping on
+  each fit's last training year (up to 3,000 trees); learning rates 0.02, 0.05, 0.1 × trees
+  300, 1,000 (54 settings each); trees 300, 1,000 only (18 settings each).
+- **Status:** Active. 2026-12-03. Applies D-010 and D-072 to T19; the grids are posted on #25.
+
+---
+
 ## Open questions (to settle, then move into a D-entry)
 
 - Further open items are listed in [SPEC.md](SPEC.md) § Open Questions.

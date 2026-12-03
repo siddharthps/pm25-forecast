@@ -1,10 +1,11 @@
-"""Ridge and Random Forest as CV forecasters (#24, T18; D-010, D-062, D-065).
+"""Ridge, Random Forest, XGBoost and LightGBM as CV forecasters (#24, #25; D-062, D-072, D-074).
 
 Both read exactly the 21 D-062 features. Ridge gets blanks filled with the training rows'
 medians (plus a "was blank" flag), every number scaled, and the monitor and the day of week
 one-hot encoded. The forest takes blanks as they are, needs no scaling, and reads the monitor
-as a category code. Everything is fitted on the training rows only, so a forecast never
-depends on the rows being scored. The forest's seed is fixed.
+as a category code, as do XGBoost and LightGBM (D-074). Everything is fitted on the training
+rows only, so a forecast never depends on the rows being scored. The tree models' seeds are
+fixed, and a rerun on any number of cores gives the same forecasts.
 """
 
 import numpy as np
@@ -13,7 +14,7 @@ import pytest
 
 from airwatch.features.build import FEATURE_COLUMNS
 from airwatch.training import models
-from airwatch.training.models import FEATURES, forecaster, forest, ridge
+from airwatch.training.models import FEATURES, forecaster, forest, lgbm, ridge, xgb
 
 MONITORS = ("040130019", "040131003", "040134003")
 NUMERIC = [c for c in FEATURE_COLUMNS if c != "monitor"]
@@ -39,8 +40,33 @@ def ridge_1() -> models.Pipeline:
     return ridge(alpha=1.0)
 
 
-MAKERS = [ridge_1, small_forest]
-IDS = ["ridge", "forest"]
+def small_xgb(seed: int = models.SEED, n_jobs: int = 1, trees: int = 100) -> models.Pipeline:
+    """One core unless a test is about cores: 12 workers each on every core starve each other."""
+    return xgb(
+        n_estimators=trees,
+        max_depth=3,
+        min_child_weight=5,
+        seed=seed,
+        n_jobs=n_jobs,
+    )
+
+
+def small_lgbm(seed: int = models.SEED, n_jobs: int = 1, trees: int = 100) -> models.Pipeline:
+    return lgbm(
+        n_estimators=trees,
+        num_leaves=8,
+        min_data_in_leaf=5,
+        seed=seed,
+        n_jobs=n_jobs,
+    )
+
+
+MAKERS = [ridge_1, small_forest, small_xgb, small_lgbm]
+IDS = ["ridge", "forest", "xgboost", "lightgbm"]
+TREES = [small_forest, small_xgb, small_lgbm]
+TREE_IDS = ["forest", "xgboost", "lightgbm"]
+BOOSTED = [small_xgb, small_lgbm]
+BOOSTED_IDS = ["xgboost", "lightgbm"]
 
 
 def test_the_models_read_exactly_the_21_d062_features() -> None:
@@ -182,10 +208,11 @@ def test_the_forest_learns_from_the_numeric_inputs() -> None:
     assert np.mean(np.abs(out.to_numpy() - expected)) < 2.0
 
 
-def test_the_forest_codes_an_unseen_monitor_as_minus_1() -> None:
+@pytest.mark.parametrize("make", TREES, ids=TREE_IDS)
+def test_the_tree_models_code_an_unseen_monitor_as_minus_1(make: object) -> None:
     train = frame(300, 23, monitors=MONITORS[:2])
     valid = frame(10, 24, monitors=MONITORS[2:])
-    model = small_forest().fit(train[list(FEATURES)], train["label"])
+    model = make().fit(train[list(FEATURES)], train["label"])  # type: ignore[operator]
     encoder = model.named_steps["prepare"].named_transformers_["categories"]
     assert (encoder.transform(valid[["monitor"]]) == models.UNSEEN).all()
 
@@ -194,3 +221,73 @@ def test_the_forest_uses_every_core_unless_told() -> None:
     assert small_forest().named_steps["model"].n_jobs == -1
     one = forest(n_estimators=7, min_samples_leaf=4, max_features=0.3, n_jobs=3)
     assert one.named_steps["model"].n_jobs == 3
+
+
+def test_xgboosts_settings_reach_the_model() -> None:
+    model = xgb(
+        n_estimators=7,
+        max_depth=4,
+        min_child_weight=9,
+    ).named_steps["model"]
+    got = model.get_params()
+    assert (got["n_estimators"], got["max_depth"], got["min_child_weight"]) == (7, 4, 9)
+    assert (got["learning_rate"], got["colsample_bytree"]) == (0.05, 0.8)
+    assert got["subsample"] == 1.0
+    assert got["tree_method"] == "hist"
+    assert got["random_state"] == models.SEED
+    assert got["n_jobs"] == -1
+
+
+def test_lightgbms_settings_reach_the_model() -> None:
+    model = lgbm(
+        n_estimators=7,
+        num_leaves=16,
+        min_data_in_leaf=9,
+    ).named_steps["model"]
+    got = model.get_params()
+    assert (got["n_estimators"], got["num_leaves"], got["min_child_samples"]) == (7, 16, 9)
+    assert (got["learning_rate"], got["colsample_bytree"]) == (0.05, 0.8)
+    assert (got["subsample"], got["subsample_freq"]) == (1.0, 0)
+    assert got["max_depth"] == -1
+    assert got["deterministic"] is True
+    assert got["force_row_wise"] is True
+    assert got["random_state"] == models.SEED
+    assert got["n_jobs"] == -1
+    assert got["verbose"] == -1
+
+
+@pytest.mark.parametrize("make", BOOSTED, ids=BOOSTED_IDS)
+def test_the_boosted_models_reproduce_with_their_seed_on_any_core_count(make: object) -> None:
+    """Column sampling is seeded, and no row sampling (D-074): bit for bit on 1, 2 or 4 cores.
+    XGBoost's row sampling moved forecasts with the core count (up to 0.87, 2026-12-03)."""
+    train, valid = frame(400, 41), frame(40, 42)
+
+    def run(seed: int, n_jobs: int) -> np.ndarray:
+        fn = forecaster(lambda: make(seed=seed, n_jobs=n_jobs, trees=30))  # type: ignore[operator]
+        return fn(train, valid).to_numpy()
+
+    one = run(models.SEED, 1)
+    np.testing.assert_array_equal(run(models.SEED, 1), one)
+    for n_jobs in (2, 4):
+        np.testing.assert_array_equal(run(models.SEED, n_jobs), one)
+    assert not np.allclose(run(models.SEED + 1, 1), one)
+
+
+@pytest.mark.parametrize("make", BOOSTED, ids=BOOSTED_IDS)
+def test_the_boosted_models_learn_from_the_numeric_inputs(make: object) -> None:
+    train, valid = frame(600, 43), frame(60, 44)
+    train["label"] = np.where(train["temp_mean"] > 10, 30.0, 10.0)
+    out = forecaster(make)(train, valid)  # type: ignore[arg-type]
+    expected = np.where(valid["temp_mean"] > 10, 30.0, 10.0)
+    assert np.mean(np.abs(out.to_numpy() - expected)) < 2.0
+
+
+@pytest.mark.parametrize("make", BOOSTED, ids=BOOSTED_IDS)
+def test_the_boosted_models_learn_each_monitors_own_level(make: object) -> None:
+    """Labels 10, 20, 30 by monitor: the monitor's code is the only thing that explains them."""
+    train, valid = frame(600, 45), frame(60, 46)
+    level = {m: 10.0 * (i + 1) for i, m in enumerate(MONITORS)}
+    train["label"] = train["monitor"].map(level).astype(float)
+    out = forecaster(make)(train, valid)  # type: ignore[arg-type]
+    expected = valid["monitor"].map(level).astype(float)
+    assert np.mean(np.abs(out.to_numpy() - expected.to_numpy())) < 1.0

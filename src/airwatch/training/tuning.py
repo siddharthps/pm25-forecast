@@ -1,4 +1,4 @@
-"""Nested tuning in time for Ridge and Random Forest (#24, T18; D-072, D-065, D-010).
+"""Nested tuning in time for Ridge, Random Forest, XGBoost and LightGBM (#24, #25; D-072, D-074).
 
 `Tuned` is a CV forecaster. It gets the outer fold's training rows (every year before the outer
 year Y, the gap day dropped) and Y's rows to forecast, whose labels it never reads. Inside the
@@ -6,6 +6,8 @@ training rows it scores each setting on Y-3, Y-2 and Y-1, each trained on every 
 with the gap day, on the same exam rows as the outer CV (a label and a persistence forecast).
 The setting with the lowest mean MAE is refitted on all the training rows and forecasts Y; on
 an exact tie the first in the grid wins, and the grids list the most regularised first.
+XGBoost and LightGBM share a learning rate and a column share, and search matched tree sizes
+(D-074).
 """
 
 from __future__ import annotations
@@ -18,23 +20,40 @@ import pandas as pd
 
 from airwatch.errors import ReportableError
 from airwatch.training.cv import Forecaster, exam_mask
-from airwatch.training.models import Pipeline, forecaster, forest, ridge
+from airwatch.training.models import (
+    BOOST_COLUMNS,
+    BOOST_RATE,
+    Pipeline,
+    forecaster,
+    forest,
+    lgbm,
+    ridge,
+    xgb,
+)
 from airwatch.training.split import DEV_FIRST, GAP_DAYS, Fold, fold_masks
 
 __all__ = [
+    "BOOST_COLUMNS",
+    "BOOST_RATE",
     "FOREST_GRID",
     "FOREST_TREES",
     "INNER_COLUMNS",
     "INNER_YEARS",
+    "LGBM_GRID",
     "RIDGE_GRID",
+    "XGB_GRID",
     "NoInnerRowsError",
     "Setting",
     "Tuned",
     "forest_at",
     "inner_folds",
+    "lgbm_at",
     "ridge_at",
     "tuned_forest",
+    "tuned_lgbm",
     "tuned_ridge",
+    "tuned_xgb",
+    "xgb_at",
 ]
 
 Setting = Mapping[str, float]
@@ -47,6 +66,20 @@ FOREST_GRID: tuple[Setting, ...] = tuple(
     {"min_samples_leaf": leaf, "max_features": share}
     for leaf in (20, 10, 5, 3, 1)
     for share in (0.33, 0.5, 0.75, 1.0)
+)
+BOOST_LEAF_ROWS = (50, 20, 5)
+BOOST_TREES = (150, 500, 1500)
+XGB_GRID: tuple[Setting, ...] = tuple(
+    {"max_depth": depth, "min_child_weight": rows, "n_estimators": trees}
+    for depth in (3, 5, 7)
+    for rows in BOOST_LEAF_ROWS
+    for trees in BOOST_TREES
+)
+LGBM_GRID: tuple[Setting, ...] = tuple(
+    {"num_leaves": leaves, "min_data_in_leaf": rows, "n_estimators": trees}
+    for leaves in (8, 32, 128)
+    for rows in BOOST_LEAF_ROWS
+    for trees in BOOST_TREES
 )
 
 
@@ -140,6 +173,24 @@ def forest_at(setting: Setting) -> Pipeline:
     )
 
 
+def xgb_at(setting: Setting) -> Pipeline:
+    """The XGBoost pipeline for one of D-074's settings: rate 0.05, 80% of columns, the seed."""
+    return xgb(
+        n_estimators=int(setting["n_estimators"]),
+        max_depth=int(setting["max_depth"]),
+        min_child_weight=int(setting["min_child_weight"]),
+    )
+
+
+def lgbm_at(setting: Setting) -> Pipeline:
+    """The LightGBM pipeline for one of D-074's settings: rate 0.05, 80% of columns, the seed."""
+    return lgbm(
+        n_estimators=int(setting["n_estimators"]),
+        num_leaves=int(setting["num_leaves"]),
+        min_data_in_leaf=int(setting["min_data_in_leaf"]),
+    )
+
+
 def tuned_ridge() -> Tuned:
     """Ridge over D-072's 13 alphas."""
     return Tuned(RIDGE_GRID, lambda s: forecaster(lambda: ridge_at(s)))
@@ -148,3 +199,13 @@ def tuned_ridge() -> Tuned:
 def tuned_forest() -> Tuned:
     """Random Forest over D-072's 20 settings."""
     return Tuned(FOREST_GRID, lambda s: forecaster(lambda: forest_at(s)))
+
+
+def tuned_xgb() -> Tuned:
+    """XGBoost over D-074's 27 settings."""
+    return Tuned(XGB_GRID, lambda s: forecaster(lambda: xgb_at(s)))
+
+
+def tuned_lgbm() -> Tuned:
+    """LightGBM over D-074's 27 settings."""
+    return Tuned(LGBM_GRID, lambda s: forecaster(lambda: lgbm_at(s)))

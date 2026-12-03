@@ -3085,8 +3085,9 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
 
 ### Next
 
-1. **T19's PR** (`25-xgboost-lightgbm`) and this records PR, on the owner's go; post the
-   results and the reproduction on #25 and tick its T19 boxes (owner's OK).
-2. **New issue (owner's OK):** the core suite back under D-071's 35 s goal (`main` 46.5 s).
+1. **Done on the owner's go:** results and reproduction posted on #25, its four T19 boxes
+   ticked (#25 open until the owner closes it, as #24); **#178** opened (the suite under
+   35 s, fill-in); T19 merged as #179. This records PR next.
+2. **#178** in a gap, before T20's tests make it worse if T20's quiz and timing leave room.
 3. **T20 (#26), LSTM:** the quiz first (re-ask T19's six misses), then time one small run.
 4. **#81, then #79,** while T20's runs go.

@@ -139,7 +139,8 @@ T14 weather → T12b validation (rest) → T15 features → T16 CV harness + bas
   (2026-12-02 UTC, D-066, D-067, D-068, #159)
 - [x] T18: Ridge + Random Forest (CV only)
   (2026-12-03 UTC, D-072, D-073, #169)
-- [ ] T19: XGBoost + LightGBM (CV only; time one small run first)
+- [x] T19: XGBoost + LightGBM (CV only; time one small run first)
+  (2026-12-03 UTC, D-074, #179)
 - [ ] T20: LSTM (CV only)
 - [ ] T21: TCN (CV only), **first on the cut line**
 - [ ] T22: Skew measurements: forecasts-only variant + the AirNow-vs-AQS gap

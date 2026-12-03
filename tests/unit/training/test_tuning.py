@@ -12,9 +12,10 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from airwatch.training import tuning
 from airwatch.training.baselines import persistence
 from airwatch.training.cv import Forecaster, cross_validate
-from airwatch.training.models import SEED, forecaster, forest, lgbm, ridge, xgb
+from airwatch.training.models import SEED, forecaster, forest, ridge
 from airwatch.training.tuning import (
     BOOST_COLUMNS,
     BOOST_RATE,
@@ -245,25 +246,31 @@ def test_the_boosted_settings_reach_the_pipelines() -> None:
     )
 
 
-def test_the_tuned_boosted_models_search_d074s_grids_with_their_pipelines() -> None:
+def test_the_tuned_boosted_models_search_d074s_grids_with_their_pipelines(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Each tuned model builds its pipeline from the setting it's given. A stand-in records the
+    builder's arguments and fits a cheap Ridge: fitting the real models on every core inside
+    12 test workers took 10 s (#178). What those builders make is tested above and in
+    test_models.py."""
     assert tuned_xgb().grid == XGB_GRID
     assert tuned_lgbm().grid == LGBM_GRID
     train, valid = frame(300, 33), frame(30, 34)
-    s = XGB_GRID[3]
-    reference = forecaster(
-        lambda: xgb(
-            n_estimators=150,
-            max_depth=3,
-            min_child_weight=20,
-        )
-    )(train, valid)
-    np.testing.assert_allclose(tuned_xgb().make(s)(train, valid), reference)
-    s = LGBM_GRID[21]
-    reference = forecaster(
-        lambda: lgbm(
-            n_estimators=150,
-            num_leaves=128,
-            min_data_in_leaf=20,
-        )
-    )(train, valid)
-    np.testing.assert_allclose(tuned_lgbm().make(s)(train, valid), reference)
+    calls: list[tuple[str, dict[str, int]]] = []
+
+    def stand_in(name: str) -> object:
+        def build(**kwargs: int) -> object:
+            calls.append((name, kwargs))
+            return ridge(alpha=1.0)
+
+        return build
+
+    monkeypatch.setattr(tuning, "xgb", stand_in("xgb"))
+    monkeypatch.setattr(tuning, "lgbm", stand_in("lgbm"))
+    out = tuned_xgb().make(XGB_GRID[3])(train, valid)
+    assert out.index.equals(valid.index)
+    tuned_lgbm().make(LGBM_GRID[21])(train, valid)
+    assert calls == [
+        ("xgb", {"n_estimators": 150, "max_depth": 3, "min_child_weight": 20}),
+        ("lgbm", {"n_estimators": 150, "num_leaves": 128, "min_data_in_leaf": 20}),
+    ]

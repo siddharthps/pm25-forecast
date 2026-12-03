@@ -8,6 +8,10 @@ rows only, so a forecast never depends on the rows being scored. The tree models
 fixed, and a rerun on any number of cores gives the same forecasts.
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -15,6 +19,9 @@ import pytest
 from airwatch.features.build import FEATURE_COLUMNS
 from airwatch.training import models
 from airwatch.training.models import FEATURES, forecaster, forest, lgbm, ridge, xgb
+
+if TYPE_CHECKING:
+    from sklearn.pipeline import Pipeline
 
 MONITORS = ("040130019", "040131003", "040134003")
 NUMERIC = [c for c in FEATURE_COLUMNS if c != "monitor"]
@@ -32,15 +39,15 @@ def frame(n: int, seed: int, monitors: tuple[str, ...] = MONITORS) -> pd.DataFra
     return out
 
 
-def small_forest() -> models.Pipeline:
-    return forest(n_estimators=10, min_samples_leaf=2, max_features=0.5)
+def small_forest() -> Pipeline:
+    return forest(n_estimators=10, min_samples_leaf=2, max_features=0.5, n_jobs=1)
 
 
-def ridge_1() -> models.Pipeline:
+def ridge_1() -> Pipeline:
     return ridge(alpha=1.0)
 
 
-def small_xgb(seed: int = models.SEED, n_jobs: int = 1, trees: int = 100) -> models.Pipeline:
+def small_xgb(seed: int = models.SEED, n_jobs: int = 1, trees: int = 100) -> Pipeline:
     """One core unless a test is about cores: 12 workers each on every core starve each other."""
     return xgb(
         n_estimators=trees,
@@ -51,7 +58,7 @@ def small_xgb(seed: int = models.SEED, n_jobs: int = 1, trees: int = 100) -> mod
     )
 
 
-def small_lgbm(seed: int = models.SEED, n_jobs: int = 1, trees: int = 100) -> models.Pipeline:
+def small_lgbm(seed: int = models.SEED, n_jobs: int = 1, trees: int = 100) -> Pipeline:
     return lgbm(
         n_estimators=trees,
         num_leaves=8,
@@ -218,7 +225,8 @@ def test_the_tree_models_code_an_unseen_monitor_as_minus_1(make: object) -> None
 
 
 def test_the_forest_uses_every_core_unless_told() -> None:
-    assert small_forest().named_steps["model"].n_jobs == -1
+    every = forest(n_estimators=7, min_samples_leaf=4, max_features=0.3)
+    assert every.named_steps["model"].n_jobs == -1
     one = forest(n_estimators=7, min_samples_leaf=4, max_features=0.3, n_jobs=3)
     assert one.named_steps["model"].n_jobs == 3
 

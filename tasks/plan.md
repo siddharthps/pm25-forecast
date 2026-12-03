@@ -152,8 +152,8 @@ Soft waypoints (D-050; signals for the check-in, not deadlines): **11-29** T14 a
 **12-05** T12b, T15, T16, T17 · **12-12** the check-in: T18–T20, T22, #79, #81 · **12-16**
 the rest. Fill-in work goes in gaps or after the freeze: #113, #86 and #87 are done; on
 2026-12-02 UTC, #154, #160 and #163 merged (#168, #166, #167), and #158 merged (#162) and was
-applied, its last box waiting on a scheduled run. The `semver` fix, #164, waits for its
-7-day path.
+applied, its last box waiting on the 12-03 06:00 forecast reading its model pointer. The
+`semver` fix, #164, waits for its 7-day path.
 
 ### Check-in (Sat 2026-12-12, D-050)
 

@@ -299,7 +299,8 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
   The owner added XGBoost and RF to my four-model proposal.
 - **Alternatives:** Adding a Temporal Fusion Transformer: rejected because it is heavy to tune, may
   exceed 6 hours on CPU, and the owner would rather understand each model than add more.
-- **Status:** Active. **Frozen.**
+- **Status:** Active. **Frozen.** *2026-12-02:* "within one standard error" is defined, before any
+  model's CV result, as the paired standard error (D-073); the rule is unchanged.
 
 ---
 
@@ -2450,6 +2451,32 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   a bigger RF grid with 500 trees and a depth limit (about 120 settings, 8 to 10 h, over
   D-010's budget); a smaller one (6 settings); the unofficial stubs.
 - **Status:** Active. 2026-12-02. Applies D-010 (budget, selection) and D-065 (folds, gap day).
+
+---
+
+## D-073 · 2026-12-02 · D-010's tie uses the paired standard error (#24)
+
+- **Decision (owner's choice, 2026-12-02, before any Ridge or RF CV result; the recommended
+  option):** D-010's "within one standard error" means the **paired** standard error. For a
+  simpler model S and the model B with the lowest mean CV MAE, take their MAE differences year by
+  year (S − B, matched on the fold's year, both scored on the same six folds); S ties B when the
+  mean difference is at most the standard error of those differences (sample standard deviation
+  over the square root of the number of folds). The order of simplicity and everything else in
+  D-010 is unchanged. Each model's own mean ± standard error (the same arithmetic on its own
+  yearly MAEs) is still logged and reported, as a description only.
+- **Facts:** D-010 says "within one standard error" without saying of what. The yearly MAEs
+  swing with each year's difficulty (a smoke year is hard for every model), and that swing is
+  shared by all models. A made-up example, given to the owner with the question: A scores 2.1,
+  2.4, 3.9, 2.2, 2.0, 2.6; B scores 0.15 worse every year. A's own SE is about 0.29, so the
+  per-model rule calls B a tie although it lost every year; the paired SE is 0, so A wins.
+- **Why:** the models are scored on the same years, so comparing them year by year removes the
+  swing they share and leaves the doubt about which one is better. The per-model rule would let
+  the simplest model win most comparisons, whatever the gap.
+- **Alternatives (offered, not chosen):** the classic one-standard-error rule, with the best
+  model's own SE.
+- **Built:** `training/selection.py` (`mean_se`, `paired`); `training/run_models.py` logs each
+  model's yearly MAEs, from which T23 applies the rule.
+- **Status:** Active. 2026-12-02. Refines D-010 (defines a term, changes no rule).
 
 ---
 

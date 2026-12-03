@@ -3030,3 +3030,64 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
 2. **#174:** its last box (apply and the next watchdog run) is met; tick and close on the
    owner's go.
 3. **T19 (#25)**, the owner's call: the quiz first (10+ questions per model).
+
+## 2026-12-03 (afternoon): merges, #164 and #174 closed, T19 built and run (CST, from 10:05)
+
+- **Merged and closed (owner's go):** #176 (#164) and #177 (the morning records), both CI
+  green; `main`'s CI green after both. #158, #164 and #174 ticked and closed with their
+  evidence; Dependabot's two `semver` alerts closed as fixed at 16:10 UTC.
+- **Before T19, the open non-T issues reviewed (owner's ask):** #160 (waits on an xdist
+  release; 3.8.0 is still the latest), #79–#82 (write-up plumbing; #81 and #79 due by the 12-12
+  check-in). None blocks T19. Plan: #81, then #79, while T20's long runs go.
+- **The quizzes:** T18's three misses re-asked, all right. XGBoost 9/12 (misses: NaN's learned
+  default branch, `gamma`, `min_child_weight`); LightGBM 9/12 (misses: `bagging_freq=0`
+  switches bagging off, `num_leaves` above 2^`max_depth` never binds, `lossguide`). Full
+  explanations given; re-ask at T20.
+- **D-074 (owner's choices, before any result):** the monitor as RF's codes; the tree count in
+  the grid (no early stopping); learning rate 0.05 with 150, 500, 1,500 trees (the owner asked
+  why the rate wasn't tuned; after the setting-by-setting explanation, the widened tree count
+  over tuning both); matched sizes (depth 3, 5, 7 ↔ 8, 32, 128 leaves); min rows per leaf
+  50, 20, 5; 80% of columns, no row sampling; 27 settings each. Posted on #25 first.
+  - Checked before asking: XGBoost's `subsample` moves forecasts with the thread count (up to
+    0.87), XGBoost's own categories fail on an unseen monitor, monitor 040213015 starts in
+    2016 (unseen in the 2019 fold's tuning).
+  - `xgboost` pulls a 207 MB NCCL wheel on Linux; `xgboost-cpu` (same project and version) is
+    5.8 MB. Both libraries are dev dependencies; the daily run's requirements are unchanged.
+- **Built (`25-xgboost-lightgbm`, `e2d3358`):** `models.xgb`, `models.lgbm`, the grids in
+  `tuning.py`, two `run_models` choices. The shared model rules now cover both; reruns are bit
+  for bit on 1, 2, 4 and 12 cores. Planted XGBoost row sampling fails two tests (forecasts
+  0.77 apart). Ruff's argument limit moved the fixed rate and column share into `models.py`.
+- **Timed first:** one fit at 1,500 trees on the largest fold (41,661 rows): XGBoost
+  1.96–5.07 s, LightGBM 1.71–9.20 s (D-074).
+- **Runs (2019–2024, no 2025 data read; quiet PC, owner at lunch):**
+  - XGBoost: CV MAE 2.355 ± 0.047, 534 s, MLflow run `3a54f05e`; depth 7 in 2019, 2022, 2023.
+  - LightGBM: CV MAE 2.359 ± 0.047, 885 s, MLflow run `730a6be3`; 8 leaves and 1,500 trees in
+    2019 and 2020, 32 leaves and 500 trees after.
+  - Persistence 3.452 in both, as T16's. Both beat persistence every year. The tie rule is
+    T23's.
+- **Reproduced:** a full rerun of each (MLflow `efb4a977`, `8e479c57`; 537 s, 838 s) gave
+  byte-identical reports and inner scores (486 each), and JSON summaries equal but for the
+  run time.
+- **Suite time (D-057's way, quiet PC):** medians of three, `main` 46.5 s, the branch 49.3 s
+  (+2.8 s). **`main` is over D-071's 35 s goal** (30.9 s on 12-02): a regression since, before
+  T19. Proposed as its own issue (owner's OK).
+
+### Traps found
+
+- **A model on every core inside each of 12 test workers starves them all:** one test took
+  27 s in the full run and 1.6 s alone. Test models run on one core unless the test is about
+  cores. A subset run didn't show it: only the full suite did.
+- **XGBoost's row sampling depends on the thread count** (3.4.1, CPU): seeded reruns match
+  only on the same number of threads.
+- **`xgboost` on Linux pulls a GPU library** (`nvidia-nccl-cu13`, 207 MB); `xgboost-cpu` doesn't.
+- **A grid's place numbers are easy to get wrong by hand:** a test's reference used place 22
+  as 5 rows per leaf (it is 20). Compute a setting from the grid, not from memory.
+
+### Next
+
+1. **Done on the owner's go:** results and reproduction posted on #25, its four T19 boxes
+   ticked (#25 open until the owner closes it, as #24); **#178** opened (the suite under
+   35 s, fill-in); T19 merged as #179. This records PR next.
+2. **#178** in a gap, before T20's tests make it worse if T20's quiz and timing leave room.
+3. **T20 (#26), LSTM:** the quiz first (re-ask T19's six misses), then time one small run.
+4. **#81, then #79,** while T20's runs go.

@@ -2606,6 +2606,14 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   (18 settings); window 14, 28 × hidden 16, 64 (4); windows 14, 28, 56 (9); no refit after
   stopping; absolute-error loss; one fit at a time on 6 threads, or on 1.
 - **Status:** Active. 2026-12-03. Applies D-010 and D-072 to T20; the grid is posted on #26.
+  *2026-12-03 UTC (T20), as built and run (`21517d3`):* one fit of the costliest setting
+  (window 28, hidden 64) on the largest fold took 147 s on one thread (best pass 8, stopped
+  after 18; the scaled label settles sooner than the unscaled prototype's 24–31). The full
+  search: 2,471 s wall, 10,278 CPU seconds (2.9 CPU-hours, under D-010's 6 h); a rerun gave
+  byte-identical reports and inner scores (162), the JSON equal but for its run times. The
+  7-day window was chosen in five of six years; 2021 chose the grid's corner (window 28,
+  hidden 64), and 2019 and 2020 its widest memory at 7 days (64): kept, reported as
+  limitations (D-010).
 
 ---
 

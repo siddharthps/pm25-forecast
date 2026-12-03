@@ -2795,3 +2795,70 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
    applies #158.
 3. **#164** after 03:59 CST on 12-03: `uv lock --upgrade-package semver`, both exports, a PR.
 4. **Branches:** `163-timing-runs` (measurement only; delete once #163 merges).
+
+## 2026-12-02: T18 (#24) built and run in CV; #158 applied; D-072, D-073 (CST, 13:00 to 21:30)
+
+- **Start:** after the 12-02 morning entry; the five PRs (#165, #166, #167, #168, #162) merged
+  between 19:16 and 19:37 UTC, once Actions was back.
+- **#158 applied** (owner, 13:46 CST; policy version v2). The first plan also showed the
+  watchdog Lambda's code: last week's automatic boto3 update in the lock, never deployed.
+  Rebuilding the deployed commit reproduced the deployed hash exactly, so that was the only
+  difference. The final plan said "No changes". At 19:55 CST a fresh plan from this checkout
+  again said "No changes", and the live policy reads: `models/*` `s3:GetObject` only;
+  `raw/`, `records/`, `reports/` read and write; listing unchanged. Open: the box for the next
+  scheduled run (12-03, 08:00 CST) reading the pointer without an access error.
+- **T18 built on `24-ridge-rf`** (`38d532e` to `8547c0f`), checks first:
+  - Ridge and Random Forest as scikit-learn pipelines (`training/models.py`): Ridge fills blanks
+    with the training median plus a "was blank" flag, scales, one-hot encodes monitor and day of
+    week; the forest takes blanks as they are and the monitor as a category code; seed fixed.
+  - **D-072 (owner's choices):** nested tuning in time (each outer year's setting chosen on the
+    three years before it), Ridge 13 alphas, RF 20 settings at 300 trees; `sklearn.*` untyped
+    for mypy. Grids posted on #24 before any CV result. Timed small run (largest fold): Ridge
+    0.18 s per fit, RF 10.2 to 25.6 s; estimate RF about 1.5 h.
+  - The leak property for tuning (`tests/property/test_tuning_leakage.py`) checks every inner
+    score, not only the winner: a planted leak can move every setting's score alike.
+  - mutmut on `models.py` and `tuning.py` (WSL, about 5 min, 222 mutants): 217 killed; the 5
+    left turn `astype(float)` into `astype(None)` on data already float (equivalent).
+- **D-073 (owner's choice, before any model's CV result):** D-010's "within one standard
+  error" is the paired standard error of the yearly MAE differences. `training/selection.py`.
+- **The runner** (`training/run_models.py`, `c9496d1`): one model next to persistence on the
+  2019-2024 folds; a report in `data/reports/cv/<model>.{json,md}` plus the inner scores; one
+  MLflow run (yearly metrics, each year's choice, both files under `models/mlflow/`). Its test
+  caught a name clash: the yearly `persistence_mae` metric hid the summary one, now
+  `cv_persistence_mae`. Planted (and restored): a population SD, and the SE taken from
+  persistence's scores; both fail the new tests.
+- **CV results (2019-2024, no 2025 data read):**
+  - Ridge: CV MAE 2.711 ± 0.081 (SE), 40 s, MLflow run `ec0fe564`; alpha 100 or 31.6 each year.
+  - Random Forest: CV MAE 2.479 ± 0.059, 2,881 s (48 min, under the 1.5 h estimate), MLflow
+    run `894e25db`; leaf 3 or 5 each year; features per split 0.33 in 2019-2022 (the grid's
+    smallest value), 0.75 in 2023-2024.
+  - Persistence 3.452 in both runs, equal to T16's `baselines.json`: the runner reproduces a
+    known number. Both models beat persistence every year; the forest beats Ridge every year.
+    The tie rule is T23's.
+- **Reproducibility:** re-run on the same PC (12 logical CPUs): Ridge in full, identical fold MAEs,
+  234 inner scores and choices (20 s); RF's 2024 year with its nested tuning, MAE 2.408756
+  both times, the 60 inner scores within 9e-16, the same choice (666 s). The forest's last
+  digit can move on a different core count (the trees' sums run in another order).
+- **#163:** the second batch's per-run table posted on the issue (owner's OK). The issue stays
+  open with its boxes unticked.
+- **`163-timing-runs`:** already gone locally and on GitHub; nothing to delete.
+
+### Traps found
+
+- **A metric name used twice in one MLflow run hides one of them:** a stepped metric and a
+  summary metric share one history, and the run shows the last value logged.
+- **A grid's edge can win:** the forest chose 0.33 features per split, the smallest offered, in
+  four of six years. D-010 adds no variant after results, so it's a limitation for the write-up,
+  not a change.
+- **A hand-worked constant in a test can be wrong:** the SE example was first pinned at 0.2872
+  (true 0.28713); compare against an independent formula as well as a typed value.
+
+### Next
+
+1. **12-03 after 08:00 CST:** #158's last box, the scheduled run's log (pointer read, no access
+   error); then the D-024/D-066 Status line.
+2. **#164** after 03:59 CST on 12-03: `uv lock --upgrade-package semver`, both exports, a PR.
+3. **T18's PR** (`24-ridge-rf`) on the owner's go; #24's four T18 boxes are ticked and the
+   evidence is on the issue.
+4. **T19 (#25):** XGBoost and LightGBM, through `run_models` (time one small run first; the
+   grids on the issue before any CV run). Re-ask T18's quiz misses.

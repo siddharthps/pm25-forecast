@@ -19,9 +19,10 @@ LOADS = (
 
 
 @pytest.fixture
-def no_torch() -> Iterator[None]:
-    """The stand-in is removed again; the real torch is never in a core-suite worker."""
-    assert GUARDED not in sys.modules
+def no_torch(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """The real torch, if an `lstm` test loaded it in this process (mutmut runs every test in
+    one), is set aside and put back afterwards; the stand-in is removed."""
+    monkeypatch.delitem(sys.modules, GUARDED, raising=False)
     yield
     sys.modules.pop(GUARDED, None)
 

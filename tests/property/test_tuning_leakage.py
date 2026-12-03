@@ -5,7 +5,12 @@ value or to blank), or any input on the gap day, never changes any inner score, 
 chosen for 2019 or any forecast for 2019. A 2019 row's own inputs, such as its D-1 mean, rightly
 move its own forecast, so they stay. A real Ridge pipeline is tuned over three alphas on a
 small weekly table.
+
+The unchanged table's run is the reference, computed on first use, not at import: every test
+worker imports this file while collecting, and the run cost each of them about 1.4 s (#178).
 """
+
+from functools import cache
 
 import numpy as np
 import pandas as pd
@@ -59,7 +64,9 @@ def run(table: pd.DataFrame) -> tuple[pd.DataFrame, dict[int, Setting], pd.Serie
     return tuned.inner, tuned.chosen, pd.concat(seen)
 
 
-INNER, CHOSEN, FORECASTS = run(BASE)
+@cache
+def reference() -> tuple[pd.DataFrame, dict[int, Setting], pd.Series]:
+    return run(BASE)
 
 
 @settings(deadline=None, max_examples=25)
@@ -76,7 +83,8 @@ def test_the_outer_years_labels_never_change_its_choice_or_forecasts(
     for column, v in gap:
         table.loc[GAP, column] = v
     inner, chosen, forecasts = run(table)
-    pd.testing.assert_frame_equal(inner, INNER)
-    assert chosen == CHOSEN
-    common = forecasts.index.intersection(FORECASTS.index)
-    np.testing.assert_allclose(forecasts.loc[common], FORECASTS.loc[common])
+    base_inner, base_chosen, base_forecasts = reference()
+    pd.testing.assert_frame_equal(inner, base_inner)
+    assert chosen == base_chosen
+    common = forecasts.index.intersection(base_forecasts.index)
+    np.testing.assert_allclose(forecasts.loc[common], base_forecasts.loc[common])

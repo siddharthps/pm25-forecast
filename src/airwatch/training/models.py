@@ -14,31 +14,32 @@ fold and a forecast never depends on the rows being scored.
 - **XGBoost and LightGBM (D-074):** prepared as the forest. Each tree samples its columns, never
   its rows: XGBoost's row sampling changes its forecasts with the number of cores. XGBoost grows
   trees level by level (`hist`), LightGBM best leaf first, kept deterministic and quiet.
+
+scikit-learn, XGBoost and LightGBM are imported inside the functions that build a model, as
+MLflow is (#23): every test worker imports this module while collecting, and the three cost
+about 4 s of the suite's wall time (#178).
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import TYPE_CHECKING
 
 import pandas as pd
-from lightgbm import LGBMRegressor
-from sklearn.compose import ColumnTransformer
-from sklearn.ensemble import RandomForestRegressor
-from sklearn.impute import SimpleImputer
-from sklearn.linear_model import Ridge
-from sklearn.pipeline import Pipeline, make_pipeline
-from sklearn.preprocessing import OneHotEncoder, OrdinalEncoder, StandardScaler
-from xgboost import XGBRegressor
 
 from airwatch.features.build import FEATURE_COLUMNS
-from airwatch.training.cv import Forecaster
+
+if TYPE_CHECKING:
+    from sklearn.compose import ColumnTransformer
+    from sklearn.pipeline import Pipeline
+
+    from airwatch.training.cv import Forecaster
 
 __all__ = [
     "BOOST_COLUMNS",
     "BOOST_RATE",
     "FEATURES",
     "SEED",
-    "Pipeline",
     "forecaster",
     "forest",
     "lgbm",
@@ -56,6 +57,12 @@ BOOST_COLUMNS = 0.8
 
 
 def ridge(alpha: float) -> Pipeline:
+    from sklearn.compose import ColumnTransformer  # noqa: PLC0415
+    from sklearn.impute import SimpleImputer  # noqa: PLC0415
+    from sklearn.linear_model import Ridge  # noqa: PLC0415
+    from sklearn.pipeline import Pipeline, make_pipeline  # noqa: PLC0415
+    from sklearn.preprocessing import OneHotEncoder, StandardScaler  # noqa: PLC0415
+
     numbers = [c for c in FEATURES if c not in RIDGE_CATEGORIES]
     prepare = ColumnTransformer(
         [
@@ -74,6 +81,9 @@ def ridge(alpha: float) -> Pipeline:
 
 def _coded() -> ColumnTransformer:
     """The tree models' preparation: the monitor as a code (-1 when unseen), the rest as is."""
+    from sklearn.compose import ColumnTransformer  # noqa: PLC0415
+    from sklearn.preprocessing import OrdinalEncoder  # noqa: PLC0415
+
     return ColumnTransformer(
         [
             (
@@ -94,6 +104,9 @@ def forest(
     seed: int = SEED,
     n_jobs: int = -1,
 ) -> Pipeline:
+    from sklearn.ensemble import RandomForestRegressor  # noqa: PLC0415
+    from sklearn.pipeline import Pipeline  # noqa: PLC0415
+
     model = RandomForestRegressor(
         n_estimators=n_estimators,
         min_samples_leaf=min_samples_leaf,
@@ -112,6 +125,9 @@ def xgb(
     seed: int = SEED,
     n_jobs: int = -1,
 ) -> Pipeline:
+    from sklearn.pipeline import Pipeline  # noqa: PLC0415
+    from xgboost import XGBRegressor  # noqa: PLC0415
+
     model = XGBRegressor(
         n_estimators=n_estimators,
         max_depth=max_depth,
@@ -134,6 +150,9 @@ def lgbm(
     seed: int = SEED,
     n_jobs: int = -1,
 ) -> Pipeline:
+    from lightgbm import LGBMRegressor  # noqa: PLC0415
+    from sklearn.pipeline import Pipeline  # noqa: PLC0415
+
     model = LGBMRegressor(
         n_estimators=n_estimators,
         num_leaves=num_leaves,

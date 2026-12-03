@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
 from datetime import date, timedelta
+from typing import TYPE_CHECKING
 
 import numpy as np
 import pandas as pd
@@ -23,7 +24,6 @@ from airwatch.training.cv import Forecaster, exam_mask
 from airwatch.training.models import (
     BOOST_COLUMNS,
     BOOST_RATE,
-    Pipeline,
     forecaster,
     forest,
     lgbm,
@@ -31,6 +31,9 @@ from airwatch.training.models import (
     xgb,
 )
 from airwatch.training.split import DEV_FIRST, GAP_DAYS, Fold, fold_masks
+
+if TYPE_CHECKING:
+    from sklearn.pipeline import Pipeline
 
 __all__ = [
     "BOOST_COLUMNS",

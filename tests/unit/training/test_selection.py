@@ -24,6 +24,10 @@ def test_mean_se_is_the_mean_and_the_sample_sd_over_root_n() -> None:
     assert se == pytest.approx(0.28713, abs=5e-6)
 
 
+def test_two_folds_are_enough() -> None:
+    assert mean_se(pd.Series([1.0, 3.0])) == pytest.approx((2.0, 1.0))
+
+
 def test_mean_se_needs_two_folds() -> None:
     with pytest.raises(ValueError, match="at least two folds, got 1"):
         mean_se(A.iloc[:1])

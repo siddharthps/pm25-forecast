@@ -2538,6 +2538,11 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   each fit's last training year (up to 3,000 trees); learning rates 0.02, 0.05, 0.1 × trees
   300, 1,000 (54 settings each); trees 300, 1,000 only (18 settings each).
 - **Status:** Active. 2026-12-03. Applies D-010 and D-072 to T19; the grids are posted on #25.
+  *2026-12-03 UTC (T19), as built and run (`e2d3358`):* XGBoost 534 s, LightGBM 885 s on the
+  owner's PC (the estimate was 10–20 min each); a full rerun of each gave byte-identical
+  reports and inner scores. XGBoost chose the grid's deepest trees (depth 7) in three of six
+  years, and LightGBM its most trees (1,500, at 8 leaves) in 2019 and 2020: kept, reported as
+  limitations (D-010).
 
 ---
 

@@ -10,13 +10,14 @@ give the same bytes, so `terraform plan` shows no change until the code or the l
 """
 
 import argparse
+import csv
 import hashlib
 import shutil
 import subprocess
 import sys
 import tempfile
 import zipfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from airwatch.watchdog import handler
 
@@ -65,6 +66,30 @@ def _shipped(rel: Path) -> bool:
     )
 
 
+def _listed_shipped(entry: str) -> bool:
+    rel = PurePosixPath(entry)
+    return ".." not in rel.parts and _shipped(Path(rel))
+
+
+def _record(body: bytes) -> bytes:
+    """A `*.dist-info/RECORD` without the files the zip leaves out (#174). The installer rewrites
+    a console script's shebang to the building interpreter's path, so the left-out script's line
+    changes with the folder; every other line is kept as it is, in its order."""
+    kept = []
+    for line in body.decode("utf-8").splitlines(keepends=True):
+        fields = next(csv.reader([line]), [])
+        if not fields or not fields[0] or _listed_shipped(fields[0]):
+            kept.append(line)
+    return "".join(kept).encode("utf-8")
+
+
+def _body(path: Path, rel: Path) -> bytes:
+    body = path.read_bytes()
+    if rel.name == "RECORD" and rel.parent.name.endswith(".dist-info"):
+        return _record(body)
+    return body
+
+
 def _files(root: Path) -> list[Path]:
     found = (p for p in root.rglob("*") if p.is_file() and _shipped(p.relative_to(root)))
     return sorted(found, key=lambda p: p.relative_to(root).as_posix())
@@ -78,7 +103,7 @@ def write_zip(root: Path, out: Path) -> str:
             info = zipfile.ZipInfo(path.relative_to(root).as_posix(), date_time=FIXED_TIME)
             info.external_attr = FILE_MODE << 16
             info.compress_type = zipfile.ZIP_DEFLATED
-            z.writestr(info, path.read_bytes(), compresslevel=9)
+            z.writestr(info, _body(path, path.relative_to(root)), compresslevel=9)
     return hashlib.sha256(out.read_bytes()).hexdigest()
 
 

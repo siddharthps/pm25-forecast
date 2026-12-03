@@ -87,6 +87,66 @@ def test_the_zip_is_reproducible_and_clean(tmp_path: Path) -> None:
     assert {i.external_attr >> 16 for i in infos} == {0o100644}
 
 
+RECORD = "jmespath-1.1.0.dist-info/RECORD"
+KEPT = [
+    "jmespath-1.1.0.dist-info/METADATA,sha256=aaa,10",
+    "jmespath/__init__.py,sha256=bbb,20",
+    '"jmespath/a,b.py",sha256=ccc,30',
+    "jmespath-1.1.0.dist-info/RECORD,,",
+]
+
+
+def _installed(root: Path, shebang: str) -> None:
+    """A staging folder as `uv pip install --target` leaves it: the console script's shebang is
+    the building interpreter's path, and RECORD lists the script with that file's hash."""
+    script = f"#!{shebang}\nimport jmespath\n".encode()
+    digest = hashlib.sha256(script).hexdigest()[:12]
+    files = {
+        "jmespath/__init__.py": b"",
+        "jmespath/a,b.py": b"",
+        "jmespath/__pycache__/__init__.cpython-312.pyc": b"junk",
+        "jmespath-1.1.0.dist-info/METADATA": b"Name: jmespath\n",
+        "bin/jp.py": script,
+    }
+    for rel, body in files.items():
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_bytes(body)
+    lines = [
+        KEPT[0],
+        f"bin/jp.py,sha256={digest},{len(script)}",
+        KEPT[1],
+        "jmespath/__pycache__/__init__.cpython-312.pyc,,",
+        KEPT[2],
+        "../../outside/jp.exe,sha256=ddd,40",
+        KEPT[3],
+    ]
+    (root / RECORD).write_bytes(("\n".join(lines) + "\n").encode())
+
+
+def test_the_zip_is_the_same_from_any_folder(tmp_path: Path) -> None:
+    """#174: RECORD lists only what the zip ships, so the folder-dependent script hash is gone."""
+    a, b = tmp_path / "a", tmp_path / "b"
+    _installed(a, "C:/Users/me/code/pm25-forecast/.venv/Scripts/python.exe")
+    _installed(b, "C:/Users/me/AppData/Local/Temp/clone/.venv/Scripts/python.exe")
+    assert (a / RECORD).read_bytes() != (b / RECORD).read_bytes()
+    assert build.write_zip(a, tmp_path / "a.zip") == build.write_zip(b, tmp_path / "b.zip")
+    with zipfile.ZipFile(tmp_path / "a.zip") as z:
+        record = z.read(RECORD).decode()
+        names = set(z.namelist())
+    assert record == "\n".join(KEPT) + "\n"
+    listed = {line.rsplit(",", 2)[0].strip('"') for line in record.splitlines()}
+    assert listed == names
+
+
+def test_a_record_outside_a_dist_info_folder_is_zipped_as_it_is(tmp_path: Path) -> None:
+    body = b"bin/jp.py,sha256=x,1\n"
+    (tmp_path / "pkg" / "data").mkdir(parents=True)
+    (tmp_path / "pkg" / "data" / "RECORD").write_bytes(body)
+    build.write_zip(tmp_path, tmp_path.parent / "plain.zip")
+    with zipfile.ZipFile(tmp_path.parent / "plain.zip") as z:
+        assert z.read("pkg/data/RECORD") == body
+
+
 @pytest.mark.slow
 def test_the_real_build_is_reproducible_and_importable(tmp_path: Path) -> None:
     first = build.build(tmp_path / "one.zip")

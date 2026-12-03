@@ -15,7 +15,7 @@ import pytest
 from airwatch.training import tuning
 from airwatch.training.baselines import persistence
 from airwatch.training.cv import Forecaster, cross_validate
-from airwatch.training.models import SEED, forecaster, forest, ridge
+from airwatch.training.models import SEED, forecaster, ridge
 from airwatch.training.tuning import (
     BOOST_COLUMNS,
     BOOST_RATE,
@@ -198,7 +198,12 @@ def test_the_settings_reach_the_pipelines() -> None:
     assert model.random_state == SEED
 
 
-def test_the_tuned_models_search_d072s_grids_with_their_pipelines() -> None:
+def test_the_tuned_models_search_d072s_grids_with_their_pipelines(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Ridge is fitted for real (it's cheap). The forest goes through a stand-in that records
+    its builder's arguments: two 300-tree forests on every core inside 12 test workers were the
+    slow part (#178). What `forest` builds is tested in test_models.py."""
     assert tuned_ridge().grid == RIDGE_GRID
     assert tuned_forest().grid == FOREST_GRID
     train, valid = frame(300, 31), frame(30, 32)
@@ -207,11 +212,16 @@ def test_the_tuned_models_search_d072s_grids_with_their_pipelines() -> None:
         tuned_ridge().make(s)(train, valid),
         forecaster(lambda: ridge(alpha=s["alpha"]))(train, valid),
     )
-    s = FOREST_GRID[1]
-    reference = forecaster(lambda: forest(n_estimators=300, min_samples_leaf=20, max_features=0.5))(
-        train, valid
-    )
-    np.testing.assert_allclose(tuned_forest().make(s)(train, valid), reference)
+    calls: list[dict[str, float]] = []
+
+    def stand_in(**kwargs: float) -> object:
+        calls.append(kwargs)
+        return ridge(alpha=1.0)
+
+    monkeypatch.setattr(tuning, "forest", stand_in)
+    out = tuned_forest().make(FOREST_GRID[1])(train, valid)
+    assert out.index.equals(valid.index)
+    assert calls == [{"n_estimators": 300, "min_samples_leaf": 20, "max_features": 0.5}]
 
 
 def test_the_boosted_grids_are_d074s_most_regularised_first() -> None:

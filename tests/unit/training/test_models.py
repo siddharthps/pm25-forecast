@@ -95,14 +95,18 @@ def test_every_row_gets_a_forecast_even_with_blanks(make: object) -> None:
 
 @pytest.mark.parametrize("make", MAKERS, ids=IDS)
 def test_a_forecast_never_depends_on_the_rows_being_scored(make: object) -> None:
-    """Fitted on the training rows only: a row alone or in a batch, with any label, the same."""
+    """Fitted on the training rows only: alone, in either half, in reverse order or with any
+    label, a row's forecast is the same. Six fits, not one per row (#178)."""
     train, valid = frame(300, 3), frame(30, 4)
     fn = forecaster(make)  # type: ignore[arg-type]
     together = fn(train, valid)
-    alone = pd.concat([fn(train, valid.iloc[[i]]) for i in range(len(valid))])
+    halves = pd.concat([fn(train, valid.iloc[:15]), fn(train, valid.iloc[15:])])
+    backwards = fn(train, valid.iloc[::-1]).loc[valid.index]
+    alone = fn(train, valid.iloc[[7]])
     relabelled = fn(train, valid.assign(label=1e6, target_day=pd.Timestamp("2024-06-01")))
-    np.testing.assert_allclose(alone.to_numpy(), together.to_numpy())
-    np.testing.assert_allclose(relabelled.to_numpy(), together.to_numpy())
+    for other in (halves, backwards, relabelled):
+        np.testing.assert_allclose(other.to_numpy(), together.to_numpy())
+    np.testing.assert_allclose(alone.to_numpy(), together.iloc[[7]].to_numpy())
 
 
 @pytest.mark.parametrize("make", MAKERS, ids=IDS)

@@ -2991,3 +2991,36 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
 1. **12-03, CST:** #164 after 03:59; #158's box after the 06:00 forecast; #174's apply, then
    the 08:00 watchdog run's log.
 2. **T19 (#25)**, the owner's call: the quiz first (10+ questions per model).
+
+## 2026-12-03: the overnight checks, #164 built (CST, from 09:58)
+
+- **06:00 CST forecast:** Prefect run `arrogant-crayfish` (`06b0d994…`), 12:01:41 to 12:02:00
+  UTC, Completed: 12-04 recorded (10 monitors, published), 12-01 scored, CAMS saved; 9 of 500
+  free minutes this month. `records/forecast_date=2026-12-04/` holds `forecast.json` and
+  `cams.json` (06:01:47 and 06:02:00 CST).
+- **#158's last box met:** the run wrote a new record, so it called `load_model`. The pointer is
+  absent (`models/` holds only the MLflow files), and `S3Store.get` maps only `NoSuchKey` to
+  absent, so a missing `s3:GetObject` or listing grant would have stopped the run. D-024's
+  Status line says so. The box and the issue's closing wait for the owner.
+- **#174's apply confirmed:** the Lambda's code was updated 04:39 UTC, SHA-256 `8a32d6ba…`, the
+  build #174 gives. The watchdog's 08:00 (`retry`) and 09:00 (`verify`) runs both found the 12-04
+  record, with no alert.
+- **#164 built on `164-semver-3.1.3`:** `uv lock --upgrade-package semver` took **3.2.0**, not
+  3.1.3: uploaded 2026-11-26 14:57 UTC, past the 7-day wait from 14:57 UTC today, outside the
+  advisory's range (<= 3.1.2); its notes list only a higher `MAX_LENGTH` and a filelock bump.
+  `prefect-run.txt` re-exported (the one line), `watchdog.txt` re-exported and unchanged. Ruff,
+  mypy and the suite as CI runs it (1,282 passed, 46 s) pass. Pushed; the PR on the owner's go.
+
+### Traps found
+
+- **An `aws sso login` that seems to finish may not take:** the first try this morning left the
+  token expired; a second, approved in the browser, worked. Check with
+  `aws sts get-caller-identity` before reading anything.
+- **`uv lock --upgrade-package` takes the newest release past the wait,** not the advisory's
+  fixed version: check that release's date and notes too.
+
+### Next
+
+1. **#164's PR** on the owner's go; the Dependabot alerts close on merge.
+2. **#158:** tick the last box and close it, on the owner's go.
+3. **T19 (#25)**, the owner's call: the quiz first (10+ questions per model).

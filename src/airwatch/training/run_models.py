@@ -1,4 +1,4 @@
-"""One model in nested CV on the real history, logged to MLflow (#24, T18; D-010, D-066, D-072).
+"""One model in nested CV on the real history, logged to MLflow (#24, #25; D-066, D-072, D-074).
 
 Joins the feature table (T15, `data/features/`) to each target day's AQS label (2009-2024 parts
 only, cut at the period's end), then scores one tuned model next to persistence on the
@@ -34,16 +34,38 @@ from airwatch.training.cv import cross_validate
 from airwatch.training.models import FEATURES, SEED
 from airwatch.training.run_cv import REPORT_DIR, load_labels, to_json
 from airwatch.training.selection import mean_se
-from airwatch.training.tuning import FOREST_TREES, Tuned, tuned_forest, tuned_ridge
+from airwatch.training.tuning import (
+    BOOST_COLUMNS,
+    BOOST_RATE,
+    FOREST_TREES,
+    Tuned,
+    tuned_forest,
+    tuned_lgbm,
+    tuned_ridge,
+    tuned_xgb,
+)
 
 __all__ = ["FIXED", "MODELS", "evaluate", "log_run", "parse_args", "save_report"]
 
 log = logging.getLogger(__name__)
 
-MODELS: Mapping[str, Callable[[], Tuned]] = {"ridge": tuned_ridge, "forest": tuned_forest}
+MODELS: Mapping[str, Callable[[], Tuned]] = {
+    "ridge": tuned_ridge,
+    "forest": tuned_forest,
+    "xgboost": tuned_xgb,
+    "lightgbm": tuned_lgbm,
+}
+BOOSTED: Mapping[str, Any] = {
+    "learning_rate": BOOST_RATE,
+    "columns_per_tree": BOOST_COLUMNS,
+    "row_sampling": 1.0,
+    "seed": SEED,
+}
 FIXED: Mapping[str, Mapping[str, Any]] = {
     "ridge": {},
     "forest": {"trees": FOREST_TREES, "seed": SEED},
+    "xgboost": BOOSTED,
+    "lightgbm": BOOSTED,
 }
 
 

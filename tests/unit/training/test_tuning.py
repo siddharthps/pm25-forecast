@@ -14,20 +14,28 @@ import pytest
 
 from airwatch.training.baselines import persistence
 from airwatch.training.cv import Forecaster, cross_validate
-from airwatch.training.models import SEED, forecaster, forest, ridge
+from airwatch.training.models import SEED, forecaster, forest, lgbm, ridge, xgb
 from airwatch.training.tuning import (
+    BOOST_COLUMNS,
+    BOOST_RATE,
     FOREST_GRID,
     FOREST_TREES,
     INNER_YEARS,
+    LGBM_GRID,
     RIDGE_GRID,
+    XGB_GRID,
     NoInnerRowsError,
     Setting,
     Tuned,
     forest_at,
     inner_folds,
+    lgbm_at,
     ridge_at,
     tuned_forest,
+    tuned_lgbm,
     tuned_ridge,
+    tuned_xgb,
+    xgb_at,
 )
 from tests.unit.training.test_models import frame
 
@@ -203,3 +211,59 @@ def test_the_tuned_models_search_d072s_grids_with_their_pipelines() -> None:
         train, valid
     )
     np.testing.assert_allclose(tuned_forest().make(s)(train, valid), reference)
+
+
+def test_the_boosted_grids_are_d074s_most_regularised_first() -> None:
+    """Smaller trees, then more rows per leaf, then fewer trees first: 27 settings each."""
+    assert (BOOST_RATE, BOOST_COLUMNS) == (0.05, 0.8)
+    assert [(s["max_depth"], s["min_child_weight"], s["n_estimators"]) for s in XGB_GRID] == [
+        (d, m, n) for d in (3, 5, 7) for m in (50, 20, 5) for n in (150, 500, 1500)
+    ]
+    assert [(s["num_leaves"], s["min_data_in_leaf"], s["n_estimators"]) for s in LGBM_GRID] == [
+        (leaves, m, n) for leaves in (8, 32, 128) for m in (50, 20, 5) for n in (150, 500, 1500)
+    ]
+
+
+def test_the_boosted_settings_reach_the_pipelines() -> None:
+    model = xgb_at({"max_depth": 5.0, "min_child_weight": 20.0, "n_estimators": 500.0})
+    got = model.named_steps["model"].get_params()
+    assert (got["max_depth"], got["min_child_weight"], got["n_estimators"]) == (5, 20, 500)
+    assert all(isinstance(got[k], int) for k in ("max_depth", "n_estimators"))
+    assert (got["learning_rate"], got["colsample_bytree"], got["random_state"]) == (
+        0.05,
+        0.8,
+        SEED,
+    )
+    model = lgbm_at({"num_leaves": 32.0, "min_data_in_leaf": 20.0, "n_estimators": 500.0})
+    got = model.named_steps["model"].get_params()
+    assert (got["num_leaves"], got["min_child_samples"], got["n_estimators"]) == (32, 20, 500)
+    assert all(isinstance(got[k], int) for k in ("num_leaves", "min_child_samples", "n_estimators"))
+    assert (got["learning_rate"], got["colsample_bytree"], got["random_state"]) == (
+        0.05,
+        0.8,
+        SEED,
+    )
+
+
+def test_the_tuned_boosted_models_search_d074s_grids_with_their_pipelines() -> None:
+    assert tuned_xgb().grid == XGB_GRID
+    assert tuned_lgbm().grid == LGBM_GRID
+    train, valid = frame(300, 33), frame(30, 34)
+    s = XGB_GRID[3]
+    reference = forecaster(
+        lambda: xgb(
+            n_estimators=150,
+            max_depth=3,
+            min_child_weight=20,
+        )
+    )(train, valid)
+    np.testing.assert_allclose(tuned_xgb().make(s)(train, valid), reference)
+    s = LGBM_GRID[21]
+    reference = forecaster(
+        lambda: lgbm(
+            n_estimators=150,
+            num_leaves=128,
+            min_data_in_leaf=20,
+        )
+    )(train, valid)
+    np.testing.assert_allclose(tuned_lgbm().make(s)(train, valid), reference)

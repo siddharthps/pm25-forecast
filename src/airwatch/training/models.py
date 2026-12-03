@@ -1,6 +1,6 @@
-"""Ridge and Random Forest as CV forecasters (#24, T18; D-010, D-062, D-065).
+"""Ridge, Random Forest, XGBoost and LightGBM as CV forecasters (#24, #25; D-062, D-072, D-074).
 
-Both read exactly the 21 D-062 features and are fitted on the fold's training rows only, inside
+All four read exactly the 21 D-062 features and are fitted on the fold's training rows only, inside
 one scikit-learn pipeline, so CV refits the blank-filling, the scaling and the encoding in every
 fold and a forecast never depends on the rows being scored.
 
@@ -11,6 +11,9 @@ fold and a forecast never depends on the rows being scored.
 - **Random Forest:** blanks go in as they are (scikit-learn's trees route them at each split);
   no scaling, which a threshold split doesn't need; the monitor as a category code, -1 when
   unseen. The seed is fixed, so a re-run reproduces the forest on any number of cores.
+- **XGBoost and LightGBM (D-074):** prepared as the forest. Each tree samples its columns, never
+  its rows: XGBoost's row sampling changes its forecasts with the number of cores. XGBoost grows
+  trees level by level (`hist`), LightGBM best leaf first, kept deterministic and quiet.
 """
 
 from __future__ import annotations
@@ -18,23 +21,38 @@ from __future__ import annotations
 from collections.abc import Callable
 
 import pandas as pd
+from lightgbm import LGBMRegressor
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import Ridge
 from sklearn.pipeline import Pipeline, make_pipeline
 from sklearn.preprocessing import OneHotEncoder, OrdinalEncoder, StandardScaler
+from xgboost import XGBRegressor
 
 from airwatch.features.build import FEATURE_COLUMNS
 from airwatch.training.cv import Forecaster
 
-__all__ = ["FEATURES", "SEED", "Pipeline", "forecaster", "forest", "ridge"]
+__all__ = [
+    "BOOST_COLUMNS",
+    "BOOST_RATE",
+    "FEATURES",
+    "SEED",
+    "Pipeline",
+    "forecaster",
+    "forest",
+    "lgbm",
+    "ridge",
+    "xgb",
+]
 
 FEATURES = FEATURE_COLUMNS
 SEED = 20261202
 CATEGORIES = ("monitor",)
 RIDGE_CATEGORIES = ("monitor", "day_of_week")
 UNSEEN = -1
+BOOST_RATE = 0.05
+BOOST_COLUMNS = 0.8
 
 
 def ridge(alpha: float) -> Pipeline:
@@ -54,15 +72,9 @@ def ridge(alpha: float) -> Pipeline:
     return Pipeline([("prepare", prepare), ("model", Ridge(alpha=alpha))])
 
 
-def forest(
-    *,
-    n_estimators: int,
-    min_samples_leaf: int,
-    max_features: float,
-    seed: int = SEED,
-    n_jobs: int = -1,
-) -> Pipeline:
-    prepare = ColumnTransformer(
+def _coded() -> ColumnTransformer:
+    """The tree models' preparation: the monitor as a code (-1 when unseen), the rest as is."""
+    return ColumnTransformer(
         [
             (
                 "categories",
@@ -72,6 +84,16 @@ def forest(
         ],
         remainder="passthrough",
     )
+
+
+def forest(
+    *,
+    n_estimators: int,
+    min_samples_leaf: int,
+    max_features: float,
+    seed: int = SEED,
+    n_jobs: int = -1,
+) -> Pipeline:
     model = RandomForestRegressor(
         n_estimators=n_estimators,
         min_samples_leaf=min_samples_leaf,
@@ -79,7 +101,55 @@ def forest(
         random_state=seed,
         n_jobs=n_jobs,
     )
-    return Pipeline([("prepare", prepare), ("model", model)])
+    return Pipeline([("prepare", _coded()), ("model", model)])
+
+
+def xgb(
+    *,
+    n_estimators: int,
+    max_depth: int,
+    min_child_weight: int,
+    seed: int = SEED,
+    n_jobs: int = -1,
+) -> Pipeline:
+    model = XGBRegressor(
+        n_estimators=n_estimators,
+        max_depth=max_depth,
+        min_child_weight=min_child_weight,
+        learning_rate=BOOST_RATE,
+        colsample_bytree=BOOST_COLUMNS,
+        subsample=1.0,
+        tree_method="hist",
+        random_state=seed,
+        n_jobs=n_jobs,
+    )
+    return Pipeline([("prepare", _coded()), ("model", model)])
+
+
+def lgbm(
+    *,
+    n_estimators: int,
+    num_leaves: int,
+    min_data_in_leaf: int,
+    seed: int = SEED,
+    n_jobs: int = -1,
+) -> Pipeline:
+    model = LGBMRegressor(
+        n_estimators=n_estimators,
+        num_leaves=num_leaves,
+        min_child_samples=min_data_in_leaf,
+        learning_rate=BOOST_RATE,
+        colsample_bytree=BOOST_COLUMNS,
+        subsample=1.0,
+        subsample_freq=0,
+        max_depth=-1,
+        deterministic=True,
+        force_row_wise=True,
+        random_state=seed,
+        n_jobs=n_jobs,
+        verbose=-1,
+    )
+    return Pipeline([("prepare", _coded()), ("model", model)])
 
 
 def forecaster(make: Callable[[], Pipeline]) -> Forecaster:

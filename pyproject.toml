@@ -215,6 +215,8 @@ only_mutate = [
     "src/airwatch/training/tracking.py",
     "src/airwatch/training/models.py",
     "src/airwatch/training/tuning.py",
+    "src/airwatch/training/selection.py",
+    "src/airwatch/training/run_models.py",
 ]
 also_copy = [
     ".claude/",

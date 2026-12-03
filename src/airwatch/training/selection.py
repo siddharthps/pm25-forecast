@@ -30,4 +30,4 @@ def paired(simpler: pd.Series, best: pd.Series) -> tuple[float, float]:
     only_best = sorted(set(best.index) - set(simpler.index))
     if only_simpler or only_best:
         raise ValueError(f"different folds: {only_simpler} against {only_best}")
-    return mean_se(simpler - best.reindex(simpler.index))
+    return mean_se(simpler - best)

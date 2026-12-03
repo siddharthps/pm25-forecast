@@ -52,9 +52,13 @@ mutated module, before its merge.
 Timed in WSL (12 CPUs, 2026-11-24): `validation/checks.py` alone takes about 14 min (1,111
 mutants), `watchdog/handler.py` about 5 min, the whole list of 15 modules 22 to 36 min; on
 2026-12-02, T18's `training/models.py` and `training/tuning.py` together about 5 min (222
-mutants). To run only the modules a change touched, narrow `only_mutate` in the WSL clone
-alone, never in a commit. A mutant that fails a property test can time out while Hypothesis
-shrinks: it counts as killed, but a quick unit test for the same rule saves minutes. The test
+mutants), and `training/selection.py` with `training/run_models.py` about 7 min (379, #171;
+`main()` is untested by design, `no tests` for its 98). A fixture shared by several tests
+(`scope="module"`) credits only the first test using it, so mutmut runs no other test on its
+mutants: keep fixtures per test in mutated modules' tests. To run only the modules a change
+touched, narrow `only_mutate` in the WSL clone alone, never in a commit. A mutant that fails a
+property test can time out while Hypothesis shrinks: it counts as killed, but a quick unit test
+for the same rule saves minutes. The test
 selection includes `tests/integration`: without it, every mutant only those tests catch is
 reported as a survivor. `mutmut
 results` and `mutmut show` read the same `only_mutate` as the run: with a different list they

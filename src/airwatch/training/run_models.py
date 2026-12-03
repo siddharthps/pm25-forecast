@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import tempfile
 import time
 from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime
@@ -92,7 +93,7 @@ def _markdown(summary: dict[str, Any]) -> str:
 
 
 def save_report(summary: dict[str, Any], inner: pd.DataFrame, report_dir: Path) -> list[Path]:
-    """`<model>.json`, `<model>.md` and `<model>_inner.csv` in `report_dir`."""
+    """`<model>.json`, `<model>.md` and `<model>_inner.csv` in `report_dir`, UTF-8 with LF ends."""
     report_dir.mkdir(parents=True, exist_ok=True)
     name = summary["model"]
     paths = [
@@ -100,9 +101,9 @@ def save_report(summary: dict[str, Any], inner: pd.DataFrame, report_dir: Path) 
         report_dir / f"{name}.md",
         report_dir / f"{name}_inner.csv",
     ]
-    paths[0].write_text(to_json(summary), "utf-8")
-    paths[1].write_text(_markdown(summary), "utf-8")
-    paths[2].write_text(inner.to_csv(index=False, lineterminator="\n"), "utf-8")
+    texts = [to_json(summary), _markdown(summary), inner.to_csv(index=False, lineterminator="\n")]
+    for path, text in zip(paths, texts, strict=True):
+        path.write_bytes(text.encode("utf-8"))
     return paths
 
 
@@ -114,7 +115,7 @@ def log_run(
     artifacts: str,
     fixed: Mapping[str, Any] | None = None,
 ) -> str:
-    """One MLflow run: the setup, each year's MAE and choice, the CV score, both files."""
+    """One MLflow run: the setup, each year's MAE and choice, the CV score, the report's files."""
     import mlflow  # noqa: PLC0415
 
     from airwatch.training import tracking  # noqa: PLC0415
@@ -142,8 +143,9 @@ def log_run(
         )
         if "seconds" in summary:
             mlflow.log_metric("seconds", summary["seconds"])
-        mlflow.log_text(to_json(summary), f"{name}.json")
-        mlflow.log_text(inner.to_csv(index=False, lineterminator="\n"), f"{name}_inner.csv")
+        with tempfile.TemporaryDirectory() as tmp:
+            for path in save_report(summary, inner, Path(tmp)):
+                mlflow.log_artifact(str(path))
     return str(run.info.run_id)
 
 

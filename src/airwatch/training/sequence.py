@@ -41,6 +41,7 @@ __all__ = [
     "THREADS",
     "EarlyStop",
     "LSTMForecaster",
+    "NoFiniteErrorError",
     "TooLittleHistoryError",
     "inputs_from",
     "key_index",
@@ -70,6 +71,11 @@ class EarlyStop:
             self.best, self._lowest = epoch, error
             return False
         return epoch - self.best >= self.patience
+
+
+class NoFiniteErrorError(ReportableError):
+    """No training pass gave a finite error on the stopping year, so there is no pass count to
+    refit with: the training diverged, or the year's labels are blank."""
 
 
 class TooLittleHistoryError(ReportableError):
@@ -106,10 +112,15 @@ def windows(x: np.ndarray, index: pd.MultiIndex, rows: pd.DataFrame, n: int) -> 
     return out
 
 
+def _scaled(values: np.ndarray, mean: float, spread: float) -> np.ndarray:
+    """Labels on the scale the net trains on: mean 0, spread 1 on the rows trained on."""
+    return (values - mean) / spread
+
+
 def _dense(prep: ColumnTransformer, inputs: pd.DataFrame) -> np.ndarray:
-    x = prep.transform(inputs[list(FEATURES)])
-    x = x.toarray() if hasattr(x, "toarray") else np.asarray(x)
-    return x.astype(np.float32)
+    """The prepared inputs as 32-bit numbers (the preparation's output is dense: its one-hot
+    columns are a minority, under scikit-learn's sparse threshold)."""
+    return np.asarray(prep.transform(inputs[list(FEATURES)]), dtype=np.float32)
 
 
 @dataclass(eq=False)
@@ -144,6 +155,8 @@ class LSTMForecaster:
         if fit.empty:
             raise TooLittleHistoryError(f"too_little_history: {last}")
         _, best, stopped = self._train(fit, stop=stop, epochs=self.max_epochs)
+        if best == 0:
+            raise NoFiniteErrorError(f"no_finite_error: {last}")
         model, _, _ = self._train(train, stop=None, epochs=best)
         self.history.append(
             {
@@ -166,9 +179,10 @@ class LSTMForecaster:
         self, rows: pd.DataFrame, *, stop: pd.DataFrame | None, epochs: int
     ) -> tuple[_Fitted, int, int]:
         """Fit on `rows` for up to `epochs` passes. With `stop`, end after `patience` passes
-        without a lower MAE on it. Returns the fitted model, the best pass and the pass it
-        ended after. The label is trained on scaled (mean 0, spread 1 on `rows`), as the inputs
-        are, so the net needn't spend passes climbing to the label's level."""
+        without a lower MAE on it. Returns the fitted model, the best pass (0 without `stop`,
+        or if no pass gave a finite error) and the pass it ended after. The label is trained on
+        scaled (mean 0, spread 1 on `rows`), as the inputs are, so the net needn't spend passes
+        climbing to the label's level."""
         import torch  # noqa: PLC0415
         from torch import nn  # noqa: PLC0415
 
@@ -177,14 +191,14 @@ class LSTMForecaster:
         w = self._windows(x, rows)
         labels = rows["label"].to_numpy(float)
         mean, spread = float(labels.mean()), float(labels.std()) or 1.0
-        y = torch.tensor(((labels - mean) / spread).astype(np.float32))
+        y = torch.tensor(_scaled(labels, mean, spread).astype(np.float32))
         torch.manual_seed(self.seed)
         net = _net(w.shape[2], self.hidden)
         opt = torch.optim.Adam(net.parameters(), lr=RATE)
         order = torch.Generator().manual_seed(self.seed)
         if stop is not None:
             w_stop = self._windows(x, stop)
-            stop_labels = (stop["label"].to_numpy(float) - mean) / spread
+            stop_labels = _scaled(stop["label"].to_numpy(float), mean, spread)
             y_stop = torch.tensor(stop_labels.astype(np.float32))
         watch, epoch = EarlyStop(self.patience), 0
         for epoch in range(1, epochs + 1):
@@ -202,8 +216,7 @@ class LSTMForecaster:
                 mae = float(nn.functional.l1_loss(net(w_stop), y_stop))
             if watch.stop(epoch, mae):
                 break
-        best = epochs if stop is None else watch.best
-        return _Fitted(net, x, mean, spread, len(rows), epoch), best, epoch
+        return _Fitted(net, x, mean, spread, len(rows), epoch), watch.best, epoch
 
     def _predict(self, model: _Fitted, valid: pd.DataFrame) -> np.ndarray:
         import torch  # noqa: PLC0415
@@ -212,8 +225,7 @@ class LSTMForecaster:
         w = self._windows(model.x, valid)
         with torch.no_grad():
             parts = [model.net(chunk).numpy() for chunk in w.split(PREDICT_CHUNK)]
-        scaled = np.concatenate(parts) if parts else np.zeros(0, dtype=np.float32)
-        return scaled.astype(float) * model.spread + model.mean
+        return np.concatenate(parts).astype(float) * model.spread + model.mean
 
 
 @dataclass(frozen=True)

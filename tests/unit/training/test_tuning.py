@@ -9,6 +9,7 @@ constant forecasters, whose MAE on any rows is known exactly.
 import time
 from dataclasses import dataclass
 from datetime import date
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -360,3 +361,37 @@ def test_tuning_six_wide_gives_the_same_scores_choice_and_forecasts() -> None:
     pd.testing.assert_frame_equal(pooled.inner, alone.inner)
     assert pooled.chosen == alone.chosen == {2019: {"c": 50.0}}
     assert alone.worker_cpu == 0.0
+
+
+def test_the_pool_starts_fresh_processes_and_sums_their_cpu(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A stand-in for the process pool records how it is started and runs the jobs here; each
+    job reports 1.5 CPU seconds. Two outer years add up (D-075)."""
+    started: list[tuple[int, str]] = []
+
+    class Pool:
+        def __init__(self, max_workers: int, mp_context: Any) -> None:
+            started.append((max_workers, mp_context.get_start_method()))
+
+        def __enter__(self) -> "Pool":
+            return self
+
+        def __exit__(self, *_: object) -> None:
+            return None
+
+        def map(self, fn: Any, *columns: Any) -> Any:
+            return map(fn, *columns)
+
+    def job(fn: Forecaster, fit: pd.DataFrame, scored: pd.DataFrame) -> tuple[np.ndarray, float]:
+        return fn(fit, scored).to_numpy(float), 1.5
+
+    monkeypatch.setattr(tuning, "ProcessPoolExecutor", Pool)
+    monkeypatch.setattr(tuning, "forecast_job", job)
+    labels = dict.fromkeys(range(2009, 2021), 30.0)
+    tuned = Tuned(GRID, make_constant, workers=3)
+    for year in (2019, 2020):
+        train = days_table(2009, year - 1, labels)
+        tuned(train[train["target_day"] <= f"{year - 1}-12-30"], days_table(year, year, labels))
+    assert started == [(3, "spawn"), (3, "spawn")]
+    assert tuned.worker_cpu == 1.5 * len(GRID) * INNER_YEARS * 2

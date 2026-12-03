@@ -18,6 +18,7 @@ from airwatch.training import sequence
 from airwatch.training.sequence import (
     EarlyStop,
     LSTMForecaster,
+    NoFiniteErrorError,
     TooLittleHistoryError,
     inputs_from,
     key_index,
@@ -98,13 +99,13 @@ def test_a_window_skips_a_missing_day_as_padding_not_an_older_one() -> None:
 
 
 def test_inputs_holding_a_label_are_refused() -> None:
-    with pytest.raises(ValueError, match="no label"):
+    with pytest.raises(ValueError, match=r"^the LSTM's inputs must hold no label$"):
         LSTMForecaster(daily("2018-01-01", "2018-01-10"), window=3, hidden=4)
 
 
 def test_inputs_with_a_day_twice_are_refused() -> None:
     inputs = inputs_from(daily("2018-01-01", "2018-01-10"))
-    with pytest.raises(ValueError, match="twice"):
+    with pytest.raises(ValueError, match=r"^the LSTM's inputs hold a monitor's day twice$"):
         LSTMForecaster(pd.concat([inputs, inputs.iloc[[3]]]), window=3, hidden=4)
 
 
@@ -193,3 +194,44 @@ def test_training_rows_from_one_year_only_are_refused() -> None:
     table = daily("2018-01-01", "2019-01-31")
     with pytest.raises(TooLittleHistoryError, match="too_little_history: 2018"):
         small(inputs_from(table))(*split(table))
+
+
+def test_labels_are_scaled_to_the_training_rows_mean_and_spread() -> None:
+    np.testing.assert_array_equal(
+        sequence._scaled(np.array([10.0, 16.0, 4.0]), 10.0, 3.0), [0.0, 2.0, -2.0]
+    )
+
+
+@pytest.mark.lstm
+def test_training_stops_early_once_the_stopping_year_stops_improving() -> None:
+    """Labels of pure noise: the net soon overfits, so the stopping year's error stops falling
+    long before the cap, and the refit uses the best pass count."""
+    table = daily("2016-01-01", "2019-03-31")
+    table["label"] = np.random.default_rng(5).normal(10, 3, len(table))
+    train, valid = split(table)
+    fn = small(inputs_from(table), hidden=16, max_epochs=40, patience=2)
+    fn(train, valid)
+    (run,) = fn.history
+    assert run["stopped_after"] < 40
+    assert run["stopped_after"] - run["best_epoch"] == 2
+    assert run["refit_epochs"] == run["best_epoch"]
+
+
+@pytest.mark.lstm
+def test_a_stopping_year_without_a_finite_error_is_refused() -> None:
+    """Blank labels in the latest training year give no finite error to stop on; refitting for
+    0 passes would forecast from an untrained net."""
+    table = daily("2016-01-01", "2019-01-31")
+    train, valid = split(table)
+    train = train.assign(label=train["label"].where(train["target_day"].dt.year < 2018))
+    with pytest.raises(NoFiniteErrorError, match=r"^no_finite_error: 2018$"):
+        small(inputs_from(table))(train, valid)
+
+
+@pytest.mark.lstm
+def test_no_rows_to_forecast_give_no_forecasts() -> None:
+    table = daily("2016-01-01", "2019-01-31")
+    train, valid = split(table)
+    out = small(inputs_from(table))(train, valid.iloc[:0])
+    assert out.empty
+    assert out.dtype == float

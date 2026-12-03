@@ -6,6 +6,8 @@ picks the lowest mean MAE, and refits that setting on all the training rows. The
 constant forecasters, whose MAE on any rows is known exactly.
 """
 
+import time
+from dataclasses import dataclass
 from datetime import date
 
 import numpy as np
@@ -16,6 +18,7 @@ from airwatch.training import tuning
 from airwatch.training.baselines import persistence
 from airwatch.training.cv import Forecaster, cross_validate
 from airwatch.training.models import SEED, forecaster, ridge
+from airwatch.training.sequence import LSTMForecaster, inputs_from
 from airwatch.training.tuning import (
     BOOST_COLUMNS,
     BOOST_RATE,
@@ -23,6 +26,8 @@ from airwatch.training.tuning import (
     FOREST_TREES,
     INNER_YEARS,
     LGBM_GRID,
+    LSTM_GRID,
+    LSTM_WORKERS,
     RIDGE_GRID,
     XGB_GRID,
     NoInnerRowsError,
@@ -31,14 +36,17 @@ from airwatch.training.tuning import (
     forest_at,
     inner_folds,
     lgbm_at,
+    lstm_at,
     ridge_at,
     tuned_forest,
     tuned_lgbm,
+    tuned_lstm,
     tuned_ridge,
     tuned_xgb,
     xgb_at,
 )
 from tests.unit.training.test_models import frame
+from tests.unit.training.test_sequence import daily
 
 
 def days_table(first: int, last: int, label_by_year: dict[int, float]) -> pd.DataFrame:
@@ -57,6 +65,20 @@ def constant(setting: Setting) -> Forecaster:
 
 
 GRID = ({"c": 10.0}, {"c": 50.0}, {"c": 100.0})
+
+
+@dataclass(frozen=True)
+class Constant:
+    """A constant forecaster that pickles, for the worker processes (D-075)."""
+
+    c: float
+
+    def __call__(self, _train: pd.DataFrame, valid: pd.DataFrame) -> pd.Series:
+        return pd.Series(self.c, index=valid.index, dtype=float)
+
+
+def make_constant(setting: Setting) -> Forecaster:
+    return Constant(setting["c"])
 
 
 def test_the_inner_folds_are_the_three_years_before_with_the_gap_day() -> None:
@@ -284,3 +306,57 @@ def test_the_tuned_boosted_models_search_d074s_grids_with_their_pipelines(
         ("xgb", {"n_estimators": 150, "max_depth": 3, "min_child_weight": 20}),
         ("lgbm", {"n_estimators": 150, "num_leaves": 128, "min_data_in_leaf": 20}),
     ]
+
+
+def test_the_lstm_grid_is_d075s_shortest_and_smallest_first() -> None:
+    """Window 7, 14, 28 days by memory 16, 32, 64: on a tie the simplest wins."""
+    expected = [{"window": w, "hidden": h} for w in (7, 14, 28) for h in (16, 32, 64)]
+    assert list(LSTM_GRID) == expected
+    assert LSTM_GRID[0] == {"window": 7, "hidden": 16}
+
+
+def test_the_lstm_settings_reach_the_forecaster_with_d075s_training() -> None:
+    inputs = inputs_from(daily("2018-01-01", "2018-01-10"))
+    fn = lstm_at(inputs, {"window": 14.0, "hidden": 64.0})
+    assert isinstance(fn, LSTMForecaster)
+    assert (fn.window, fn.hidden) == (14, 64)
+    assert isinstance(fn.window, int)
+    assert (fn.max_epochs, fn.patience, fn.seed) == (100, 10, SEED)
+    pd.testing.assert_frame_equal(fn.inputs, inputs)
+
+
+def test_the_tuned_lstm_searches_d075s_grid_six_wide() -> None:
+    inputs = inputs_from(daily("2018-01-01", "2018-01-10"))
+    tuned = tuned_lstm(inputs)
+    assert tuned.grid == LSTM_GRID
+    assert tuned.workers == LSTM_WORKERS == 6
+    fn = tuned.make(LSTM_GRID[7])
+    assert isinstance(fn, LSTMForecaster)
+    assert (fn.window, fn.hidden) == (28, 32)
+
+
+def test_tuning_runs_in_this_process_unless_asked() -> None:
+    assert Tuned(GRID, constant).workers == 1
+
+
+def test_a_jobs_cpu_time_is_its_own(monkeypatch: pytest.MonkeyPatch) -> None:
+    clock = iter([1.0, 3.5])
+    monkeypatch.setattr(time, "process_time", lambda: next(clock))
+    valid = days_table(2019, 2019, {2019: 0.0})
+    yhat, cpu = tuning.forecast_job(Constant(4.0), valid, valid)
+    assert cpu == 2.5
+    np.testing.assert_array_equal(yhat, np.full(len(valid), 4.0))
+
+
+@pytest.mark.lstm
+def test_tuning_six_wide_gives_the_same_scores_choice_and_forecasts() -> None:
+    """Worker processes change where a fit runs, never its result (D-075)."""
+    labels = dict.fromkeys(range(2009, 2016), 100.0) | {2016: 28.0, 2017: 60.0, 2018: 28.0}
+    train = days_table(2009, 2018, labels)
+    train = train[train["target_day"] <= "2018-12-30"]
+    valid = days_table(2019, 2019, {2019: 0.0})
+    alone, pooled = Tuned(GRID, make_constant), Tuned(GRID, make_constant, workers=2)
+    pd.testing.assert_series_equal(pooled(train, valid), alone(train, valid))
+    pd.testing.assert_frame_equal(pooled.inner, alone.inner)
+    assert pooled.chosen == alone.chosen == {2019: {"c": 50.0}}
+    assert alone.worker_cpu == 0.0

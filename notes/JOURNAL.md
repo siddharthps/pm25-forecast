@@ -2862,3 +2862,51 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
    evidence is on the issue.
 4. **T19 (#25):** XGBoost and LightGBM, through `run_models` (time one small run first; the
    grids on the issue before any CV run). Re-ask T18's quiz misses.
+
+## 2026-12-02 (late): #171, mutmut on T18's runner and tie rule; logbook backup (CST, from 21:38)
+
+- **#24, #154 and #163 closed** (owner's go), with their boxes ticked; #154 closed against
+  D-071's 35 s goal (30.9 s). #160 (waits on an xdist release, D-069) and #158 (the scheduled
+  run's box) stay open with the met boxes ticked.
+- **MLflow logbook backed up** (owner's OK): `models/mlflow/backup/mlflow.db`, 1,064,960
+  bytes, the same as the local store; T17's copy kept as the earlier version. The first try
+  stopped on an expired SSO session (the dry run never calls AWS); nothing was written.
+- **#171 opened and built on `171-mutmut-t18`:** `selection.py` and `run_models.py` added to
+  `only_mutate`. First run: 395 mutants, 226 killed, 98 `no tests` (`main()`, untested by
+  design), 71 survived.
+  - **Cause of most:** the `evaluated` fixture was `scope="module"`. mutmut maps each mutant
+    to the tests that ran its function, and a shared fixture's work is credited to the first
+    test only, so the checks on `chosen`, `grid` and the report never met those mutants. Now
+    per test (0.5 s each).
+  - **Real gaps killed:** persistence's yearly scores logged under the model's `mae` passed
+    (the test kept the last value per year); `seconds`, `feature_table` and the attached
+    files' contents unchecked; the Markdown report not checked whole; two folds for an SE.
+    Planted (and restored): the `mae` mistake passes the old test and fails the new one.
+  - **Two Windows bugs found by the stronger checks:** `save_report` used `write_text`, which
+    writes CRLF on Windows, and MLflow's `log_text` likewise. Reports are now UTF-8 bytes with
+    LF ends, and MLflow attaches those same files (the Markdown too). The T18 reports and
+    artifacts of 12-03 02:10-02:59 UTC have CRLF ends; their numbers are unaffected.
+  - `paired()` dropped a `reindex` that pandas' alignment already does.
+  - **Second run (406 s):** 379 mutants, 273 killed, 98 `no tests` (`main()`), 8 survived, all
+    equivalent: `to_dict("RECORDS")` (pandas takes any case), `index=None` (falsy),
+    `strict=` dropped, `None` or `False` on two lists of three (3), `"UTF-8"`, and
+    `lineterminator` dropped or `None` (2): `os.linesep` is `\n` on Linux; on Windows the
+    report test fails on it (planted and restored: `b"\r"` found).
+- **WSL clone left dirty by T18's run:** its narrowed `pyproject.toml` blocked the checkout
+  (nothing ran). The run script now restores the file at its start and on exit (`trap`).
+
+### Traps found
+
+- **A shared fixture hides tests from mutmut:** only the first test using a `module`-scoped
+  fixture is credited with its functions.
+- **`write_text` writes CRLF on Windows** (again, as on 12-02 for scratch scripts): write bytes
+  for any file whose bytes matter.
+- **Escapes in heredoc scripts turn into real characters:** a `\r` or `\n` written inside
+  one became a real character in the file, three times tonight (the global notes' trap). Write
+  scripts with the editor, or build those characters from `chr()` codes.
+
+### Next
+
+1. **#171's PR** on the owner's go.
+2. **12-03:** #164 after 03:59 CST; #158's box after the 08:00 CST run.
+3. **T19 (#25)**, the owner's call: the quiz first (10+ questions per model).

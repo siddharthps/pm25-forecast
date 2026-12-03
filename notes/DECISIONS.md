@@ -1306,6 +1306,10 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
       present` (so a real time was substituted), sent no email, and deleted itself. The
       guide now has this test as step 7b.
   *Refined 2026-11-24 (D-058):* the watchdog starts the weekly lock run on Mondays.
+  *2026-12-03 UTC (#174):* the zip is the same from any folder: each `*.dist-info/RECORD`
+  lists only the files the zip ships. jmespath's left-out console script kept a hash that
+  changed with the building interpreter's path. New hash `8a32d6ba…`; in force once the
+  owner applies it.
 
 ---
 

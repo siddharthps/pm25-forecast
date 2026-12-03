@@ -2964,3 +2964,30 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
 2. **12-03:** #164 after 03:59 CST; #158's box after the 06:00 CST forecast (the watchdog's
    08:00 and 09:00 runs check the record; the 12-02 records first said 08:00 for #158).
 3. **T19 (#25)**, the owner's call: the quiz first (10+ questions per model).
+
+## 2026-12-02 (night): #171 closed, the afternoon records merged, #174 (CST, from 22:10)
+
+- **#171 closed** (owner's go) after #172 merged. Three merged branches deleted from this PC.
+- **`records-12-02-late` found unmerged:** the afternoon entry, pushed at 15:06 CST but never
+  opened as a PR. Merged through #173 (owner's go) with `main` merged in: the entries in time
+  order, the evening entry's repeated afternoon part cut, and #158's last box corrected to the
+  06:00 CST forecast (08:00 and 09:00 are the watchdog's checks).
+- **#174 opened and built** (owner's go), the afternoon's proposed issue. Cause, shown first:
+  a build of `main` in a detached worktree differed from the project folder's in one entry,
+  `jmespath-1.1.0.dist-info/RECORD`'s line for `bin/jp.py` (hash and size: the installer writes
+  the building interpreter's path into the script's shebang). The zip already left `bin/` out.
+  - **Fix:** each `*.dist-info/RECORD` keeps only the lines for files the zip ships (no `bin/`
+    scripts, bytecode or paths outside the folder); other lines are unchanged, in order.
+  - **Checks first:** two staging folders differing only in the shebang must zip alike; the
+    test failed on the old code (two hashes) and passes now. The project folder and a worktree
+    now build the same zip, `8a32d6ba…`; the slow real-build test unpacks and imports it.
+  - The afternoon's trap ("compare builds made in the project folder only") no longer applies
+    after this merges.
+  - **Owner's step left:** `plan` shows one change (the Lambda's code), then `apply`; the next
+    watchdog run (08:00 CST) is the check.
+
+### Next
+
+1. **12-03, CST:** #164 after 03:59; #158's box after the 06:00 forecast; #174's apply, then
+   the 08:00 watchdog run's log.
+2. **T19 (#25)**, the owner's call: the quiz first (10+ questions per model).

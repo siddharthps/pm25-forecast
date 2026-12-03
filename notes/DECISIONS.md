@@ -2451,6 +2451,10 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   a bigger RF grid with 500 trees and a depth limit (about 120 settings, 8 to 10 h, over
   D-010's budget); a smaller one (6 settings); the unofficial stubs.
 - **Status:** Active. 2026-12-02. Applies D-010 (budget, selection) and D-065 (folds, gap day).
+  *2026-12-03 UTC (T18), as built and run:* `training/run_models.py`; Ridge 40 s and RF
+  48 min on the owner's PC (the estimate was about 1.5 h); results and the reproduction on #24
+  and in the journal (2026-12-02, evening). RF chose the grid's smallest features-per-split
+  value (0.33) in four of six years: kept, reported as a limitation (D-010).
 
 ---
 

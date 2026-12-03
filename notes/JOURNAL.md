@@ -3009,7 +3009,11 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
   3.1.3: uploaded 2026-11-26 14:57 UTC, past the 7-day wait from 14:57 UTC today, outside the
   advisory's range (<= 3.1.2); its notes list only a higher `MAX_LENGTH` and a filelock bump.
   `prefect-run.txt` re-exported (the one line), `watchdog.txt` re-exported and unchanged. Ruff,
-  mypy and the suite as CI runs it (1,282 passed, 46 s) pass. Pushed; the PR on the owner's go.
+  mypy and the suite as CI runs it (1,282 passed, 46 s) pass. PR #176 (owner's go).
+- **Records checked against the day (owner's ask):** `tasks/todo.md` gained the missing #171
+  and #174 rows and #158's check; `tasks/plan.md`'s fill-in line brought up to date;
+  DEVELOPMENT.md's 7-day-wait section says a security fix by the normal path may take a newer
+  release than the advisory's (#164). CLAUDE.md, SPEC, OUTLINE, TOKENS and STYLE needed nothing.
 
 ### Traps found
 
@@ -3021,6 +3025,8 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
 
 ### Next
 
-1. **#164's PR** on the owner's go; the Dependabot alerts close on merge.
-2. **#158:** tick the last box and close it, on the owner's go.
+1. **#164 (#176) and this records PR** merged on the owner's go; #158's last box ticked and the
+   issue closed. Check the Dependabot alerts closed.
+2. **#174:** its last box (apply and the next watchdog run) is met; tick and close on the
+   owner's go.
 3. **T19 (#25)**, the owner's call: the quiz first (10+ questions per model).

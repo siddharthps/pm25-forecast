@@ -86,10 +86,12 @@ line** (2026-12-16) · **D: Complete**.
 | [#124](https://github.com/siddharthps/pm25-forecast/issues/124) | Core suite back under its 30 s goal after T14's weather tests (fill-in, D-050; merged #135, D-057, 2026-11-24) | T14 (#19), 2026-11-24 | C |
 | [#150](https://github.com/siddharthps/pm25-forecast/issues/150) | Weekly lock PR fails CI: `uv lock --check` rejects the job's 7-day wait (merged #151, D-063, 2026-12-01; closed after #119's CI passed) | the 2026-11-30 health check (#119's CI) | C |
 | [#154](https://github.com/siddharthps/pm25-forecast/issues/154) | Core suite back under its 30 s goal after T15's tests (fill-in, D-050; quiet median 33.0 s on 2026-12-01; merged #168, D-071, 2026-12-02 UTC) | #21's quiet suite timing, 2026-12-01 | C |
-| [#158](https://github.com/siddharthps/pm25-forecast/issues/158) | Pipeline role: read-only on `models/` after T17 (least privilege, D-024; owner applies; merged #162 and applied, 2026-12-02 UTC) | T17 (#23), 2026-12-01 | C |
+| [#158](https://github.com/siddharthps/pm25-forecast/issues/158) | Pipeline role: read-only on `models/` after T17 (least privilege, D-024; owner applies; merged #162 and applied, 2026-12-02 UTC; checked by the 12-03 scheduled run) | T17 (#23), 2026-12-01 | C |
 | [#160](https://github.com/siddharthps/pm25-forecast/issues/160) | Test groups never apply: pytest 9 + xdist 3.8.0 `loadgroup` (fill-in, D-050; merged #166, D-069, 2026-12-02 UTC) | T17 (#23), PR #159's CI time budget, 2026-12-01 | C |
 | [#163](https://github.com/siddharthps/pm25-forecast/issues/163) | CI's 75 s suite limit fails at random: one commit takes 44–93 s on CI (D-046; before T18, owner's choice; merged #167, D-070, 2026-12-02 UTC) | PR #159 and #162's CI runs, 2026-12-01/02 | C |
-| [#164](https://github.com/siddharthps/pm25-forecast/issues/164) | `semver` 3.1.2 ReDoS (GHSA-3qgw-g8j9-rcg4) through Prefect: lock 3.1.3 by the 7-day path (owner's choice) | Dependabot alerts #1 and #2, 2026-12-02 | C |
+| [#164](https://github.com/siddharthps/pm25-forecast/issues/164) | `semver` 3.1.2 ReDoS (GHSA-3qgw-g8j9-rcg4) through Prefect: lock 3.1.3 by the 7-day path (owner's choice; the path took 3.2.0, #176) | Dependabot alerts #1 and #2, 2026-12-02 | C |
+| [#171](https://github.com/siddharthps/pm25-forecast/issues/171) | Mutation-test T18's `selection.py` and `run_models.py` (D-073's tie rule, the CV runner; merged #172, 2026-12-03 UTC) | T18 (#24), 2026-12-02 | C |
+| [#174](https://github.com/siddharthps/pm25-forecast/issues/174) | Watchdog zip: identical from any folder (merged #175 and applied, 2026-12-03 UTC; the 12-03 watchdog runs passed) | #158's plan, the 2026-12-02 afternoon entry | C |
 
 The **State** column is a snapshot. GitHub is the source of truth, and this column is not kept in
 sync.

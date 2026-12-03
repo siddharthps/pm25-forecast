@@ -608,6 +608,9 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
   applies it.
   *2026-12-02 (#158):* applied by the owner (#162 merged): policy version 2 allows only
   `s3:GetObject` on `models/`; the final plan shows no changes.
+  *2026-12-03 (#158):* checked on the real path: the 06:00 CST scheduled run (Prefect
+  `arrogant-crayfish`, 12:01 UTC) wrote the 12-04 record, so it read the absent pointer as
+  `NoSuchKey` (the listing works; an access error stops the run) with no access error.
 
 ---
 

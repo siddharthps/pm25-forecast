@@ -102,6 +102,9 @@ don't have, and CI's check fails (#150).
 
 - **Adding a package or raising a minimum:** pick a release at least 7 days old
   (`uv add "pkg>=<that version>"`). A newer one fails at once, and uv's error names it.
+- **A security fix past the week:** `uv lock --upgrade-package <pkg>` takes the newest release
+  past the wait, which may be newer than the advisory's fixed one: check that release's date,
+  notes and the advisory's range before the PR (#164 took 3.2.0 for a fix in 3.1.3).
 - **An urgent release** (a security fix inside the week):
   1. on a branch, add `exclude-newer-package = { <pkg> = false }` under `[tool.uv]` in
      `pyproject.toml`, so neither this lock nor the next weekly run holds it back;

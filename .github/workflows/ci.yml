@@ -96,8 +96,9 @@ jobs:
         run: uv run --frozen pytest -m mlflow -n 0
 
   lstm:
-    # The LSTM's tests: torch (4.6 s per import) and worker processes, outside the core suite
-    # (D-075), as the MLflow tests are (D-068).
+    # The LSTM's and the TCN's tests: torch (4.6 s per import) and worker processes, outside
+    # the core suite (D-075, D-076), as the MLflow tests are (D-068). The job's name is a
+    # required check on main: keep it.
     name: LSTM tests
     runs-on: ubuntu-latest
     timeout-minutes: 15

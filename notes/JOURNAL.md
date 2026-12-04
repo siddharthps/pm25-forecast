@@ -3227,3 +3227,66 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
 3. **PRs for `26-lstm` and this branch** on the owner's go; dry-merge both and run the suite
    merged first.
 4. **T21 (#27):** re-ask the open quiz points first. Then #81, #79.
+
+## 2026-12-03 (night): T20 merged, T21's TCN built, run twice, mutation-tested (CST, from 19:00)
+
+- **T20 closed out:** PR #182 merged (`47ee1ee`), then #183 (`c7bc67d`); `main`'s CI green
+  after each. `MLflow tests` and `LSTM tests` added to `protect-main`'s required checks (owner's
+  OK; the ruleset saved before and compared after: only that list changed). #25 and #26 closed:
+  I had said #26 stays open for T21, but each task has its own issue (T21 is #27; the shared
+  template wording misled me). This branch records D-068's and D-075's required checks, T18 to
+  T20 closed, and DEVELOPMENT.md's two lines.
+- **Quiz:** the two LSTM misses cleared; LightGBM's `bagging_freq` missed a fourth time
+  (retaught as a dimmer on a wall switch; re-ask later). The TCN was new to the owner: explained,
+  no quiz.
+- **D-076, settled before any TCN result** (owner's choices, each the recommended one): our own
+  TCN in D-075's harness; one filter layer per block (reach 7, 15, 31 days for the 7, 14, 28-day
+  windows); window 7, 14, 28 × 8, 16, 32 channels; every untuned setting as the LSTM's, dropout
+  once before the head. The owner asked whether copying the LSTM's settings was fair to the
+  TCN: they were fixed before any LSTM result, and checking showed dropout in every block would
+  have given the TCN 2 to 4 doses to the LSTM's one. The grid was posted on #27 first.
+- **Measured before deciding:** a TCN pass costs about twice an LSTM pass at the same sizes on
+  one CPU thread (the "parallel, so faster" advantage needs a GPU or many threads), so 8 to 32
+  channels instead of the LSTM's 16 to 64 (about 3.2 CPU-hours estimated, against 5.7).
+- **Built on `27-tcn` (`4f63fa1`):** a shared `SequenceForecaster`; `LSTMForecaster` and
+  `TCNForecaster` give only their networks; `tuned_tcn`, `run_models --model tcn`. The harness
+  and leakage tests run on both models; new TCN tests: reach and nothing older, causality, the
+  shortcut, no randomness inside blocks, dropout's place, each forecaster building its own net.
+  Seven planted mistakes each fail a named test (the seventh, a TCN building an LSTM, first
+  passed: a new test). `main`'s code and this branch give byte-identical LSTM forecasts.
+- **Small timed run** (window 28, 32 channels, the 2024 fold): 157 s, 154 CPU seconds, best
+  pass 16 of 26. **Full search** 20:49–21:19: 1,809 s, 7,544 CPU seconds (2.1 CPU-hours),
+  MLflow `398e6b5d`. **Rerun** 21:19–21:51 (`74efe67e`): report and 162 inner scores
+  byte-identical, the JSON equal but for its run times. Results in `data/reports/cv/` and
+  MLflow; edge choices in D-076's Status.
+- **mutmut** (WSL, the four modules, 1,150 mutants, 32 min, on `4f63fa1`): 24 survivors, all
+  equivalent: T20's 20 (now in `SequenceForecaster`), `strict` on the zip of widths and
+  dilations (built from the same length) three ways, and `squeeze(+1)` on a one-wide axis.
+  86 timeouts count as killed; `main()`'s 105 are untested by design.
+- **Timed (D-057; 5.8 % load, WSL stopped; three interleaved rounds, 22:29–22:34):** `main`
+  (`c7bc67d`) 56.22 (a fresh copy, cold) / 41.20 / 41.20 s, median **41.2 s**; `27-tcn`
+  (`123028f`) 41.75 / 40.91 / 42.15 s, median **41.8 s**. T21 adds about 0.5 s; the same code
+  drifted 3 to 6 s through the day, so the owner chose an issue (#184) and went on to the PRs.
+- **D-010's 14-day window** (Frozen) was tuned over 7, 14, 28 by D-075 and D-076 without either
+  saying so: the owner chose a Status note on D-010 (on `27-tcn`) over a rerun. D-014 notes the
+  TCN is not cut. #27's results posted and its five boxes ticked.
+
+### Traps found
+
+- **Random weights make "change an input, the output moves" flaky:** a ReLU can switch a path
+  off. Set every weight and input positive to test a network's reach, which also lets the test
+  prove days beyond it have no effect.
+- **Parametrizing a Hypothesis test changes the examples it draws:** an old bug in the test's
+  data (1.5 written into an integer column) surfaced only then.
+- **A forecaster's network test must go through the forecaster:** testing `_tcn` directly
+  missed a forecaster that built the wrong network.
+- **Two open branches editing neighbouring lines of `DEVELOPMENT.md`** conflict: the second to
+  merge takes `main` in first.
+- **Git Bash has no `bc`:** time with pytest's own report.
+
+### Next
+
+1. **Done:** #185 merged (`1adf3fe`, `main`'s CI green), #27 closed; this branch took `main` in
+   (the two `DEVELOPMENT.md` lines combined; the merge changes only records files) and marks
+   T21 closed. Its PR on the owner's OK.
+2. **T22 (skew measurements),** then #81, #79; re-ask `bagging_freq` in a new form.

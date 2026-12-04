@@ -34,10 +34,10 @@ line** (2026-12-16) · **D: Complete**.
 | T15 | [#21](https://github.com/siddharthps/pm25-forecast/issues/21) | Leakage-safe features | C | closed 2026-12-01 (#147, #153; D-062) |
 | T16 | [#22](https://github.com/siddharthps/pm25-forecast/issues/22) | CV harness and baselines | C | closed (merged #157, 2026-12-02 UTC, D-065) |
 | T17 | [#23](https://github.com/siddharthps/pm25-forecast/issues/23) | MLflow backend and promotion pointer | C | closed (merged #159, 2026-12-02 UTC, D-066 to D-068) |
-| T18 | [#24](https://github.com/siddharthps/pm25-forecast/issues/24) | Ridge + Random Forest (CV only) | C | open: boxes met, merged #169 (2026-12-03 UTC, D-072, D-073) |
-| T19 | [#25](https://github.com/siddharthps/pm25-forecast/issues/25) | XGBoost + LightGBM (CV only) | C | open: boxes met, merged #179 (2026-12-03 UTC, D-074) |
-| T20 | [#26](https://github.com/siddharthps/pm25-forecast/issues/26) | LSTM (CV only) | C | open |
-| T21 | [#27](https://github.com/siddharthps/pm25-forecast/issues/27) | TCN (CV only), first on the cut line | C | open |
+| T18 | [#24](https://github.com/siddharthps/pm25-forecast/issues/24) | Ridge + Random Forest (CV only) | C | closed (merged #169, 2026-12-03 UTC, D-072, D-073) |
+| T19 | [#25](https://github.com/siddharthps/pm25-forecast/issues/25) | XGBoost + LightGBM (CV only) | C | closed (merged #179, 2026-12-03 UTC, D-074) |
+| T20 | [#26](https://github.com/siddharthps/pm25-forecast/issues/26) | LSTM (CV only) | C | closed (merged #182, 2026-12-04 UTC, D-075) |
+| T21 | [#27](https://github.com/siddharthps/pm25-forecast/issues/27) | TCN (CV only), first on the cut line | C | closed (merged #185, 2026-12-04 UTC, D-076) |
 | T22 | [#28](https://github.com/siddharthps/pm25-forecast/issues/28) | Skew measurements | C | open |
 | T23 | [#29](https://github.com/siddharthps/pm25-forecast/issues/29) | Select the headline and promote it | C | open |
 | T24 | [#30](https://github.com/siddharthps/pm25-forecast/issues/30) | Weekly drift and flags | C | open |
@@ -93,6 +93,7 @@ line** (2026-12-16) · **D: Complete**.
 | [#171](https://github.com/siddharthps/pm25-forecast/issues/171) | Mutation-test T18's `selection.py` and `run_models.py` (D-073's tie rule, the CV runner; merged #172, 2026-12-03 UTC) | T18 (#24), 2026-12-02 | C |
 | [#174](https://github.com/siddharthps/pm25-forecast/issues/174) | Watchdog zip: identical from any folder (merged #175 and applied, 2026-12-03 UTC; the 12-03 watchdog runs passed) | #158's plan, the 2026-12-02 afternoon entry | C |
 | [#178](https://github.com/siddharthps/pm25-forecast/issues/178) | Core suite back under D-071's 35 s goal (fill-in, D-050; `main` 46.5 s on 2026-12-03; merged #181, 2026-12-03 UTC: quiet median 34.7 s) | T19's quiet suite timing, 2026-12-03 | C |
+| [#184](https://github.com/siddharthps/pm25-forecast/issues/184) | Core suite drifts above 35 s on the same code through the day (fill-in, D-050; `main` 41.2 s at 22:30 on 2026-12-03) | T21's quiet suite timing, 2026-12-03 | C |
 
 The **State** column is a snapshot. GitHub is the source of truth, and this column is not kept in
 sync.

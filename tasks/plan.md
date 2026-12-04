@@ -141,8 +141,10 @@ T14 weather → T12b validation (rest) → T15 features → T16 CV harness + bas
   (2026-12-03 UTC, D-072, D-073, #169)
 - [x] T19: XGBoost + LightGBM (CV only; time one small run first)
   (2026-12-03 UTC, D-074, #179)
-- [ ] T20: LSTM (CV only)
-- [ ] T21: TCN (CV only), **first on the cut line**
+- [x] T20: LSTM (CV only)
+  (2026-12-04 UTC, D-075, #182)
+- [x] T21: TCN (CV only), **first on the cut line**
+  (2026-12-04 UTC, D-076, #185)
 - [ ] T22: Skew measurements: forecasts-only variant + the AirNow-vs-AQS gap
 - [ ] T23: Select the headline by the frozen rule, then promote it into the daily forecast
 - [ ] T24: Weekly Evidently drift + flags (email + GitHub issue)

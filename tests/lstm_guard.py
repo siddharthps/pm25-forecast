@@ -1,7 +1,8 @@
-"""A test that loads torch must carry the `lstm` marker (T20, D-075).
+"""A test that loads torch must carry the `lstm` marker (T20, D-075; the TCN's too, D-076).
 
 torch costs about 4.6 s to import, and every test worker that loads it pays that, so the
-LSTM's tests run outside the core suite, in their own CI job, as MLflow's do (D-068). A test
+LSTM's and the TCN's tests run outside the core suite, in their own CI job, as MLflow's do
+(D-068). A test
 without the marker that loads torch fails, saying why, so none slips back into the core suite.
 """
 
@@ -16,7 +17,8 @@ MARKER = "lstm"
 
 def pytest_configure(config: pytest.Config) -> None:
     config.addinivalue_line(
-        "markers", f"{MARKER}: the LSTM's tests (torch, worker processes); own CI job (D-075)"
+        "markers",
+        f"{MARKER}: the LSTM's and the TCN's tests (torch, worker processes); own CI job (D-075)",
     )
 
 

@@ -1,4 +1,6 @@
-"""The LSTM as a CV forecaster (#26, T20; D-075).
+"""The LSTM and the TCN as CV forecasters (#26, T20, D-075; #27, T21, D-076).
+
+Both share one harness; only the network differs.
 
 - **Windows:** a row's window is its monitor's last `window` days of the 21 D-062 features,
   oldest first, its own day last. They come from `inputs`, a table of every day's features
@@ -10,9 +12,12 @@
   being trained on, then applied to every day a window reads.
 - **Training:** the latest year of the training rows is held out to stop on: up to 100 passes,
   stopping after 10 without a lower MAE there. A fresh model is then fitted on all the
-  training rows for the best pass count. Adam at 0.001, batches of 256, one LSTM layer, dropout
-  0.2 on its last output, squared-error loss (as the trees), the fixed seed, one thread and
-  PyTorch's deterministic mode, so a rerun is identical.
+  training rows for the best pass count. Adam at 0.001, batches of 256, dropout 0.2 on the
+  last day's output before the head, squared-error loss (as the trees), the fixed seed, one
+  thread and PyTorch's deterministic mode, so a rerun is identical.
+- **Networks:** the LSTM is one layer (D-075). The TCN is one causal dilated filter layer per
+  block (kernel 3, ReLU, a shortcut), dilations 1, 2, 4, … until the reach covers the window
+  (D-076): a position reads only itself and earlier days.
 
 torch is imported only inside the functions that train or forecast: it costs 4.6 s per import,
 paid by every test worker that loads it (#178).
@@ -20,8 +25,9 @@ paid by every test worker that loads it (#178).
 
 from __future__ import annotations
 
+from abc import ABC, abstractmethod
 from dataclasses import KW_ONLY, dataclass, field
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, ClassVar
 
 import numpy as np
 import pandas as pd
@@ -35,6 +41,7 @@ if TYPE_CHECKING:
 __all__ = [
     "BATCH",
     "DROPOUT",
+    "KERNEL",
     "MAX_EPOCHS",
     "PATIENCE",
     "RATE",
@@ -42,7 +49,10 @@ __all__ = [
     "EarlyStop",
     "LSTMForecaster",
     "NoFiniteErrorError",
+    "SequenceForecaster",
+    "TCNForecaster",
     "TooLittleHistoryError",
+    "dilations",
     "inputs_from",
     "key_index",
     "windows",
@@ -55,6 +65,7 @@ MAX_EPOCHS = 100
 PATIENCE = 10
 THREADS = 1
 PREDICT_CHUNK = 4096
+KERNEL = 3
 
 
 class EarlyStop:
@@ -123,16 +134,25 @@ def _dense(prep: ColumnTransformer, inputs: pd.DataFrame) -> np.ndarray:
     return np.asarray(prep.transform(inputs[list(FEATURES)]), dtype=np.float32)
 
 
-@dataclass(eq=False)
-class LSTMForecaster:
-    """A CV forecaster: fits a fresh LSTM on `train` and forecasts `valid`, both through windows
-    read from `inputs`. It pickles, so tuning can run it in worker processes (D-075).
-    `history` keeps each call's row counts and passes."""
+def dilations(window: int) -> tuple[int, ...]:
+    """The TCN's dilations, 1, 2, 4, …: the fewest blocks (at least one) whose reach covers
+    `window` days."""
+    out: list[int] = [1]
+    while 1 + (KERNEL - 1) * sum(out) < window:
+        out.append(2 ** len(out))
+    return tuple(out)
 
+
+@dataclass(eq=False)
+class SequenceForecaster(ABC):
+    """A CV forecaster: fits a fresh network on `train` and forecasts `valid`, both through
+    windows read from `inputs`. It pickles, so tuning can run it in worker processes (D-075).
+    `history` keeps each call's row counts and passes. Subclasses give the network."""
+
+    NAME: ClassVar[str]
     inputs: pd.DataFrame
     _: KW_ONLY
     window: int
-    hidden: int
     max_epochs: int = MAX_EPOCHS
     patience: int = PATIENCE
     seed: int = SEED
@@ -140,9 +160,13 @@ class LSTMForecaster:
 
     def __post_init__(self) -> None:
         if "label" in self.inputs.columns:
-            raise ValueError("the LSTM's inputs must hold no label")
+            raise ValueError(f"the {self.NAME}'s inputs must hold no label")
         if key_index(self.inputs).has_duplicates:
-            raise ValueError("the LSTM's inputs hold a monitor's day twice")
+            raise ValueError(f"the {self.NAME}'s inputs hold a monitor's day twice")
+
+    @abstractmethod
+    def _network(self, width: int) -> Any:
+        """A fresh network reading windows `width` values wide."""
 
     def __call__(self, train: pd.DataFrame, valid: pd.DataFrame) -> pd.Series:
         import torch  # noqa: PLC0415
@@ -193,7 +217,7 @@ class LSTMForecaster:
         mean, spread = float(labels.mean()), float(labels.std()) or 1.0
         y = torch.tensor(_scaled(labels, mean, spread).astype(np.float32))
         torch.manual_seed(self.seed)
-        net = _net(w.shape[2], self.hidden)
+        net = self._network(w.shape[2])
         opt = torch.optim.Adam(net.parameters(), lr=RATE)
         order = torch.Generator().manual_seed(self.seed)
         if stop is not None:
@@ -228,6 +252,28 @@ class LSTMForecaster:
         return np.concatenate(parts).astype(float) * model.spread + model.mean
 
 
+@dataclass(eq=False, kw_only=True)
+class LSTMForecaster(SequenceForecaster):
+    """One LSTM layer of `hidden` units (D-075)."""
+
+    NAME = "LSTM"
+    hidden: int
+
+    def _network(self, width: int) -> Any:
+        return _net(width, self.hidden)
+
+
+@dataclass(eq=False, kw_only=True)
+class TCNForecaster(SequenceForecaster):
+    """A TCN of `channels` filters per block, reaching back over its window (D-076)."""
+
+    NAME = "TCN"
+    channels: int
+
+    def _network(self, width: int) -> Any:
+        return _tcn(width, self.channels, self.window)
+
+
 @dataclass(frozen=True)
 class _Fitted:
     """A trained net with what forecasting needs (the prepared inputs, the label's scale) and
@@ -255,5 +301,39 @@ def _net(width: int, hidden: int) -> Any:
         def forward(self, w: Any) -> Any:
             out, _ = self.lstm(w)
             return self.head(self.drop(out[:, -1])).squeeze(-1)
+
+    return Net()
+
+
+def _tcn(width: int, channels: int, window: int) -> Any:
+    """Causal dilated blocks over the window, dropout on the last day's output, then a single
+    forecast. Each block: one filter layer (left-padded, so a position reads only itself and
+    earlier ones), ReLU, plus its input (a 1x1 filter where the widths differ), ReLU."""
+    from torch import nn  # noqa: PLC0415
+
+    class Block(nn.Module):
+        def __init__(self, width_in: int, dilation: int) -> None:
+            super().__init__()
+            self.pad = (KERNEL - 1) * dilation
+            self.conv = nn.Conv1d(width_in, channels, KERNEL, dilation=dilation)
+            self.skip = nn.Conv1d(width_in, channels, 1) if width_in != channels else None
+
+        def forward(self, x: Any) -> Any:
+            out = nn.functional.relu(self.conv(nn.functional.pad(x, (self.pad, 0))))
+            return nn.functional.relu(out + (x if self.skip is None else self.skip(x)))
+
+    class Net(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            widths = [width] + [channels] * (len(dilations(window)) - 1)
+            self.blocks = nn.Sequential(
+                *(Block(w, d) for w, d in zip(widths, dilations(window), strict=True))
+            )
+            self.drop = nn.Dropout(DROPOUT)
+            self.head = nn.Linear(channels, 1)
+
+        def forward(self, w: Any) -> Any:
+            out = self.blocks(w.transpose(1, 2))
+            return self.head(self.drop(out[:, :, -1])).squeeze(-1)
 
     return Net()

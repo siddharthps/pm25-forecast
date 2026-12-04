@@ -2347,7 +2347,9 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   person must rebuild it whenever MLflow changes its schema, which would stall the weekly lock
   PR); one combined test kept in the core suite (still about 3 to 10 s, and CI's own timing
   varies by up to 30 s).
-- **Status:** Active. 2026-12-02.
+- **Status:** Active. 2026-12-02. *2026-12-04 UTC:* `MLflow tests` is now a required check
+  on `main` (the `protect-main` ruleset), with `LSTM tests` (D-075); before, a red run here
+  could merge.
 
 ---
 
@@ -2619,6 +2621,8 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   `NoFiniteErrorError` instead of a fallback to the pass cap; before, it refitted for 0 passes,
   an untrained net. The `LSTM tests` CI job is to be a required check on `main` (the owner sets
   it after the PR's first run).
+  *2026-12-04 UTC:* merged in #182; `LSTM tests` and `MLflow tests` added to `protect-main`'s
+  required checks (owner's OK; the other rules unchanged, compared before and after).
 
 ---
 

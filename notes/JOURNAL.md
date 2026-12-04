@@ -3290,3 +3290,35 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
    (the two `DEVELOPMENT.md` lines combined; the merge changes only records files) and marks
    T21 closed. Its PR on the owner's OK.
 2. **T22 (skew measurements),** then #81, #79; re-ask `bagging_freq` in a new form.
+
+## 2026-12-04: #184's after-reboot timing (CST, from 12:18)
+
+- **Start:** #184's "Check first": time `main` after a reboot, idle, with the CPU's clock and
+  CI's times for the same commits.
+- **Conditions:** PC on at 12:12 after 12 hours off; VS Code the only app; WSL and Docker
+  stopped; 6 % load; power plan "AMD Ryzen Balanced". `main` `14384ea`, `uv sync --frozen`.
+- **`main`, four back-to-back runs (12:19–12:23):** 53.53 (cold) / 51.47 / 54.19 / 49.25 s,
+  median of the warm three **51.5 s**; a fifth at about 12:26, 49.82 s. Last night the same
+  code (`c7bc67d` plus records) took 41.2 s. Still over D-071's 35 s goal.
+- **CPU clock during the fifth run** (`% Processor Performance`, every 2 s, 16 busy samples):
+  mean 101 %, min 99 %, max 108 % of base. Not throttled. Defender (`MsMpEng`): mean 4.4 %,
+  peak 9.6 % of the whole CPU. Idle just after: 4 to 16 % load, about 108 %.
+- **CI's core-suite times, same commits:** `d8eb395` 84 s, `c7bc67d` 93 s, `1adf3fe` 93 s,
+  `14384ea` 62 s. `14384ea` changed only records files on `1adf3fe`, so CI's runners vary by
+  about 30 s alone: CI can't separate code from runner.
+- **So far:** thermal throttling and heat or WSL memory left over from long runs are ruled out
+  (a cold reboot is slower, and the clock holds base speed). Still open: Windows' boot-time
+  maintenance (we measured 7 to 15 min after boot), or the code (tests added since `d8eb395`).
+  The owner stopped here for now; #184 stays open.
+
+### Traps found
+
+- **A `Start-Job` counter sampler wrote no file** (four runs, no CPU data). Sampling in the
+  foreground loop while pytest runs under `Start-Process` worked.
+
+### Next
+
+1. **#184:** time `d8eb395` (34.7 s on 12-03) and `main` interleaved, three rounds, on an idle
+   PC at least 30 min after boot: about 50 s for both means the PC; about 35 s for the old
+   commit means the code.
+2. **T22 (skew measurements),** then #81, #79; re-ask `bagging_freq` in a new form.

@@ -3322,3 +3322,68 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
    PC at least 30 min after boot: about 50 s for both means the PC; about 35 s for the old
    commit means the code.
 2. **T22 (skew measurements),** then #81, #79; re-ask `bagging_freq` in a new form.
+
+## 2026-12-04 (afternoon): T22 built, D-077, the AirNow download started (CST, from 12:40)
+
+- **Start:** from the morning entry's Next (T22). #188 merged (`8e2f76b`), `main`'s CI green.
+- **D-077, settled before any T22 result** (owner's choices, each the recommended one, asked one
+  at a time): six expanding monthly folds validating July to December 2024; three scores per fold
+  (A, the main approach, on ERA5 and on GFS inputs; B, the forecasts-only variant, on GFS);
+  the AirNow gap over the full overlap, 2019-05-28 to 2024-12-31; XGBoost at its 2024 fold's
+  setting (place 16) for A and B. Refined before the run: `results.json`'s weather key is A on
+  GFS minus A on ERA5; T22 writes `data/reports/skew/`, and #79's writer copies it.
+- **Built on `28-skew-measurements`** (`41e3263` to `c6545a9`, pushed, no PR yet):
+  - `observations.airnow_bulk` and `scripts/airnow_bulk.py`: one Parquet part per local month,
+    data before manifest, resumable, paced (0.25 s), each day's drops in the manifest, any day
+    outside the period refused before a fetch.
+  - `features.history --weather gfs_archive`: `gfs-2024.parquet`, 3,470 rows, every PM2.5,
+    calendar and monitor column identical to the ERA5 table's, all 10 weather columns different.
+  - `training.skew`: the six folds, the paired gaps; `main()` first reproduces T19's 2024
+    XGBoost MAE exactly.
+  - `training.airnow_gap`: AirNow days by the label's rule against the training labels, both
+    raw; refuses an incomplete download or a checksum mismatch.
+  - Tests: 70 new across the four (1,390 pass, 44.9 s). Planted mistakes: 10 in the download,
+    6 in the GFS table, 12 in the skew runner (three survived at first; each got a test), 9 in
+    the gap (one plant was faulty and was redone), each caught by a named test. The four modules
+    joined mutmut's list.
+- **The timing run found a real data fault:** AirNow's files wrote `ValidDate` as `mm/dd/yy`
+  until 2021-10-12 01 UTC (a quarterly survey of 25 files, then a search for the switch). The
+  parser takes exactly the two formats, one per file. AirNow's first file is 2019-05-28 15 UTC,
+  so Phoenix's 2019-05-28 can't make 18 hours; it stays in, its missing files counted.
+- **The weather skew, run twice (identical but for run times; MLflow `6718b17a`, `c5bd2e58`):**
+  A on GFS minus A on ERA5 +0.117 ± 0.062 µg/m³ (worse in five of six months); B minus A on
+  GFS +0.364 ± 0.232. Mean MAE: persistence 3.525, A on ERA5 2.599, A on GFS 2.716, B 3.080.
+  Descriptive; nothing chosen from it (D-010).
+- **The AirNow download** (`--apply`) started 18:58 UTC; at about 0.6 s a file (the timing run
+  said 0.30 s), about 6.5 min a month, so about 7.5 hours, near the SSO session's 8.
+- **#184, one more data point:** the core suite took 41.4 s at about 13:10 CST, an hour after
+  boot, with the download running, against 49 to 54 s at 12:19 to 12:26. It points to Windows'
+  start-up work rather than the code.
+
+### Traps found
+
+- **`Path.write_text` on Windows writes CRLF:** scratch-script edits gave LF files mixed line
+  endings (the pre-commit hook caught it twice). Write with `write_bytes(text.encode())`.
+- **Two heredocs on one line in Git Bash** (`python - <<'EOF' || uv run python - <<'EOF2'`) left
+  an interactive Python prompt waiting; stopped by hand. One scratch script file per edit.
+- **A planted mistake can itself be wrong:** adding a column after `daily_means` left the
+  18-hour rule in place, so "survived" said nothing about the tests. Plant the rule's removal
+  where the rule runs.
+- **A test table that already satisfies a guard can't test it:** B's start date, blank labels
+  and empty folds all survived until the test data broke each rule.
+- **Hypothesis' 200 ms deadline:** a property that ran the whole harness seven times an
+  example took 420 ms; drawing the fold and caching the baseline brought it under 30 ms.
+
+### Next
+
+1. **When the download ends** (about 02:15 to 02:45 UTC): if the SSO session expired first,
+   `aws sso login --profile pm25` and rerun `--apply` (only missing months). Then
+   `python -m airwatch.training.airnow_gap`, its figures into D-077's Status.
+2. **mutmut in WSL** on the branch's six changed modules (narrow `only_mutate` in the WSL clone
+   only); each survivor killed or explained here.
+3. **T22's PR** on the owner's OK (`Refs #28`; the `results.json` box waits for #79). Then this
+   records branch, after the dry-merge check with the issue branch. #187 should also cover
+   T22's new modules (`airnow_bulk`, `skew`, `airnow_gap`) in SPEC's file tree.
+4. **#184:** the interleaved old-vs-`main` timing, at least 30 min after a boot.
+5. Then #81, #79 (it carries B's second figure, `forecast_trained_vs_main_mae_gap`, which
+   `results.json` has no key for yet); re-ask `bagging_freq`.

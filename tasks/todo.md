@@ -38,7 +38,7 @@ line** (2026-12-16) · **D: Complete**.
 | T19 | [#25](https://github.com/siddharthps/pm25-forecast/issues/25) | XGBoost + LightGBM (CV only) | C | closed (merged #179, 2026-12-03 UTC, D-074) |
 | T20 | [#26](https://github.com/siddharthps/pm25-forecast/issues/26) | LSTM (CV only) | C | closed (merged #182, 2026-12-04 UTC, D-075) |
 | T21 | [#27](https://github.com/siddharthps/pm25-forecast/issues/27) | TCN (CV only), first on the cut line | C | closed (merged #185, 2026-12-04 UTC, D-076) |
-| T22 | [#28](https://github.com/siddharthps/pm25-forecast/issues/28) | Skew measurements | C | open |
+| T22 | [#28](https://github.com/siddharthps/pm25-forecast/issues/28) | Skew measurements | C | open: built on `28-skew-measurements` (D-077); weather skew run; the AirNow download running, 2026-12-04 |
 | T23 | [#29](https://github.com/siddharthps/pm25-forecast/issues/29) | Select the headline and promote it | C | open |
 | T24 | [#30](https://github.com/siddharthps/pm25-forecast/issues/30) | Weekly drift and flags | C | open |
 | T25 | [#31](https://github.com/siddharthps/pm25-forecast/issues/31) | Page map and track-record charts (cut line 2) | C | open |
@@ -94,6 +94,7 @@ line** (2026-12-16) · **D: Complete**.
 | [#174](https://github.com/siddharthps/pm25-forecast/issues/174) | Watchdog zip: identical from any folder (merged #175 and applied, 2026-12-03 UTC; the 12-03 watchdog runs passed) | #158's plan, the 2026-12-02 afternoon entry | C |
 | [#178](https://github.com/siddharthps/pm25-forecast/issues/178) | Core suite back under D-071's 35 s goal (fill-in, D-050; `main` 46.5 s on 2026-12-03; merged #181, 2026-12-03 UTC: quiet median 34.7 s) | T19's quiet suite timing, 2026-12-03 | C |
 | [#184](https://github.com/siddharthps/pm25-forecast/issues/184) | Core suite drifts above 35 s on the same code through the day (fill-in, D-050; `main` 41.2 s at 22:30 on 2026-12-03) | T21's quiet suite timing, 2026-12-03 | C |
+| [#187](https://github.com/siddharthps/pm25-forecast/issues/187) | SPEC's target commands and file tree lag what landed (run_models, sequence.py; fill-in, D-050) | the records check before PR #186, 2026-12-04 UTC | C |
 
 The **State** column is a snapshot. GitHub is the source of truth, and this column is not kept in
 sync.

@@ -93,6 +93,7 @@ line** (2026-12-16) · **D: Complete**.
 | [#171](https://github.com/siddharthps/pm25-forecast/issues/171) | Mutation-test T18's `selection.py` and `run_models.py` (D-073's tie rule, the CV runner; merged #172, 2026-12-03 UTC) | T18 (#24), 2026-12-02 | C |
 | [#174](https://github.com/siddharthps/pm25-forecast/issues/174) | Watchdog zip: identical from any folder (merged #175 and applied, 2026-12-03 UTC; the 12-03 watchdog runs passed) | #158's plan, the 2026-12-02 afternoon entry | C |
 | [#178](https://github.com/siddharthps/pm25-forecast/issues/178) | Core suite back under D-071's 35 s goal (fill-in, D-050; `main` 46.5 s on 2026-12-03; merged #181, 2026-12-03 UTC: quiet median 34.7 s) | T19's quiet suite timing, 2026-12-03 | C |
+| [#184](https://github.com/siddharthps/pm25-forecast/issues/184) | Core suite drifts above 35 s on the same code through the day (fill-in, D-050; `main` 41.2 s at 22:30 on 2026-12-03) | T21's quiet suite timing, 2026-12-03 | C |
 
 The **State** column is a snapshot. GitHub is the source of truth, and this column is not kept in
 sync.

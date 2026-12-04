@@ -3263,6 +3263,13 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
   equivalent: T20's 20 (now in `SequenceForecaster`), `strict` on the zip of widths and
   dilations (built from the same length) three ways, and `squeeze(+1)` on a one-wide axis.
   86 timeouts count as killed; `main()`'s 105 are untested by design.
+- **Timed (D-057; 5.8 % load, WSL stopped; three interleaved rounds, 22:29–22:34):** `main`
+  (`c7bc67d`) 56.22 (a fresh copy, cold) / 41.20 / 41.20 s, median **41.2 s**; `27-tcn`
+  (`123028f`) 41.75 / 40.91 / 42.15 s, median **41.8 s**. T21 adds about 0.5 s; the same code
+  drifted 3 to 6 s through the day, so the owner chose an issue (#184) and went on to the PRs.
+- **D-010's 14-day window** (Frozen) was tuned over 7, 14, 28 by D-075 and D-076 without either
+  saying so: the owner chose a Status note on D-010 (on `27-tcn`) over a rerun. D-014 notes the
+  TCN is not cut. #27's results posted and its five boxes ticked.
 
 ### Traps found
 
@@ -3279,6 +3286,6 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
 
 ### Next
 
-1. **On the owner's OK:** #27's results comment (drafted) and its boxes; a quiet suite timing of
-   `27-tcn` against `main`; PRs for this branch and `27-tcn` (merge `main` into the second).
+1. **PRs on the owner's OK:** `27-tcn` first, then this branch, which takes `main` in (the
+   `DEVELOPMENT.md` lines) and marks T21 closed in `todo.md` and `plan.md`.
 2. **T22 (skew measurements),** then #81, #79; re-ask `bagging_freq` in a new form.

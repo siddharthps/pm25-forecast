@@ -155,7 +155,7 @@ the rest. Fill-in work goes in gaps or after the freeze: #113, #86 and #87 are d
 2026-12-02 UTC, #154, #160 and #163 merged (#168, #166, #167), and #158 merged (#162) and was
 applied; the 12-03 06:00 forecast read its model pointer with no access error. On 2026-12-03
 UTC, #171 and #174 merged (#172, #175; #174 applied), and the `semver` fix, #164, took its
-7-day path (#176).
+7-day path (#176). T19 merged (#179), then #178 (#181): the suite back under 35 s.
 
 ### Check-in (Sat 2026-12-12, D-050)
 

@@ -3148,3 +3148,74 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
 1. **#178's PR on the owner's go;** its four boxes ticked with this entry's evidence.
 2. **T20 (#26), LSTM:** the quiz first (re-ask T19's six misses), then time one small run.
 3. **#81, then #79,** while T20's runs go.
+
+## 2026-12-03 (evening): #178 merged, T20's LSTM built, run twice, mutation-tested (CST, from 14:30)
+
+- **#178:** PR #181 opened with its four boxes ticked, merged (`d8eb395`), the issue closed;
+  this branch marks it merged in `tasks/todo.md` and `tasks/plan.md`.
+- **T20 (#26), the quiz:** LSTM 10 of 12; T19's six misses re-asked, five cleared. Still open
+  for T21: LightGBM's `bagging_freq` is the on-switch; gates are sigmoids; backpropagation
+  through time shares one set of weights.
+- **D-075, settled before any result** (owner's choices, each the recommended one): torch
+  2.15.0+cpu from PyTorch's CPU index (no CUDA packages); windows of a monitor's last days
+  that may cross the gap day (inputs only, never labels); Ridge's preparation, fitted on the
+  training rows; a 3 × 3 grid (window 7, 14, 28 × hidden 16, 32, 64); early stopping on the
+  latest training year, then a refit on every row for the best pass count; six one-thread
+  fits at a time. The grid was posted on #26 before the run.
+- **Built tests-first on `26-lstm`:**
+  - `training/sequence.py` (windows, `EarlyStop`, `LSTMForecaster`), the six-wide pool in
+    `Tuned`, `run_models --model lstm` logging CPU seconds;
+  - the `lstm` pytest marker kept out of the core suite with its own CI job (as `mlflow`,
+    D-068), and a guard plugin failing any unmarked test that loads torch;
+  - a property test: later inputs and the forecast year's labels never move inner scores,
+    choices or forecasts up to a cut day.
+  Eight planted mistakes (windows forward, preparation on every day, no refit, patience off
+  by one, threads, the label in the inputs, the pool out of order, the scale not undone) each
+  fail a named test.
+- **Small timed run** (window 28, hidden 64, the 2024 fold, 41,661 rows): 147 s on one thread,
+  best pass 8 of 18. **Full search** 15:37–16:18: 2,471 s, 10,278 CPU seconds (2.9 CPU-hours,
+  under D-010's 6), MLflow `3ac60c1d`. **Rerun** 16:19–17:00 (`eb8171c6`): report and 162
+  inner scores byte-identical, the JSON equal but for its run times. Results are in
+  `data/reports/cv/` and MLflow, not here (D-043); grid-edge choices are limitations (D-075's
+  Status).
+- **mutmut** (WSL, `models`, `tuning`, `sequence`, `run_models`; 1,042 mutants):
+  - first try checked none: the torch-guard test asserted torch absent, but mutmut runs every
+    test in one process, where an `lstm` test had loaded it (`af95049` sets it aside);
+  - 51 survivors on `af95049`, 20 on `3ef7941` (29 min). The fixes: a noise-label test that
+    really stops early (the cap was always hit before), a stand-in pool checking spawn, the
+    worker count and the CPU sum, whole-message matches, one scaling helper, two unreachable
+    branches removed, and a stopping year with no finite error now refused
+    (`NoFiniteErrorError`; it refitted for 0 passes, an untrained net). On the same data,
+    `21517d3` (the run's code) and `3ef7941` give byte-identical forecasts;
+  - the 20 left are equivalent: `dtype`/`to_numpy`/`astype` set to `None` on float64 data,
+    or before `windows()` copies into float32; `zip`'s `strict` (jobs are equal length);
+    `"INF"`; Adam's default rate equals `RATE`; `squeeze(+1)` on a width-1 column;
+    deterministic mode off (the CPU LSTM is deterministic already); `or 2.0` (only for
+    constant labels, undone on output); `epoch` starting at 1 (the loop overwrites it; 0
+    passes are now refused);
+  - 87 timeouts (the property test while shrinking) and 3 segfaults (LightGBM, as T19) count
+    as killed; `main()`'s 105 are untested by design.
+- **Suites:** core 1,321 passed in 34.3 s (not a quiet timing); `-m lstm` 11 passed.
+
+### Traps found
+
+- **A test that asserts a module is absent breaks under mutmut,** which runs every test in one
+  process: set the module aside with `monkeypatch.delitem` instead.
+- **An unscaled label left the net near 0:** scale the label as the inputs are, and undo it on
+  output (a test checks it learns against a mean guess).
+- **A small test model never stops early,** so broken stopping passes: pure-noise labels make
+  it overfit and stop.
+- **`torch.split` on an empty tensor gives one empty chunk,** not none: the `if parts` branch
+  was dead.
+- **Git Bash ignores `TZ`** for `date` on this PC; PowerShell's
+  `ConvertTimeBySystemTimeZoneId` gives Chicago time.
+
+### Next
+
+1. **The owner's review:** D-075's additions (label scaling, the `lstm` marker and CI job,
+   `NoFiniteErrorError`); the new CI job may need adding to the required checks.
+2. **#26's results comment and boxes,** drafted, on the owner's OK; a quiet suite timing of
+   `26-lstm` against `main` (D-057).
+3. **PRs for `26-lstm` and this branch** on the owner's go; dry-merge both and run the suite
+   merged first.
+4. **T21 (#27):** re-ask the open quiz points first. Then #81, #79.

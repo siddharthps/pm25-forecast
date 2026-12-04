@@ -1,5 +1,5 @@
-"""Nested tuning in time for Ridge, Random Forest, XGBoost, LightGBM and the LSTM (D-072, D-074,
-D-075; #24, #25, #26).
+"""Nested tuning in time for Ridge, Random Forest, XGBoost, LightGBM, the LSTM and the TCN
+(D-072, D-074, D-075, D-076; #24 to #27).
 
 `Tuned` is a CV forecaster. It gets the outer fold's training rows (every year before the outer
 year Y, the gap day dropped) and Y's rows to forecast, whose labels it never reads. Inside the
@@ -10,7 +10,8 @@ an exact tie the first in the grid wins, and the grids list the most regularised
 XGBoost and LightGBM share a learning rate and a column share, and search matched tree sizes
 (D-074). The LSTM searches window length by memory size, its 54 fits per outer year spread
 over six single-thread worker processes; each fit's result doesn't depend on where it runs, so
-the scores, the choice and the forecasts are those of one process (D-075).
+the scores, the choice and the forecasts are those of one process (D-075). The TCN searches
+the same windows by its channels, run the same way (D-076).
 """
 
 from __future__ import annotations
@@ -37,7 +38,7 @@ from airwatch.training.models import (
     ridge,
     xgb,
 )
-from airwatch.training.sequence import LSTMForecaster
+from airwatch.training.sequence import LSTMForecaster, TCNForecaster
 from airwatch.training.split import DEV_FIRST, GAP_DAYS, Fold, fold_masks
 
 if TYPE_CHECKING:
@@ -54,6 +55,7 @@ __all__ = [
     "LSTM_GRID",
     "LSTM_WORKERS",
     "RIDGE_GRID",
+    "TCN_GRID",
     "XGB_GRID",
     "NoInnerRowsError",
     "Setting",
@@ -64,10 +66,12 @@ __all__ = [
     "lgbm_at",
     "lstm_at",
     "ridge_at",
+    "tcn_at",
     "tuned_forest",
     "tuned_lgbm",
     "tuned_lstm",
     "tuned_ridge",
+    "tuned_tcn",
     "tuned_xgb",
     "xgb_at",
 ]
@@ -101,6 +105,9 @@ LSTM_GRID: tuple[Setting, ...] = tuple(
     {"window": window, "hidden": hidden} for window in (7, 14, 28) for hidden in (16, 32, 64)
 )
 LSTM_WORKERS = 6
+TCN_GRID: tuple[Setting, ...] = tuple(
+    {"window": window, "channels": channels} for window in (7, 14, 28) for channels in (8, 16, 32)
+)
 
 
 class NoInnerRowsError(ReportableError):
@@ -251,6 +258,11 @@ def lstm_at(inputs: pd.DataFrame, setting: Setting) -> LSTMForecaster:
     return LSTMForecaster(inputs, window=int(setting["window"]), hidden=int(setting["hidden"]))
 
 
+def tcn_at(inputs: pd.DataFrame, setting: Setting) -> TCNForecaster:
+    """The TCN for one of D-076's settings: windows from `inputs`, the LSTM's training."""
+    return TCNForecaster(inputs, window=int(setting["window"]), channels=int(setting["channels"]))
+
+
 def tuned_ridge() -> Tuned:
     """Ridge over D-072's 13 alphas."""
     return Tuned(RIDGE_GRID, lambda s: forecaster(lambda: ridge_at(s)))
@@ -274,3 +286,8 @@ def tuned_lgbm() -> Tuned:
 def tuned_lstm(inputs: pd.DataFrame) -> Tuned:
     """The LSTM over D-075's 9 settings, six single-thread fits at a time."""
     return Tuned(LSTM_GRID, partial(lstm_at, inputs), workers=LSTM_WORKERS)
+
+
+def tuned_tcn(inputs: pd.DataFrame) -> Tuned:
+    """The TCN over D-076's 9 settings, six single-thread fits at a time, as the LSTM."""
+    return Tuned(TCN_GRID, partial(tcn_at, inputs), workers=LSTM_WORKERS)

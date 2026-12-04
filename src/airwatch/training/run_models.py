@@ -1,12 +1,12 @@
-"""One model in nested CV on the real history, logged to MLflow (D-066, D-072, D-074, D-075).
+"""One model in nested CV on the real history, logged to MLflow (D-066, D-072, D-074 to D-076).
 
 Joins the feature table (T15, `data/features/`) to each target day's AQS label (2009-2024 parts
 only, cut at the period's end), then scores one tuned model next to persistence on the
 2019-2024 folds (D-065). Each outer year's setting is chosen on the three years before it
 (D-072). The report (each year's MAE and choice, every inner score; no 2025 number) goes to
 `data/reports/cv/`, and one MLflow run in the `pm25-cv` experiment holds the same (D-066). The
-LSTM reads its windows from the table's inputs, never its labels (D-075); its run also records
-the CPU seconds of every process, for the GPU question on #26.
+LSTM and the TCN read their windows from the table's inputs, never its labels (D-075, D-076);
+their runs also record the CPU seconds of every process, for the GPU question on #26.
 MLflow is imported inside the functions that log, as the tests do (2.4 s per import, #23).
 
     AWS_PROFILE=pm25 uv run python -m airwatch.training.run_models --model ridge
@@ -39,6 +39,7 @@ from airwatch.training.selection import mean_se
 from airwatch.training.sequence import (
     BATCH,
     DROPOUT,
+    KERNEL,
     MAX_EPOCHS,
     PATIENCE,
     RATE,
@@ -55,6 +56,7 @@ from airwatch.training.tuning import (
     tuned_lgbm,
     tuned_lstm,
     tuned_ridge,
+    tuned_tcn,
     tuned_xgb,
 )
 
@@ -68,6 +70,7 @@ MODELS: Mapping[str, Callable[[pd.DataFrame], Tuned]] = {
     "xgboost": lambda _table: tuned_xgb(),
     "lightgbm": lambda _table: tuned_lgbm(),
     "lstm": lambda table: tuned_lstm(inputs_from(table)),
+    "tcn": lambda table: tuned_tcn(inputs_from(table)),
 }
 BOOSTED: Mapping[str, Any] = {
     "learning_rate": BOOST_RATE,
@@ -87,6 +90,20 @@ FIXED: Mapping[str, Mapping[str, Any]] = {
         "batch": BATCH,
         "layers": 1,
         "dropout": DROPOUT,
+        "loss": "squared_error",
+        "seed": SEED,
+        "threads": THREADS,
+        "workers": LSTM_WORKERS,
+    },
+    "tcn": {
+        "max_epochs": MAX_EPOCHS,
+        "patience": PATIENCE,
+        "learning_rate": RATE,
+        "batch": BATCH,
+        "kernel": KERNEL,
+        "filters_per_block": 1,
+        "dropout": DROPOUT,
+        "dropout_at": "head",
         "loss": "squared_error",
         "seed": SEED,
         "threads": THREADS,

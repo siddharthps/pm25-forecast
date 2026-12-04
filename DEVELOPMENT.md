@@ -16,7 +16,7 @@ uv run mypy                            # strict; config in pyproject.toml
 uv run pytest                          # fast offline core suite, a worker per logical CPU (D-071; goal: median of 3 quiet runs under 35 s, D-057; -n 0 = serial); -m slow / -m live are opt-in
 SUITE_BUDGET_S=135 uv run pytest       # as CI does: fails if the run takes over 135 s (D-046, D-070)
 uv run pytest -m mlflow -n 0          # the tests that build a real MLflow store, about 10 s; their own CI job, a required check (D-068)
-uv run pytest -m lstm -n 0            # the LSTM's tests (torch, worker processes), about 25 s; their own CI job, a required check (D-075)
+uv run pytest -m lstm -n 0            # the LSTM's and the TCN's tests (torch, worker processes), about 35 s; their own CI job, a required check (D-075, D-076)
 uv run pytest tests/property --hypothesis-profile=explore   # fresh random search (default is derandomized)
 uv run pre-commit run --all-files      # every hook: gitleaks, markdownlint, Vale, Biome, docs check, terraform fmt
 node --test tests/site/                # the page's JavaScript tests (Node from .nvmrc)
@@ -85,6 +85,7 @@ AWS_PROFILE=pm25 uv run python -m airwatch.features.history  # the 2009–2024 f
 AWS_PROFILE=pm25 uv run python -m airwatch.training.run_cv   # the baselines in CV, 2019–2024 (D-065; reads only; needs the feature table; report in data/reports/cv/)
 AWS_PROFILE=pm25 uv run python -m airwatch.training.run_models --model ridge   # one model in nested CV, 2019–2024 (D-072; --model forest about 1.5 h); report in data/reports/cv/, one MLflow run
 AWS_PROFILE=pm25 uv run python -m airwatch.training.run_models --model lstm    # the LSTM, six single-thread fits at a time (D-075), about 41 min; also logs CPU seconds
+AWS_PROFILE=pm25 uv run python -m airwatch.training.run_models --model tcn     # the TCN, run as the LSTM (D-076), about 30 min
 uv run mlflow ui --backend-store-uri sqlite:///data/mlflow/mlflow.db   # the training logbook at http://localhost:5000 (D-066)
 AWS_PROFILE=pm25 uv run python -m airwatch.training.registry backup    # the logbook to models/mlflow/backup/: dry run; --apply acts (D-066)
 AWS_PROFILE=pm25 uv run python -m airwatch.training.registry promote --model-file F --method M --run-id R   # models/production.json: dry run; --apply acts (D-066)

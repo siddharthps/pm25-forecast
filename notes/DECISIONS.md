@@ -301,6 +301,10 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
   exceed 6 hours on CPU, and the owner would rather understand each model than add more.
 - **Status:** Active. **Frozen.** *2026-12-02:* "within one standard error" is defined, before any
   model's CV result, as the paired standard error (D-073); the rule is unchanged.
+  *2026-12-04 UTC (owner's choice):* the LSTM's and the TCN's window, given above as 14 days, is
+  tuned over 7, 14 and 28 days by nested CV (D-075, D-076), each grid chosen before that model's
+  first result, 14 included. Neither entry said so at the time (found at T21's close). The six
+  variants, the selection rule and the budget are unchanged.
 
 ---
 
@@ -412,6 +416,8 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
   All dates here are America/Chicago.
 - **Status:** Active, refined by D-050 (the 2026-11-25 review, held on 2026-11-23): the dates
   stand, the cut line can move once, at a check-in on 2026-12-12.
+  *2026-12-04 UTC:* the TCN, first on the cut line, is evaluated (T21, D-076), so it is not cut;
+  the map and AQS re-scoring remain on the line.
 
 ---
 
@@ -2623,6 +2629,61 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   it after the PR's first run).
   *2026-12-04 UTC:* merged in #182; `LSTM tests` and `MLflow tests` added to `protect-main`'s
   required checks (owner's OK; the other rules unchanged, compared before and after).
+
+---
+
+## D-076 · 2026-12-03 · The TCN: our own on D-075's harness, one filter per block, 3×3 (#27)
+
+- **Decision (owner's choices, 2026-12-03, before any TCN CV result; the recommended options):**
+  1. **Our own TCN on PyTorch's `Conv1d`, inside D-075's harness:** the same windows, Ridge's
+     preparation, label scaling, early stopping then a refit, seed, one thread, six fits side
+     by side. Only the network differs from the LSTM's.
+  2. **One causal dilated filter layer per block** (kernel 3; ReLU; a shortcut adding the
+     block's input, through a 1×1 filter where the widths differ). Dilations 1, 2, 4, 8 up to
+     the window: 2 blocks reach 7 days, 3 reach 15, 4 reach 31, so the reach covers each
+     window. A filter at a day reads only that day and earlier ones (zeros pad the start).
+  3. **The grid, 9 settings, simplest first** (ties go to the first, as D-072): window 7, 14,
+     28 days (the LSTM's) × 8, 16, 32 channels.
+  4. **Every untuned setting as the LSTM's (D-075 decision 5),** with dropout 0.2 **once,
+     on the last day's output before the head**, where the LSTM has it; none inside blocks.
+- **Facts (2026-12-03, owner's PC; random values at the largest fold's size, 41,651 rows ×
+  43 values per day, one thread; seconds per training pass, no score):**
+  - One filter per block: 0.65 to 2.04 s at 8 channels, 0.85 to 3.02 s at 16, 1.08 to 5.32 s
+    at 32, 1.93 to 11.38 s at 64 (window 7 to 28). The LSTM on the same terms: 0.49 to 5.36 s.
+  - The 9-setting grids' sums of one pass each: the LSTM's 16.5 s; channels 8/16/32 18.5 s
+    (1.12×), 16/32/64 33.1 s (2.01×). Scaled by the LSTM's 2.86 CPU-hours (D-075's Status),
+    if the passes match: about 3.2 and 5.7 CPU-hours. Two filters per block cost about twice
+    one (5.39 to 22.60 s at window 28).
+  - Packages: `pytorch-tcn` 1.2.3 (needs torch, last release 2025-04-07); `keras-tcn` 3.5.7
+    needs TensorFlow; `darts` 0.48.1 is a forecasting framework.
+- **Why:**
+  1. The comparison D-010 asks for (two deep-learning architectures) is fairest when only the
+     network differs; no package unreleased for 20 months, and every D-075 test keeps guarding
+     the harness.
+  2. One filter per block makes the reach equal each window: no day of it unseen, none past
+     it reading only padding, at half the cost of two.
+  3. 3.2 CPU-hours leaves room under D-010's 6 if the TCN trains longer than the LSTM; 8 to 32
+     channels span about the LSTM's sizes (32 channels, 28 days: about 15,000 weights; the
+     LSTM's hidden 32: 9,600, hidden 64: 27,000).
+  4. The untuned settings were fixed in D-075 before any LSTM result, so copying them favours
+     neither model, and early stopping sets each fit's length. Dropout in every block would
+     give the TCN 2 to 4 doses to the LSTM's one (the owner asked whether copying was fair).
+- **Alternatives (offered, not chosen):** the `pytorch-tcn` package; two filter layers per
+  block (reach 13, 29, 61 days; about 10 CPU-hours at the chosen grid); channels 16, 32, 64
+  (about 5.7 CPU-hours); a 14-day window only × 8, 16, 32, 64 channels (about 1.7 CPU-hours);
+  tuning dropout too (18 settings, about 6.4 CPU-hours); dropout in every block, or in both
+  places.
+- **Status:** Active. 2026-12-03. Applies D-010, D-072 and D-075 to T21; first on the cut line
+  (D-014, 2026-12-16).
+  *2026-12-04 UTC (T21), as built and run (`4f63fa1`):* the LSTM and the TCN share one
+  harness (`SequenceForecaster`); `main`'s code and this commit give byte-identical LSTM
+  forecasts. The TCN's tests carry the `lstm` marker (now "the torch tests"), so the `LSTM
+  tests` job runs both. One fit of the costliest setting (window 28, 32 channels) on the
+  largest fold: 157 s, 154 CPU seconds, best pass 16, stopped after 26 (the LSTM's costliest:
+  146 CPU seconds). The full search: 1,809 s wall, 7,544 CPU seconds (2.1 CPU-hours, under
+  D-010's 6); a rerun gave byte-identical reports and inner scores (162), the JSON equal but
+  for its run times. Windows of 14 days were chosen for 2019–2022 and 28 for 2023–2024; 2021
+  and 2022 chose the grid's widest (32 channels): kept, reported as limitations (D-010).
 
 ---
 

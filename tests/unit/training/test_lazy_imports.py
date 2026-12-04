@@ -19,6 +19,7 @@ MODULES = (
     "airwatch.training.run_cv",
     "airwatch.training.registry",
     "airwatch.training.skew",
+    "airwatch.training.airnow_gap",
 )
 
 

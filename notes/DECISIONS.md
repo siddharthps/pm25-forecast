@@ -2756,6 +2756,11 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   run times. A on GFS minus A on ERA5: 0.117 ± 0.062 (SE); B minus A on GFS: 0.364 ± 0.232.
   Mean MAE: persistence 3.525, A on ERA5 2.599, A on GFS 2.716, B 3.080. Report in
   `data/reports/skew/weather.json`.
+  *2026-12-04 (T22, the gap built):* `training.airnow_gap` makes AirNow days with the label's
+  rule and pairs them with the training labels (`run_cv.load_labels`), both raw: validation
+  judges AirNow against each monitor's current instrument (`AIRNOW_METHOD`), which would
+  misjudge older years, and the labels aren't validated either. It refuses an incomplete
+  download (checked against the manifest, each file's sha256) and any hour outside the period.
 
 ---
 

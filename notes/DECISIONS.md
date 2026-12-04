@@ -2750,6 +2750,12 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   #79's single writer copies them into `results.json`, so T22's `results.json` box is ticked
   when #79 lands. Offered, not chosen: B minus A on GFS, or B minus A on ERA5, as the key;
   T22 writing the two keys itself; building #79's writer inside T22.
+  *2026-12-04 (T22, the weather skew run, `d02e12e`):* the harness first reproduced T19's
+  2024 XGBoost fold MAE exactly; then 26 to 34 s for the six folds (1,758 exam rows, 272 to
+  308 a month), MLflow `6718b17a`; a rerun (`c5bd2e58`) gave an identical report but for its
+  run times. A on GFS minus A on ERA5: 0.117 ± 0.062 (SE); B minus A on GFS: 0.364 ± 0.232.
+  Mean MAE: persistence 3.525, A on ERA5 2.599, A on GFS 2.716, B 3.080. Report in
+  `data/reports/skew/weather.json`.
 
 ---
 

@@ -2665,6 +2665,15 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   places.
 - **Status:** Active. 2026-12-03. Applies D-010, D-072 and D-075 to T21; first on the cut line
   (D-014, 2026-12-16).
+  *2026-12-04 UTC (T21), as built and run (`4f63fa1`):* the LSTM and the TCN share one
+  harness (`SequenceForecaster`); `main`'s code and this commit give byte-identical LSTM
+  forecasts. The TCN's tests carry the `lstm` marker (now "the torch tests"), so the `LSTM
+  tests` job runs both. One fit of the costliest setting (window 28, 32 channels) on the
+  largest fold: 157 s, 154 CPU seconds, best pass 16, stopped after 26 (the LSTM's costliest:
+  146 CPU seconds). The full search: 1,809 s wall, 7,544 CPU seconds (2.1 CPU-hours, under
+  D-010's 6); a rerun gave byte-identical reports and inner scores (162), the JSON equal but
+  for its run times. Windows of 14 days were chosen for 2019–2022 and 28 for 2023–2024; 2021
+  and 2022 chose the grid's widest (32 channels): kept, reported as limitations (D-010).
 
 ---
 

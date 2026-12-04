@@ -19,7 +19,7 @@ from airwatch.training import tuning
 from airwatch.training.baselines import persistence
 from airwatch.training.cv import Forecaster, cross_validate
 from airwatch.training.models import SEED, forecaster, ridge
-from airwatch.training.sequence import LSTMForecaster, inputs_from
+from airwatch.training.sequence import LSTMForecaster, TCNForecaster, inputs_from
 from airwatch.training.tuning import (
     BOOST_COLUMNS,
     BOOST_RATE,
@@ -30,6 +30,7 @@ from airwatch.training.tuning import (
     LSTM_GRID,
     LSTM_WORKERS,
     RIDGE_GRID,
+    TCN_GRID,
     XGB_GRID,
     NoInnerRowsError,
     Setting,
@@ -39,10 +40,12 @@ from airwatch.training.tuning import (
     lgbm_at,
     lstm_at,
     ridge_at,
+    tcn_at,
     tuned_forest,
     tuned_lgbm,
     tuned_lstm,
     tuned_ridge,
+    tuned_tcn,
     tuned_xgb,
     xgb_at,
 )
@@ -334,6 +337,32 @@ def test_the_tuned_lstm_searches_d075s_grid_six_wide() -> None:
     fn = tuned.make(LSTM_GRID[7])
     assert isinstance(fn, LSTMForecaster)
     assert (fn.window, fn.hidden) == (28, 32)
+
+
+def test_the_tcn_grid_is_d076s_shortest_and_smallest_first() -> None:
+    """Window 7, 14, 28 days (the LSTM's) by 8, 16, 32 channels: on a tie the simplest wins."""
+    expected = [{"window": w, "channels": c} for w in (7, 14, 28) for c in (8, 16, 32)]
+    assert list(TCN_GRID) == expected
+
+
+def test_the_tcn_settings_reach_the_forecaster_with_the_lstms_training() -> None:
+    inputs = inputs_from(daily("2018-01-01", "2018-01-10"))
+    fn = tcn_at(inputs, {"window": 14.0, "channels": 32.0})
+    assert isinstance(fn, TCNForecaster)
+    assert (fn.window, fn.channels) == (14, 32)
+    assert isinstance(fn.channels, int)
+    assert (fn.max_epochs, fn.patience, fn.seed) == (100, 10, SEED)
+    pd.testing.assert_frame_equal(fn.inputs, inputs)
+
+
+def test_the_tuned_tcn_searches_d076s_grid_six_wide() -> None:
+    inputs = inputs_from(daily("2018-01-01", "2018-01-10"))
+    tuned = tuned_tcn(inputs)
+    assert tuned.grid == TCN_GRID
+    assert tuned.workers == LSTM_WORKERS
+    fn = tuned.make(TCN_GRID[7])
+    assert isinstance(fn, TCNForecaster)
+    assert (fn.window, fn.channels) == (28, 16)
 
 
 def test_tuning_runs_in_this_process_unless_asked() -> None:

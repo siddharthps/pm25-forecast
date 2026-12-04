@@ -18,6 +18,7 @@ MODULES = (
     "airwatch.training.run_models",
     "airwatch.training.run_cv",
     "airwatch.training.registry",
+    "airwatch.training.skew",
 )
 
 

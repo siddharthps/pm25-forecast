@@ -3196,6 +3196,14 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
   - 87 timeouts (the property test while shrinking) and 3 segfaults (LightGBM, as T19) count
     as killed; `main()`'s 105 are untested by design.
 - **Suites:** core 1,321 passed in 34.3 s (not a quiet timing); `-m lstm` 11 passed.
+- **Owner's review of D-075's additions:** label scaling, the `lstm` marker and job, and
+  `NoFiniteErrorError` all kept; `LSTM tests` to become a required check after the PR's first
+  run (D-075's Status).
+- **Timed (D-057; 2.8 % load, WSL stopped; three interleaved rounds, 18:50–18:54):** `main`
+  (`d8eb395`) 36.93 / 37.65 / 37.58 s, median **37.6 s**; `26-lstm` (`b7ebecf`) 38.30 /
+  38.26 / 38.16 s, median **38.3 s**. Both miss D-071's 35 s, but `main` is the code that timed
+  34.7 s this afternoon: the PC drifted, and T20 adds 0.7 s for 18 tests. The owner chose to
+  go on with the PRs; a later quiet check of `main` above 35 s becomes its own issue.
 
 ### Traps found
 

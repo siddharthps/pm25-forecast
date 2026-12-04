@@ -301,6 +301,10 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
   exceed 6 hours on CPU, and the owner would rather understand each model than add more.
 - **Status:** Active. **Frozen.** *2026-12-02:* "within one standard error" is defined, before any
   model's CV result, as the paired standard error (D-073); the rule is unchanged.
+  *2026-12-04 UTC (owner's choice):* the LSTM's and the TCN's window, given above as 14 days, is
+  tuned over 7, 14 and 28 days by nested CV (D-075, D-076), each grid chosen before that model's
+  first result, 14 included. Neither entry said so at the time (found at T21's close). The six
+  variants, the selection rule and the budget are unchanged.
 
 ---
 
@@ -412,6 +416,8 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
   All dates here are America/Chicago.
 - **Status:** Active, refined by D-050 (the 2026-11-25 review, held on 2026-11-23): the dates
   stand, the cut line can move once, at a check-in on 2026-12-12.
+  *2026-12-04 UTC:* the TCN, first on the cut line, is evaluated (T21, D-076), so it is not cut;
+  the map and AQS re-scoring remain on the line.
 
 ---
 

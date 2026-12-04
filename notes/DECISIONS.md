@@ -2742,6 +2742,14 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   total; they stay in B's training as blank cells (D-065's exam rows need only a label and
   `pm_mean_d1`; XGBoost takes blanks). The full AirNow download ran at about 0.6 s a file
   (about 8 hours), slower than its timing run.
+  *Refined 2026-12-04 (owner's choices, before any T22 result; each the recommended one):*
+  `results.json`'s `skew.weather_forecast_vs_observed_mae_gap` is A on GFS minus A on ERA5,
+  the mean of the six per-fold differences (`selection.paired`), the bottom-line page's
+  "forecast weather costs" exactly; B minus A on GFS is reported beside it as a second, named
+  figure, not that key. T22 writes its figures to `data/reports/skew/` and an MLflow run;
+  #79's single writer copies them into `results.json`, so T22's `results.json` box is ticked
+  when #79 lands. Offered, not chosen: B minus A on GFS, or B minus A on ERA5, as the key;
+  T22 writing the two keys itself; building #79's writer inside T22.
 
 ---
 

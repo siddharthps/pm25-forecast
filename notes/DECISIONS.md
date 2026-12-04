@@ -2614,6 +2614,11 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   7-day window was chosen in five of six years; 2021 chose the grid's corner (window 28,
   hidden 64), and 2019 and 2020 its widest memory at 7 days (64): kept, reported as
   limitations (D-010).
+  *2026-12-03 (owner's review):* both additions above kept, and a third, found by mutmut:
+  a stopping year with no finite error (blank labels, or training diverged) is refused with
+  `NoFiniteErrorError` instead of a fallback to the pass cap; before, it refitted for 0 passes,
+  an untrained net. The `LSTM tests` CI job is to be a required check on `main` (the owner sets
+  it after the PR's first run).
 
 ---
 

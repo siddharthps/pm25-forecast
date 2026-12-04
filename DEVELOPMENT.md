@@ -80,6 +80,7 @@ aws sso login --profile pm25           # AWS access (never use long-lived keys);
 uv run pytest -m live -o log_cli=true --log-cli-level=INFO   # opt-in real-API checks, counts only
 AWS_PROFILE=pm25 uv run python scripts/aqs_bulk.py           # AQS history to S3: dry run; --apply acts
 AWS_PROFILE=pm25 uv run python scripts/weather_bulk.py       # ERA5, GFS archive, CAMS history to S3 (paced): dry run; --apply acts
+AWS_PROFILE=pm25 uv run python scripts/airnow_bulk.py        # AirNow history 2019-05-28 to 2024-12-31 to S3 (D-077), about 4 h: dry run; --time-days 2 times it; --apply acts
 AWS_PROFILE=pm25 uv run python -m airwatch.weather.coverage  # every hour and value of that download (reads only; report in data/reports/weather/)
 AWS_PROFILE=pm25 uv run python scripts/cams_gap.py            # D-052's CAMS gap, about 1 h (reads only; --days 2 to time it; data/reports/cams_gap/)
 AWS_PROFILE=pm25 uv run python -m airwatch.features.history  # the 2009–2024 feature table (D-008, D-062), about 13 min (reads only; data/features/, report in data/reports/features/)

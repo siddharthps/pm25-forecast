@@ -2728,6 +2728,12 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   B against the main CV's 2024 fold as it stands; the gap on 2024 only, or on July to December
   2024 only; XGBoost's most-chosen setting; re-tuning B inside 2024.
 - **Status:** Active. 2026-12-04. Applies D-004, D-007, D-008, D-010 and D-051 to T22.
+  *2026-12-04 (T22, the download built):* AirNow's files changed `ValidDate` from `mm/dd/yy`
+  to `mm/dd/yyyy` at 2021-10-12 01 UTC (one format per file; a quarterly survey of 25 files
+  and a search for the switch). The parser takes exactly those two, one per file, and refuses
+  any other shape. The first file is 2019-05-28 15 UTC, so Phoenix's 2019-05-28 has at most 16
+  hours and fails the daily rule; it stays in the period, its 8 missing files counted. A 2-day
+  timing run: 0.30 s a file at a 0.25 s pace, so the full overlap is about 4 hours.
 
 ---
 

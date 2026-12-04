@@ -8,6 +8,7 @@ sites), `ValidDate`/`ValidTime` are UTC, and `AQSID` is the AQS site ID.
 import csv
 import io
 import logging
+from collections.abc import Callable
 from datetime import UTC, date, datetime
 from zoneinfo import ZoneInfo
 
@@ -94,6 +95,45 @@ def test_parsing_uses_the_header_not_column_positions() -> None:
     a, _ = parse_hourly_aqobs(text(), PUBLISHED)
     b, _ = parse_hourly_aqobs(out.getvalue(), PUBLISHED)
     pd.testing.assert_frame_equal(a, b)
+
+
+def with_dates(rewrite: Callable[[int, str], str]) -> str:
+    """The recording with each row's ValidDate rewritten by `rewrite(row_number, date)`."""
+    rows = list(csv.DictReader(io.StringIO(text())))
+    for i, r in enumerate(rows):
+        r["ValidDate"] = rewrite(i, r["ValidDate"])
+    out = io.StringIO()
+    w = csv.DictWriter(out, fieldnames=list(rows[0]), quoting=csv.QUOTE_ALL)
+    w.writeheader()
+    w.writerows(rows)
+    return out.getvalue()
+
+
+def two_digit_year(d: str) -> str:
+    month, day, year = d.split("/")
+    return f"{month}/{day}/{year[2:]}"
+
+
+def test_files_before_2021_10_12_with_two_digit_years_parse_to_the_same_times() -> None:
+    a, _ = parse_hourly_aqobs(text(), PUBLISHED)
+    b, _ = parse_hourly_aqobs(with_dates(lambda _i, d: two_digit_year(d)), PUBLISHED)
+    pd.testing.assert_frame_equal(a, b)
+    assert (b["time_utc"].dt.year == 2026).all()
+
+
+@pytest.mark.parametrize(
+    "rewrite",
+    [
+        lambda i, d: two_digit_year(d) if i == 0 else d,
+        lambda _i, d: d.replace("/", "-"),
+        lambda _i, d: "-".join(reversed(d.split("/"))),
+        lambda _i, _d: "",
+    ],
+    ids=["mixed in one file", "dashes", "year first", "blank"],
+)
+def test_a_date_in_any_other_shape_is_refused(rewrite: Callable[[int, str], str]) -> None:
+    with pytest.raises(ValueError, match="ValidDate"):
+        parse_hourly_aqobs(with_dates(rewrite), PUBLISHED)
 
 
 def test_published_before_the_hour_is_refused() -> None:

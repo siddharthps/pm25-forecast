@@ -50,20 +50,19 @@ gh workflow run mutmut.yml --ref <branch>  # the same on GitHub (UTC); results i
 Each survivor is killed by a new test or explained in the journal. Run it after changing a
 mutated module, before its merge.
 
-Timed in WSL (12 CPUs, 2026-11-24): `validation/checks.py` alone takes about 14 min (1,111
-mutants), `watchdog/handler.py` about 5 min, the whole list of 15 modules 22 to 36 min; on
-2026-12-02, T18's `training/models.py` and `training/tuning.py` together about 5 min (222
-mutants), and `training/selection.py` with `training/run_models.py` about 7 min (379, #171;
-`main()` is untested by design, `no tests` for its 98). A fixture shared by several tests
-(`scope="module"`) credits only the first test using it, so mutmut runs no other test on its
-mutants: keep fixtures per test in mutated modules' tests. To run only the modules a change
+Timed in WSL (12 CPUs, 2026-11-24): `validation/checks.py` alone takes about 14 min (1,111 mutants),
+`watchdog/handler.py` about 5 min, the whole list of 15 modules 22 to 36 min; on 2026-12-02, T18's
+`training/models.py` and `training/tuning.py` together about 5 min (222 mutants), and
+`training/selection.py` with `training/run_models.py` about 7 min (379, #171; `main()` is untested
+by design, `no tests` for its 98). On 2026-12-03, T20's four (`models`, `tuning`, `sequence`,
+`run_models`; 1,042 mutants) about 29 min: the LSTM's property test dominates. A fixture shared by
+several tests (`scope="module"`) credits only the first test using it, so mutmut runs no other test
+on its mutants: keep fixtures per test in mutated modules' tests. To run only the modules a change
 touched, narrow `only_mutate` in the WSL clone alone, never in a commit. A mutant that fails a
-property test can time out while Hypothesis shrinks: it counts as killed, but a quick unit test
-for the same rule saves minutes. The test
-selection includes `tests/integration`: without it, every mutant only those tests catch is
-reported as a survivor. `mutmut
-results` and `mutmut show` read the same `only_mutate` as the run: with a different list they
-show nothing.
+property test can time out while Hypothesis shrinks: it counts as killed, but a quick unit test for
+the same rule saves minutes. The test selection includes `tests/integration`: without it, every
+mutant only those tests catch is reported as a survivor. `mutmut results` and `mutmut show` read the
+same `only_mutate` as the run: with a different list they show nothing.
 
 Started from Git Bash on Windows, `wsl.exe` drops the quotes inside a `bash -c "…"` command and
 Git Bash rewrites `/mnt/c/…` paths. Put the commands in a script with Linux line endings and run

@@ -88,7 +88,8 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
     The units vary, so they must be checked per row.
   - **Overlap for measuring the gap:** AirNow files from 2019-05-28 against AQS, which gives about
     6.5 years.
-- **Status:** Active. Display obligations from the Data Use Guidelines → D-025.
+- **Status:** Active. Display obligations from the Data Use Guidelines → D-025. The gap's
+  period and rule: D-077 (2026-12-04).
   - *2026-11-19 (T5):* the live input uses the **hourly file product**, which needs no key and
     carries `AQSID`. The planned API history check wasn't needed, so the API window is still
     unconfirmed. Checked on a real file: `PM25` is the raw hourly value, times are UTC, and each
@@ -215,7 +216,7 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
   - Archived forecasts only: under 3 years of history, too thin for the deep-learning models.
   - No weather: likely weak, and cannot anticipate weather-driven changes.
 - **Status:** Active. The variables, the live run's forecast and the lead-time mapping are
-  settled in D-051 (2026-11-23).
+  settled in D-051 (2026-11-23). The variant's folds and comparison: D-077 (2026-12-04).
 
 ---
 
@@ -2684,6 +2685,49 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   D-010's 6); a rerun gave byte-identical reports and inner scores (162), the JSON equal but
   for its run times. Windows of 14 days were chosen for 2019–2022 and 28 for 2023–2024; 2021
   and 2022 chose the grid's widest (32 channels): kept, reported as limitations (D-010).
+
+---
+
+## D-077 · 2026-12-04 · Skew: monthly folds in 2024, three scores, the full AirNow overlap (#28)
+
+- **Decision (owner's choices, 2026-12-04, before any T22 result; each the recommended one):**
+  1. **Folds for the forecasts-only variant (D-007):** six expanding monthly folds inside 2024,
+     validating July to December. Fold *m* trains on target days from 2024-01-20 (the GFS
+     archive's first day) to the day before the last day of the month before *m*, and
+     validates on all of month *m*: D-008's rules (expanding window, 1-day gap, validate
+     forward) at month scale. No 2025 day is read.
+  2. **Three scores per fold, on the same validation rows:** **A** (the main approach: trained
+     on ERA5 from 2009-01-01 to the fold's cut-off) scored with ERA5 inputs and with GFS
+     inputs, and **B** (the variant: trained on GFS inputs from 2024-01-20 to the cut-off)
+     scored with GFS inputs. GFS inputs follow D-051's lead rule (`_previous_day3` for every
+     hour of D+1). A's two scores give the cost of forecast weather on one model; B against A
+     shows whether training on forecasts would have helped, with B's much shorter history
+     named as part of that gap. B stays ineligible for the headline (D-010).
+  3. **The AirNow-vs-AQS gap (D-004):** every day both exist inside the development period,
+     2019-05-28 (AirNow's first hourly file) to 2024-12-31, at the training monitors. Each side's
+     day uses the label's rule (co-located instruments averaged per hour, at least 18 hours;
+     D-032, D-062); reported as the mean absolute and the mean signed gap (AirNow minus AQS) to
+     `results.json`. A 2-day fetch is timed before the full download.
+  4. **One model and setting for A and B:** XGBoost (the lower mean CV MAE of the two GBMs,
+     D-010's rule: 2.355 against LightGBM's 2.359, ± 0.047 each) with the setting its 2024 fold
+     chose (grid place 16: `max_depth` 5, `min_child_weight` 5, 500 trees), fixed, no tuning.
+- **Facts (2026-12-04):** the GFS archive starts 2024-01-20 (`weather/bulk.py`); the
+  development feature table is ERA5-only (`data/features/dev-2009-2024.parquet`), so B and A's
+  GFS scores need a 2024 table built from `gfs_archive`. AirNow's hourly files carry `AQSID`
+  and need no key (D-004). About 2,040 overlap days, 24 files each.
+- **Why:**
+  1. Monthly folds keep D-008's rules and give six fold-to-fold scores, as the main CV has,
+     covering July's fireworks and early winter.
+  2. Only declared models are trained (D-010); A scored on both inputs isolates the weather
+     error without a new variant.
+  3. The full overlap covers every season and the smoke years; the gap is quoted as "the" gap.
+  4. Fixing the setting makes the training data the only difference between A and B, as #28
+     asks ("the best GBM config is reused").
+- **Alternatives (offered, not chosen):** one H1→H2 split; two quarterly folds; a short-history
+  ERA5 model C to isolate the weather source (a new variant after CV results, against D-010);
+  B against the main CV's 2024 fold as it stands; the gap on 2024 only, or on July to December
+  2024 only; XGBoost's most-chosen setting; re-tuning B inside 2024.
+- **Status:** Active. 2026-12-04. Applies D-004, D-007, D-008, D-010 and D-051 to T22.
 
 ---
 

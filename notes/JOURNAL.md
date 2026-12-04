@@ -3172,9 +3172,9 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
   Eight planted mistakes (windows forward, preparation on every day, no refit, patience off
   by one, threads, the label in the inputs, the pool out of order, the scale not undone) each
   fail a named test.
-- **Small timed run** (window 28, hidden 64, the 2024 fold, 41,661 rows): 147 s on one thread,
-  best pass 8 of 18. **Full search** 15:37–16:18: 2,471 s, 10,278 CPU seconds (2.9 CPU-hours,
-  under D-010's 6), MLflow `3ac60c1d`. **Rerun** 16:19–17:00 (`eb8171c6`): report and 162
+- **Small timed run** (window 28, hidden 64, the 2024 fold, 41,661 rows): 147 s, 146 CPU seconds,
+  one thread, best pass 8 of 18. **Full search** 15:37–16:18: 2,471 s, 10,278 CPU seconds (2.9
+  CPU-hours, under D-010's 6), MLflow `3ac60c1d`. **Rerun** 16:19–17:00 (`eb8171c6`): report and 162
   inner scores byte-identical, the JSON equal but for its run times. Results are in
   `data/reports/cv/` and MLflow, not here (D-043); grid-edge choices are limitations (D-075's
   Status).

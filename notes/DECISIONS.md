@@ -2734,6 +2734,14 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   any other shape. The first file is 2019-05-28 15 UTC, so Phoenix's 2019-05-28 has at most 16
   hours and fails the daily rule; it stays in the period, its 8 missing files counted. A 2-day
   timing run: 0.30 s a file at a 0.25 s pace, so the full overlap is about 4 hours.
+  *2026-12-04 (T22, the GFS table built):* `features.history --weather gfs_archive`, the same
+  builder on the archived GFS rows (each available 18 h after its run, D-051): 3,470 rows (10
+  monitors x 347 days, 2024-01-20 to 2024-12-31), every PM2.5, calendar and monitor column
+  identical to the ERA5 table's on the same rows, all 10 weather columns different. The
+  archive's first 36 hours are blank, so 2024-01-20 has no weather and 2024-01-21 no rain
+  total; they stay in B's training as blank cells (D-065's exam rows need only a label and
+  `pm_mean_d1`; XGBoost takes blanks). The full AirNow download ran at about 0.6 s a file
+  (about 8 hours), slower than its timing run.
 
 ---
 

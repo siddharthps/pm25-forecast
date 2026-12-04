@@ -8,11 +8,17 @@ The 2025 test year is never read (D-008): only parts for 2009-2024 are fetched, 
 after the last development day's local midnight is dropped. ERA5's parts are UTC years, so the
 last local day, 2024-12-31, gets 17 of its 24 weather hours and its weather features are blank.
 
+With `--weather gfs_archive` it builds T22's second table instead (D-077): the same AQS PM2.5
+with the archived GFS forecasts as weather, for 2024-01-20 (the archive's first day) to
+2024-12-31. The builder keeps only runs published before each issue time (D-051, D-062), so
+only the weather columns can differ from the ERA5 table's.
+
     AWS_PROFILE=pm25 uv run python -m airwatch.features.history   # about 13 min
 """
 
 from __future__ import annotations
 
+import argparse
 import io
 import json
 import logging
@@ -33,7 +39,7 @@ from airwatch.observations.sites import TRAINING_SITES
 from airwatch.storage import S3Store
 from airwatch.timeutil import local_day_window_utc
 from airwatch.validation.report import load_aqs_bulk
-from airwatch.weather.bulk import Part
+from airwatch.weather.bulk import ARCHIVE_START, Part
 from airwatch.weather.openmeteo import Source
 
 if TYPE_CHECKING:
@@ -42,12 +48,15 @@ if TYPE_CHECKING:
 __all__ = [
     "DEV_FIRST",
     "DEV_LAST",
+    "GFS_TABLE_NAME",
     "TABLE_NAME",
     "MissingPartError",
     "TableShapeError",
+    "WeatherSourceError",
     "check_table",
     "dev_days",
     "dev_end_utc",
+    "gfs_days",
     "load_inputs",
     "run",
     "summarise",
@@ -59,6 +68,10 @@ DEV_FIRST = date(2009, 1, 1)
 DEV_LAST = date(2024, 12, 31)
 DEV_YEARS = range(DEV_FIRST.year, DEV_LAST.year + 1)
 TABLE_NAME = f"dev-{DEV_FIRST.year}-{DEV_LAST.year}.parquet"
+GFS_TABLE_NAME = f"gfs-{DEV_LAST.year}.parquet"
+HISTORY_WEATHER = (Source.ERA5, Source.GFS_ARCHIVE)
+REPORT_STEMS = {Source.ERA5: "features", Source.GFS_ARCHIVE: f"features-gfs-{DEV_LAST.year}"}
+TABLE_NAMES = {Source.ERA5: TABLE_NAME, Source.GFS_ARCHIVE: GFS_TABLE_NAME}
 OUT_DIR = Path("data/features")
 REPORT_DIR = Path("data/reports/features")
 
@@ -71,10 +84,20 @@ class TableShapeError(ReportableError):
     """The feature table isn't one row per (monitor, target day) with D-062's columns."""
 
 
+class WeatherSourceError(ReportableError):
+    """A history table asked for weather other than ERA5 or the GFS archive."""
+
+
 def dev_days() -> list[date]:
     """Every target day of the development period, in order."""
     n = (DEV_LAST - DEV_FIRST).days + 1
     return [DEV_FIRST + timedelta(days=i) for i in range(n)]
+
+
+def gfs_days() -> list[date]:
+    """Every target day of the GFS-archive table: the archive's first day to DEV_LAST."""
+    n = (DEV_LAST - ARCHIVE_START).days + 1
+    return [ARCHIVE_START + timedelta(days=i) for i in range(n)]
 
 
 def dev_end_utc(tz: ZoneInfo) -> datetime:
@@ -83,16 +106,26 @@ def dev_end_utc(tz: ZoneInfo) -> datetime:
 
 
 def load_inputs(
-    store: S3Store, sites: Sequence[str], tz: ZoneInfo, *, years: range = DEV_YEARS
+    store: S3Store,
+    sites: Sequence[str],
+    tz: ZoneInfo,
+    *,
+    years: range = DEV_YEARS,
+    weather: Source = Source.ERA5,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """AQS hourly PM2.5 and ERA5 weather for `sites` and `years`, cut at the period's end."""
+    """AQS hourly PM2.5 and `weather` (ERA5 or the GFS archive) for `sites` and `years`, cut at
+    the period's end."""
+    if weather not in HISTORY_WEATHER:
+        raise WeatherSourceError(
+            f"history weather must be era5 or gfs_archive, not {weather.value}"
+        )
     end = dev_end_utc(tz)
     pm, _ = load_aqs_bulk(store, years=years)
     pm = pm[pm["time_utc"] < end].reset_index(drop=True)
     frames = []
     for site in sites:
         for year in years:
-            key = Part(Source.ERA5, site, year).key
+            key = Part(weather, site, year).key
             raw = store.get(key)
             if raw is None:
                 raise MissingPartError(f"weather part missing: {key}")
@@ -166,28 +199,42 @@ def run(  # noqa: PLR0913  (the store, the period, and where to write)
     out_dir: Path,
     report_dir: Path,
     years: range = DEV_YEARS,
+    weather: Source = Source.ERA5,
 ) -> dict[str, Any]:
     """Load, build, check, then save the table and its report. Returns the summary."""
-    pm, wx = load_inputs(store, sites, tz, years=years)
+    pm, wx = load_inputs(store, sites, tz, years=years, weather=weather)
     table = build_features(pm, wx, days, sites=sites, tz=tz)
     check_table(table, sites, days)
     out_dir.mkdir(parents=True, exist_ok=True)
-    table.to_parquet(out_dir / TABLE_NAME, index=False)
+    table.to_parquet(out_dir / TABLE_NAMES[weather], index=False)
     summary = summarise(table)
     report_dir.mkdir(parents=True, exist_ok=True)
-    (report_dir / "features.json").write_text(json.dumps(summary, indent=1) + "\n", "utf-8")
-    (report_dir / "features.md").write_text(render_markdown(summary), "utf-8")
+    stem = REPORT_STEMS[weather]
+    (report_dir / f"{stem}.json").write_text(json.dumps(summary, indent=1) + "\n", "utf-8")
+    (report_dir / f"{stem}.md").write_text(render_markdown(summary), "utf-8")
     return summary
 
 
 def main() -> int:  # pragma: no cover  (real edges only)
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--weather", choices=[s.value for s in HISTORY_WEATHER], default="era5")
+    weather = Source(parser.parse_args().weather)
+    days = dev_days() if weather is Source.ERA5 else gfs_days()
+    years = DEV_YEARS if weather is Source.ERA5 else range(DEV_LAST.year, DEV_LAST.year + 1)
     configure()
     settings = get_settings()
     session = boto3.Session(profile_name=settings.aws_profile, region_name=settings.aws_region)
     store = S3Store(session.client("s3"), settings.data_bucket)
     started = time.perf_counter()
     summary = run(
-        store, TRAINING_SITES, settings.city_tz, dev_days(), out_dir=OUT_DIR, report_dir=REPORT_DIR
+        store,
+        TRAINING_SITES,
+        settings.city_tz,
+        days,
+        out_dir=OUT_DIR,
+        report_dir=REPORT_DIR,
+        years=years,
+        weather=weather,
     )
     log.info(
         "%d rows (%d complete) in %.0f s at %s; table %s, report %s",
@@ -195,8 +242,8 @@ def main() -> int:  # pragma: no cover  (real edges only)
         summary["complete_rows"],
         time.perf_counter() - started,
         datetime.now(UTC).isoformat(timespec="seconds"),
-        OUT_DIR / TABLE_NAME,
-        REPORT_DIR / "features.md",
+        OUT_DIR / TABLE_NAMES[weather],
+        REPORT_DIR / f"{REPORT_STEMS[weather]}.md",
     )
     return 0
 

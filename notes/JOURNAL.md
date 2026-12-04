@@ -3286,6 +3286,7 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
 
 ### Next
 
-1. **PRs on the owner's OK:** `27-tcn` first, then this branch, which takes `main` in (the
-   `DEVELOPMENT.md` lines) and marks T21 closed in `todo.md` and `plan.md`.
+1. **Done:** #185 merged (`1adf3fe`, `main`'s CI green), #27 closed; this branch took `main` in
+   (the two `DEVELOPMENT.md` lines combined; the merge changes only records files) and marks
+   T21 closed. Its PR on the owner's OK.
 2. **T22 (skew measurements),** then #81, #79; re-ask `bagging_freq` in a new form.

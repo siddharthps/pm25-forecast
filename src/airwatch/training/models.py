@@ -43,6 +43,7 @@ __all__ = [
     "forecaster",
     "forest",
     "lgbm",
+    "prepared",
     "ridge",
     "xgb",
 ]
@@ -56,15 +57,16 @@ BOOST_RATE = 0.05
 BOOST_COLUMNS = 0.8
 
 
-def ridge(alpha: float) -> Pipeline:
+def prepared() -> ColumnTransformer:
+    """Ridge's preparation, also the LSTM's (D-075): blanks filled with the training median and
+    flagged, numbers scaled, the monitor and the day of week one-hot (an unseen monitor: none)."""
     from sklearn.compose import ColumnTransformer  # noqa: PLC0415
     from sklearn.impute import SimpleImputer  # noqa: PLC0415
-    from sklearn.linear_model import Ridge  # noqa: PLC0415
-    from sklearn.pipeline import Pipeline, make_pipeline  # noqa: PLC0415
+    from sklearn.pipeline import make_pipeline  # noqa: PLC0415
     from sklearn.preprocessing import OneHotEncoder, StandardScaler  # noqa: PLC0415
 
     numbers = [c for c in FEATURES if c not in RIDGE_CATEGORIES]
-    prepare = ColumnTransformer(
+    return ColumnTransformer(
         [
             (
                 "numbers",
@@ -76,7 +78,13 @@ def ridge(alpha: float) -> Pipeline:
             ("categories", OneHotEncoder(handle_unknown="ignore"), list(RIDGE_CATEGORIES)),
         ]
     )
-    return Pipeline([("prepare", prepare), ("model", Ridge(alpha=alpha))])
+
+
+def ridge(alpha: float) -> Pipeline:
+    from sklearn.linear_model import Ridge  # noqa: PLC0415
+    from sklearn.pipeline import Pipeline  # noqa: PLC0415
+
+    return Pipeline([("prepare", prepared()), ("model", Ridge(alpha=alpha))])
 
 
 def _coded() -> ColumnTransformer:

@@ -1,4 +1,5 @@
-"""Nested tuning in time for Ridge, Random Forest, XGBoost and LightGBM (#24, #25; D-072, D-074).
+"""Nested tuning in time for Ridge, Random Forest, XGBoost, LightGBM and the LSTM (D-072, D-074,
+D-075; #24, #25, #26).
 
 `Tuned` is a CV forecaster. It gets the outer fold's training rows (every year before the outer
 year Y, the gap day dropped) and Y's rows to forecast, whose labels it never reads. Inside the
@@ -7,13 +8,19 @@ with the gap day, on the same exam rows as the outer CV (a label and a persisten
 The setting with the lowest mean MAE is refitted on all the training rows and forecasts Y; on
 an exact tie the first in the grid wins, and the grids list the most regularised first.
 XGBoost and LightGBM share a learning rate and a column share, and search matched tree sizes
-(D-074).
+(D-074). The LSTM searches window length by memory size, its 54 fits per outer year spread
+over six single-thread worker processes; each fit's result doesn't depend on where it runs, so
+the scores, the choice and the forecasts are those of one process (D-075).
 """
 
 from __future__ import annotations
 
+import multiprocessing
+import time
 from collections.abc import Callable, Mapping, Sequence
+from concurrent.futures import ProcessPoolExecutor
 from datetime import date, timedelta
+from functools import partial
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -30,6 +37,7 @@ from airwatch.training.models import (
     ridge,
     xgb,
 )
+from airwatch.training.sequence import LSTMForecaster
 from airwatch.training.split import DEV_FIRST, GAP_DAYS, Fold, fold_masks
 
 if TYPE_CHECKING:
@@ -43,17 +51,22 @@ __all__ = [
     "INNER_COLUMNS",
     "INNER_YEARS",
     "LGBM_GRID",
+    "LSTM_GRID",
+    "LSTM_WORKERS",
     "RIDGE_GRID",
     "XGB_GRID",
     "NoInnerRowsError",
     "Setting",
     "Tuned",
+    "forecast_job",
     "forest_at",
     "inner_folds",
     "lgbm_at",
+    "lstm_at",
     "ridge_at",
     "tuned_forest",
     "tuned_lgbm",
+    "tuned_lstm",
     "tuned_ridge",
     "tuned_xgb",
     "xgb_at",
@@ -84,6 +97,10 @@ LGBM_GRID: tuple[Setting, ...] = tuple(
     for rows in BOOST_LEAF_ROWS
     for trees in BOOST_TREES
 )
+LSTM_GRID: tuple[Setting, ...] = tuple(
+    {"window": window, "hidden": hidden} for window in (7, 14, 28) for hidden in (16, 32, 64)
+)
+LSTM_WORKERS = 6
 
 
 class NoInnerRowsError(ReportableError):
@@ -114,12 +131,32 @@ def _outer_year(valid: pd.DataFrame) -> int:
     return int(years[0])
 
 
-class Tuned:
-    """A CV forecaster choosing its setting by nested tuning; keeps every choice and score."""
+def forecast_job(
+    fn: Forecaster, fit: pd.DataFrame, scored: pd.DataFrame
+) -> tuple[np.ndarray, float]:
+    """One inner fit: the forecasts for `scored`, in its order, and the CPU seconds spent."""
+    started = time.process_time()
+    yhat = pd.Series(fn(fit, scored)).reindex(scored.index).to_numpy(float)
+    return yhat, time.process_time() - started
 
-    def __init__(self, grid: Sequence[Setting], make: Callable[[Setting], Forecaster]) -> None:
+
+class Tuned:
+    """A CV forecaster choosing its setting by nested tuning; keeps every choice and score.
+
+    With `workers` above 1 the inner fits run in that many fresh processes; `make` must then
+    return forecasters that pickle, and `worker_cpu` sums the CPU seconds spent in them."""
+
+    def __init__(
+        self,
+        grid: Sequence[Setting],
+        make: Callable[[Setting], Forecaster],
+        *,
+        workers: int = 1,
+    ) -> None:
         self.grid = tuple(grid)
         self.make = make
+        self.workers = workers
+        self.worker_cpu = 0.0
         self.chosen: dict[int, Setting] = {}
         self._inner: list[dict[str, float]] = []
 
@@ -139,12 +176,15 @@ class Tuned:
                 splits.append((fold.year, train[fit_mask], scored))
         if not splits:
             raise NoInnerRowsError(f"no_inner_rows: {year}")
+        jobs = [
+            (self.make(setting), fit, scored) for setting in self.grid for _, fit, scored in splits
+        ]
+        results = iter(self._run(jobs))
         means = []
-        for place, setting in enumerate(self.grid):
-            fn = self.make(setting)
+        for place, _setting in enumerate(self.grid):
             maes = []
-            for inner_year, fit, scored in splits:
-                yhat = pd.Series(fn(fit, scored)).reindex(scored.index).to_numpy(float)
+            for inner_year, _fit, scored in splits:
+                yhat, _cpu = next(results)
                 mae = float(np.mean(np.abs(yhat - scored["label"].to_numpy(float))))
                 maes.append(mae)
                 self._inner.append(
@@ -160,6 +200,18 @@ class Tuned:
         best = self.grid[int(np.argmin(means))]
         self.chosen[year] = best
         return self.make(best)(train, valid)
+
+    def _run(
+        self, jobs: list[tuple[Forecaster, pd.DataFrame, pd.DataFrame]]
+    ) -> list[tuple[np.ndarray, float]]:
+        """Every job's result, in the jobs' order, here or in `workers` fresh processes."""
+        if self.workers == 1:
+            return [forecast_job(*job) for job in jobs]
+        spawn = multiprocessing.get_context("spawn")
+        with ProcessPoolExecutor(self.workers, mp_context=spawn) as pool:
+            out = list(pool.map(forecast_job, *zip(*jobs, strict=True)))
+        self.worker_cpu += sum(cpu for _, cpu in out)
+        return out
 
 
 def ridge_at(setting: Setting) -> Pipeline:
@@ -194,6 +246,11 @@ def lgbm_at(setting: Setting) -> Pipeline:
     )
 
 
+def lstm_at(inputs: pd.DataFrame, setting: Setting) -> LSTMForecaster:
+    """The LSTM for one of D-075's settings: windows from `inputs`, D-075's training."""
+    return LSTMForecaster(inputs, window=int(setting["window"]), hidden=int(setting["hidden"]))
+
+
 def tuned_ridge() -> Tuned:
     """Ridge over D-072's 13 alphas."""
     return Tuned(RIDGE_GRID, lambda s: forecaster(lambda: ridge_at(s)))
@@ -212,3 +269,8 @@ def tuned_xgb() -> Tuned:
 def tuned_lgbm() -> Tuned:
     """LightGBM over D-074's 27 settings."""
     return Tuned(LGBM_GRID, lambda s: forecaster(lambda: lgbm_at(s)))
+
+
+def tuned_lstm(inputs: pd.DataFrame) -> Tuned:
+    """The LSTM over D-075's 9 settings, six single-thread fits at a time."""
+    return Tuned(LSTM_GRID, partial(lstm_at, inputs), workers=LSTM_WORKERS)

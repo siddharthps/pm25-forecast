@@ -37,6 +37,7 @@ dev = [
     "pyyaml>=6.0.3",
     "ruff>=0.17.5",
     "scikit-learn>=1.9.1",
+    "torch>=2.15.0",
     "types-jsonschema>=4.26.0.20261006",
     "types-pyyaml>=6.0.12.20261113",
     "xgboost-cpu>=3.4.1",
@@ -59,6 +60,16 @@ required-version = ">=0.13.9"
 # It lives here so every uv command agrees: the weekly job, CI's `uv lock --check` and a local
 # `uv lock` (D-063, refining D-056). An urgent release is exempted per package (DEVELOPMENT.md).
 exclude-newer = "7 days"
+
+# PyTorch's CPU-only build, for torch alone (T20, D-075): PyPI's Linux torch pulls the NVIDIA
+# GPU libraries, as `xgboost` did in T19. `explicit` keeps every other package on PyPI.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
 
 # ---------------------------------------------------------------------------
 # Ruff: lint + format. It covers every folder by default; nothing is excluded,
@@ -170,7 +181,7 @@ addopts = [
     "--strict-markers",
     "--strict-config",
     "-m",
-    "not slow and not live and not mlflow",
+    "not slow and not live and not mlflow and not lstm",
     "-n",
     "auto",
     "--dist",
@@ -219,6 +230,7 @@ only_mutate = [
     "src/airwatch/training/tuning.py",
     "src/airwatch/training/selection.py",
     "src/airwatch/training/run_models.py",
+    "src/airwatch/training/sequence.py",
 ]
 also_copy = [
     ".claude/",

@@ -2544,6 +2544,82 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   years, and LightGBM its most trees (1,500, at 8 leaves) in 2019 and 2020: kept, reported as
   limitations (D-010).
 
+## D-075 · 2026-12-03 · The LSTM: PyTorch on CPU, windows of inputs, a 3×3 grid, six-wide (#26)
+
+- **Decision (owner's choices, 2026-12-03, before any LSTM CV result; the recommended options):**
+  1. **PyTorch, from its CPU-only index for `torch` alone,** a dev dependency (the daily run
+     doesn't install it).
+  2. **A window is the monitor's last N days of inputs,** its own day last, read from every
+     day's features with no label in them: early-January windows hold the gap day's inputs, as
+     the live run's would. A window never reads a later day; days before a monitor's first are
+     zeros with a "padded" flag. A new property guards it: no later input and no label from the
+     gap day on moves a forecast, an inner score or the choice.
+  3. **One shared model, with Ridge's preparation** (`models.prepared`): blanks filled with the
+     training median and flagged, numbers scaled, the monitor and the day of week one-hot (an
+     unseen monitor: none), fitted on the rows being trained on.
+  4. **The grid, 9 settings, simplest first** (ties go to the first, as D-072): window 7, 14,
+     28 days × hidden size 16, 32, 64.
+  5. **Fixed training:** the latest year of the training rows decides when to stop (up to 100
+     passes, stop after 10 without a lower MAE there), then a fresh model is refitted on all
+     the training rows for the best pass count; Adam at 0.001, batches of 256, one LSTM layer,
+     dropout 0.2 on its last output, squared-error loss (as the trees), seed 20261202, one
+     thread, PyTorch's deterministic mode.
+  6. **Six fits side by side,** each in its own process on one thread (`Tuned(workers=6)`); a
+     fit's result doesn't depend on where it runs.
+- **Added while building (agent's, following the above; owner to review):**
+  - **The label is scaled too** (mean 0, spread 1 on the rows trained on; forecasts scaled
+    back). Unscaled, a test LSTM's forecasts stayed near 0 against labels near 20 after 40
+    passes: it spent its passes climbing to the label's level.
+  - **The LSTM's tests carry the `lstm` marker** and run in their own CI job, as MLflow's do
+    (D-068): `torch` costs 4.6 s per import, paid by each test worker that loads it, and the
+    core suite is 0.3 s under D-071's goal (#178). `tests/lstm_guard.py` fails any other test
+    that loads `torch`. mutmut keeps them (its own `-m`).
+- **Facts (2026-12-03, owner's PC: 6 cores, 12 logical CPUs, 32 GB; times only, no score):**
+  - `torch` 2.15.0 (2026-10-28): on PyPI, Linux, a 539 MB wheel plus four NVIDIA packages; on
+    PyTorch's CPU index 210 MB (Linux), 127 MB (Windows). The index publishes upload times, so
+    D-063's 7-day wait applies; the lock holds no NVIDIA package.
+  - The feature table has one row per monitor per day, no day missing (10 monitors,
+    2009–2024); every 2019–2024 scored row has a full 28-day window.
+  - The largest fold (41,651 training rows, 42 inputs per day): one pass 0.6 s (window 14,
+    hidden 16) to 2.3 s (window 28, hidden 64) on 6 threads. Early stopping (train 2009–2022,
+    stop on 2023): best pass 24 to 31, ending 10 later; 28 to 199 s per fit on one thread.
+  - Seeded fits repeat bit for bit on the same thread count; across 1, 2, 6 and 12 threads
+    they differ by at most 6e-8. One thread spends a third of the CPU time of six for the same
+    fit (2.1 s against 6.1 s).
+  - Estimate for the nested search: about 5 CPU-hours (D-010's cap: 6 h), about 1 h wall
+    six-wide.
+- **Why:**
+  1. The `xgboost-cpu` reasoning of D-074: no GPU code to download on every cold CI cache.
+     Writing the training loop ourselves keeps the thread count, the determinism switch and
+     the batch order in our hands.
+  2. The CV then tests the model the daily run would use. D-008 is about labels: inputs dated
+     up to a row's day were known when it was forecast.
+  3. One tested preparation instead of two; with ten monitors, one-hot needs no unknown slot.
+  4. A 7-day window re-reads what the table already summarises (D-1 to D-3 and 7-day means):
+     it is the baseline that shows whether longer memory helps. The grid fits the time cap.
+  5. Early stopping chooses how long to train at a fixed rate, as the tree count does in
+     D-074. The refit lets each forecast's model learn from the year just before it.
+  6. Same results as one process, about 1 h per search instead of 2 to 5, and the least CPU.
+- **Alternatives (offered, not chosen):** PyTorch from PyPI; Keras on TensorFlow; Keras 3 on
+  PyTorch; windows stopped at the gap day; short windows dropped instead of padded; past labels
+  in the window; a learned monitor embedding; a model per monitor; dropout 0 or 0.3 in the grid
+  (18 settings); window 14, 28 × hidden 16, 64 (4); windows 14, 28, 56 (9); no refit after
+  stopping; absolute-error loss; one fit at a time on 6 threads, or on 1.
+- **Status:** Active. 2026-12-03. Applies D-010 and D-072 to T20; the grid is posted on #26.
+  *2026-12-03 UTC (T20), as built and run (`21517d3`):* one fit of the costliest setting
+  (window 28, hidden 64) on the largest fold took 147 s on one thread (best pass 8, stopped
+  after 18; the scaled label settles sooner than the unscaled prototype's 24–31). The full
+  search: 2,471 s wall, 10,278 CPU seconds (2.9 CPU-hours, under D-010's 6 h); a rerun gave
+  byte-identical reports and inner scores (162), the JSON equal but for its run times. The
+  7-day window was chosen in five of six years; 2021 chose the grid's corner (window 28,
+  hidden 64), and 2019 and 2020 its widest memory at 7 days (64): kept, reported as
+  limitations (D-010).
+  *2026-12-03 (owner's review):* both additions above kept, and a third, found by mutmut:
+  a stopping year with no finite error (blank labels, or training diverged) is refused with
+  `NoFiniteErrorError` instead of a fallback to the pass cap; before, it refitted for 0 passes,
+  an untrained net. The `LSTM tests` CI job is to be a required check on `main` (the owner sets
+  it after the PR's first run).
+
 ---
 
 ## Open questions (to settle, then move into a D-entry)

@@ -292,3 +292,13 @@ def test_the_mlflow_tests_run_in_their_own_ci_job() -> None:
     runs = [s.get("run", "") for s in jobs[0]["steps"]]
     assert "uv sync --frozen" in runs
     assert "uv run --frozen pytest -m mlflow -n 0" in runs
+
+
+def test_the_lstm_tests_run_in_their_own_ci_job() -> None:
+    """D-075: the tests that load torch (4.6 s per import) or start worker processes run on
+    every PR, outside the core suite."""
+    jobs = [j for j in load_yaml(CI)["jobs"].values() if j.get("name") == "LSTM tests"]
+    assert len(jobs) == 1, "ci.yml needs exactly one job named 'LSTM tests' (D-075)"
+    runs = [s.get("run", "") for s in jobs[0]["steps"]]
+    assert "uv sync --frozen" in runs
+    assert "uv run --frozen pytest -m lstm -n 0" in runs

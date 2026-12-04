@@ -11,7 +11,8 @@ worker pays the import instead of two or three (#124: about 2 s off the suite, p
 MLflow is the same (#23): about 2.4 s to import through the `tracking` fixture, and 4 to 10 s
 to build each new store (about 80 migration steps), so the run builds one `mlflow_template`
 under a file lock and each test copies it. Those tests carry `mlflow` and run outside the core
-suite, in their own CI job (D-068).
+suite, in their own CI job (D-068). torch is the same (4.6 s): the LSTM's tests carry `lstm`, and
+`tests.lstm_guard` fails any other test that loads it (D-075).
 
 Groups don't take effect yet: with pytest 9.2, xdist 3.8.0 drops them, so `--dist loadgroup`
 sends no group to one worker. Upstream's fix awaits a release (D-069);
@@ -26,7 +27,7 @@ import pytest
 from filelock import FileLock
 from hypothesis import settings
 
-pytest_plugins = ["pytester", "tests.suite_budget"]
+pytest_plugins = ["pytester", "tests.suite_budget", "tests.lstm_guard"]
 
 settings.register_profile("default", derandomize=True, print_blob=True)
 settings.register_profile("explore", max_examples=2_000, print_blob=True)

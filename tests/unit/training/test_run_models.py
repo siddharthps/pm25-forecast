@@ -23,8 +23,10 @@ from airwatch.features.history import TABLE_NAME
 from airwatch.training import run_cv, run_models
 from airwatch.training.cv import Forecaster
 from airwatch.training.models import SEED
+from airwatch.training.sequence import LSTMForecaster
 from airwatch.training.split import TestYearError
 from airwatch.training.tuning import Setting, Tuned
+from tests.unit.training.test_sequence import daily
 from tests.unit.training.test_tuning import GRID, constant, days_table
 
 LABELS = dict.fromkeys(range(2009, 2025), 50.0) | {2022: 56.0}
@@ -127,8 +129,8 @@ def test_the_report_holds_the_summary_and_the_inner_scores(
 
 def test_the_command_takes_one_known_model() -> None:
     assert run_models.parse_args(["--model", "forest"]).model == "forest"
-    assert sorted(run_models.MODELS) == ["forest", "lightgbm", "ridge", "xgboost"]
-    for argv in (["--model", "lstm"], []):
+    assert sorted(run_models.MODELS) == ["forest", "lightgbm", "lstm", "ridge", "xgboost"]
+    for argv in (["--model", "tcn"], []):
         with pytest.raises(SystemExit) as exit_info:
             run_models.parse_args(argv)
         assert exit_info.value.code == 2, argv
@@ -188,3 +190,26 @@ def test_each_model_logs_its_fixed_settings() -> None:
     assert run_models.FIXED["xgboost"] == boosted
     assert run_models.FIXED["lightgbm"] == boosted
     assert set(run_models.FIXED) == set(run_models.MODELS)
+    assert run_models.FIXED["lstm"] == {
+        "max_epochs": 100,
+        "patience": 10,
+        "learning_rate": 0.001,
+        "batch": 256,
+        "layers": 1,
+        "dropout": 0.2,
+        "loss": "squared_error",
+        "seed": SEED,
+        "threads": 1,
+        "workers": 6,
+    }
+
+
+def test_each_model_is_built_from_the_run_table() -> None:
+    """The LSTM gets the table's inputs (no label); the others need nothing from it."""
+    table = daily("2018-01-01", "2018-01-10")
+    for name, build in run_models.MODELS.items():
+        assert build(table).grid, name
+    fn = run_models.MODELS["lstm"](table).make({"window": 7, "hidden": 16})
+    assert isinstance(fn, LSTMForecaster)
+    assert "label" not in fn.inputs
+    assert len(fn.inputs) == len(table)

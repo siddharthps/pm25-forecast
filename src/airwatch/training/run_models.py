@@ -1,10 +1,12 @@
-"""One model in nested CV on the real history, logged to MLflow (#24, #25; D-066, D-072, D-074).
+"""One model in nested CV on the real history, logged to MLflow (D-066, D-072, D-074, D-075).
 
 Joins the feature table (T15, `data/features/`) to each target day's AQS label (2009-2024 parts
 only, cut at the period's end), then scores one tuned model next to persistence on the
 2019-2024 folds (D-065). Each outer year's setting is chosen on the three years before it
 (D-072). The report (each year's MAE and choice, every inner score; no 2025 number) goes to
-`data/reports/cv/`, and one MLflow run in the `pm25-cv` experiment holds the same (D-066).
+`data/reports/cv/`, and one MLflow run in the `pm25-cv` experiment holds the same (D-066). The
+LSTM reads its windows from the table's inputs, never its labels (D-075); its run also records
+the CPU seconds of every process, for the GPU question on #26.
 MLflow is imported inside the functions that log, as the tests do (2.4 s per import, #23).
 
     AWS_PROFILE=pm25 uv run python -m airwatch.training.run_models --model ridge
@@ -34,13 +36,24 @@ from airwatch.training.cv import cross_validate
 from airwatch.training.models import FEATURES, SEED
 from airwatch.training.run_cv import REPORT_DIR, load_labels, to_json
 from airwatch.training.selection import mean_se
+from airwatch.training.sequence import (
+    BATCH,
+    DROPOUT,
+    MAX_EPOCHS,
+    PATIENCE,
+    RATE,
+    THREADS,
+    inputs_from,
+)
 from airwatch.training.tuning import (
     BOOST_COLUMNS,
     BOOST_RATE,
     FOREST_TREES,
+    LSTM_WORKERS,
     Tuned,
     tuned_forest,
     tuned_lgbm,
+    tuned_lstm,
     tuned_ridge,
     tuned_xgb,
 )
@@ -49,11 +62,12 @@ __all__ = ["FIXED", "MODELS", "evaluate", "log_run", "parse_args", "save_report"
 
 log = logging.getLogger(__name__)
 
-MODELS: Mapping[str, Callable[[], Tuned]] = {
-    "ridge": tuned_ridge,
-    "forest": tuned_forest,
-    "xgboost": tuned_xgb,
-    "lightgbm": tuned_lgbm,
+MODELS: Mapping[str, Callable[[pd.DataFrame], Tuned]] = {
+    "ridge": lambda _table: tuned_ridge(),
+    "forest": lambda _table: tuned_forest(),
+    "xgboost": lambda _table: tuned_xgb(),
+    "lightgbm": lambda _table: tuned_lgbm(),
+    "lstm": lambda table: tuned_lstm(inputs_from(table)),
 }
 BOOSTED: Mapping[str, Any] = {
     "learning_rate": BOOST_RATE,
@@ -66,6 +80,18 @@ FIXED: Mapping[str, Mapping[str, Any]] = {
     "forest": {"trees": FOREST_TREES, "seed": SEED},
     "xgboost": BOOSTED,
     "lightgbm": BOOSTED,
+    "lstm": {
+        "max_epochs": MAX_EPOCHS,
+        "patience": PATIENCE,
+        "learning_rate": RATE,
+        "batch": BATCH,
+        "layers": 1,
+        "dropout": DROPOUT,
+        "loss": "squared_error",
+        "seed": SEED,
+        "threads": THREADS,
+        "workers": LSTM_WORKERS,
+    },
 }
 
 
@@ -163,8 +189,9 @@ def log_run(
         mlflow.log_metrics(
             {k: summary[k] for k in ("cv_mae", "cv_mae_se", "cv_persistence_mae", "cv_skill")}
         )
-        if "seconds" in summary:
-            mlflow.log_metric("seconds", summary["seconds"])
+        for key in ("seconds", "cpu_seconds"):
+            if key in summary:
+                mlflow.log_metric(key, summary[key])
         with tempfile.TemporaryDirectory() as tmp:
             for path in save_report(summary, inner, Path(tmp)):
                 mlflow.log_artifact(str(path))
@@ -185,13 +212,15 @@ def main(argv: Sequence[str] | None = None) -> int:  # pragma: no cover  (real e
     settings = get_settings()
     session = boto3.Session(profile_name=settings.aws_profile, region_name=settings.aws_region)
     store = S3Store(session.client("s3"), settings.data_bucket)
-    started = time.perf_counter()
+    started, cpu_started = time.perf_counter(), time.process_time()
     features = pd.read_parquet(OUT_DIR / TABLE_NAME, columns=["site_id", "target_day", *FEATURES])
     table = features.merge(
         load_labels(store, settings.city_tz), on=["site_id", "target_day"], how="left"
     )
-    summary, inner = evaluate(table, args.model, MODELS[args.model]())
+    tuned = MODELS[args.model](table)
+    summary, inner = evaluate(table, args.model, tuned)
     summary["seconds"] = time.perf_counter() - started
+    summary["cpu_seconds"] = time.process_time() - cpu_started + tuned.worker_cpu
     save_report(summary, inner, REPORT_DIR)
     run_id = log_run(
         summary,

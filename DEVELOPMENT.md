@@ -56,7 +56,9 @@ Timed in WSL (12 CPUs, 2026-11-24): `validation/checks.py` alone takes about 14 
 `training/selection.py` with `training/run_models.py` about 7 min (379, #171; `main()` is untested
 by design, `no tests` for its 98). On 2026-12-03, T20's four (`models`, `tuning`, `sequence`,
 `run_models`; 1,042 mutants) about 29 min: the LSTM's property test dominates. On 2026-12-04 UTC,
-T21's same four (1,150 mutants, the TCN added) about 32 min. A fixture shared by several tests
+T21's same four (1,150 mutants, the TCN added) about 32 min. On 2026-12-05 UTC, T22's five (`features/history.py`,
+`observations/airnow.py`, `observations/airnow_bulk.py`, `training/skew.py`,
+`training/airnow_gap.py`; 1,630 mutants) 16 to 19 min. A fixture shared by several tests
 (`scope="module"`) credits only the first test using it, so mutmut runs no other test on its
 mutants: keep fixtures per test in mutated modules' tests. To run only the modules a change touched,
 narrow `only_mutate` in the WSL clone alone, never in a commit. A mutant that fails a property test

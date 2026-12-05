@@ -1490,6 +1490,8 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   (offered, not chosen); report the range with no wording rule (offered, not chosen).
 - **Status:** Active. **Frozen.** Owner's choice, 2026-11-21, before any result was seen. Adds to
   D-009 without changing it.
+  *Refined 2026-12-05 (D-078), before any result:* blocks are calendar days, the score on a
+  resample is pooled MAE, and the module `airwatch.evaluation.bootstrap` holds the parameters.
 
 ---
 
@@ -2773,6 +2775,32 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   reads about an hour after the hour. The gap is AQS against AirNow's next-day (or third-day)
   values; any change AirNow makes in a value's first day can't be seen in this archive, so
   the live skew D-004 names may be larger. The write-up has to say which one it reports.
+
+---
+
+## D-078 · 2026-12-05 · D-045's bootstrap in detail: calendar-day blocks, pooled MAE (#81)
+
+- **Decision:** the details D-045 leaves open, settled before any result:
+  - **Blocks are calendar days:** the window runs from the first scored date to the last, set on
+    a circle; a block is 7 consecutive calendar days, wrapping from the last day to the first.
+    A day with no scored rows (a failed daily run in the live snapshot) still counts as a day
+    and adds no rows. Each resample draws blocks (start day uniform) until the window's length
+    is filled, cutting the last block short.
+  - **The score on a resample is pooled MAE** (D-009): every monitor-day on the drawn days counts
+    once, so a day with more monitors weighs more.
+  - **Percentile interval** at 2.5 % and 97.5 % with numpy's default (linear) quantile; seed
+    `20261205`; all of D-045's parameters live in `airwatch.evaluation.bootstrap`.
+  - **An interval touching zero** is `no clear difference` (D-045: "the whole interval").
+  - **Refused, never worked around:** a resample that draws no rows (a gap longer than most
+    blocks), blank errors, or mismatched lengths.
+- **Why:** D-045's reason for blocks is that nearby days share the same air. Counting only days
+  with data would join days more than a week apart into one block across a gap, which breaks
+  that reason. Pooled MAE is the headline metric (D-009), so the interval is about the same
+  number the page reports.
+- **Alternatives:** blocks of days with data (offered, not chosen); averaging day-level MAEs
+  (not D-009's metric).
+- **Status:** Active. Owner's choice of calendar days, 2026-12-05, before any result. Refines
+  D-045 without changing it.
 
 ---
 

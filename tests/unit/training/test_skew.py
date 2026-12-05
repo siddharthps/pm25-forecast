@@ -287,21 +287,34 @@ def test_the_report_is_the_summary_as_json_and_a_table_with_lf_ends(tmp_path: Pa
     assert b"\r" not in raw_json + raw_md
 
 
+def test_the_report_can_be_written_again_and_takes_dates(tmp_path: Path) -> None:
+    summary = skew.summarise(fake_results()) | {"first_exam_day": date(2024, 7, 1)}
+    skew.save_report(summary, tmp_path)
+    paths = skew.save_report(summary, tmp_path)
+    assert json.loads(paths[0].read_bytes())["first_exam_day"] == "2024-07-01"
+
+
 def test_the_harness_must_reproduce_the_main_cvs_2024_mae(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A model forecasting 0 scores the 2024 labels' mean; it trains on A's rows to 2023-12-30."""
+    """A model forecasting 1 scores the mean of |1 - label| over 2024's rows, and no 2025 row.
+
+    It trains on A's rows to 2023-12-30; the match must hold to 1e-9, tighter than numpy's
+    default tolerance.
+    """
     trained: list[pd.DataFrame] = []
 
-    def zero(train: pd.DataFrame) -> skew.Predict:
+    def one(train: pd.DataFrame) -> skew.Predict:
         trained.append(train)
-        return lambda frame: pd.Series(0.0, index=frame.index)
+        return lambda frame: pd.Series(1.0, index=frame.index)
 
-    monkeypatch.setattr(skew, "xgb_fit", zero)
-    era5, _ = tables()
+    monkeypatch.setattr(skew, "xgb_fit", one)
+    era5, _ = tables(last=date(2025, 1, 31))
+    era5.loc[era5["target_day"] >= date(2025, 1, 1), "label"] = 1000.0
     in_2024 = era5["target_day"].between(date(2024, 1, 1), date(2024, 12, 31))
-    expected = float(era5.loc[in_2024, "label"].mean())
+    expected = float((1.0 - era5.loc[in_2024, "label"]).abs().mean())
     assert skew.reproduce_cv_2024(era5, expected) == pytest.approx(expected, abs=1e-12)
     assert trained[0]["target_day"].max() == date(2023, 12, 30)
-    with pytest.raises(
-        ReportableError, match=r"^the harness does not reproduce T19's 2024 XGBoost MAE$"
-    ):
-        skew.reproduce_cv_2024(era5, expected + 1e-6)
+    for off in (1e-6, 5e-9):
+        with pytest.raises(
+            ReportableError, match=r"^the harness does not reproduce T19's 2024 XGBoost MAE$"
+        ):
+            skew.reproduce_cv_2024(era5, expected + off)

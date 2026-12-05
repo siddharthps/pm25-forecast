@@ -145,3 +145,20 @@ def test_a_resample_that_draws_no_rows_is_refused() -> None:
     dates = _days([0, 100])
     with pytest.raises(ReportableError, match=r"^\d+ of 50 resamples drew no rows$"):
         mae_gap_interval(dates, np.array([1.0, 2.0]), np.array([1.0, 1.0]), resamples=50)
+
+
+def test_the_seed_pins_the_draws_so_a_published_interval_can_be_rebuilt() -> None:
+    assert block_days(10, 3, SEED).tolist() == [
+        [9, 0, 1, 2, 3, 4, 5, 3, 4, 5],
+        [8, 9, 0, 1, 2, 3, 4, 3, 4, 5],
+        [4, 5, 6, 7, 8, 9, 0, 4, 5, 6],
+    ]
+
+
+@pytest.mark.parametrize("missing", ["baseline", "model"])
+def test_a_missing_forecast_given_as_none_is_a_blank_error(missing: str) -> None:
+    errors = np.array([1.0, None], dtype=object)
+    full = np.array([1.0, 2.0])
+    baseline, model = (errors, full) if missing == "baseline" else (full, errors)
+    with pytest.raises(ReportableError, match=r"^1 blank errors$"):
+        mae_gap_interval(_days([0, 1]), baseline, model, resamples=10)

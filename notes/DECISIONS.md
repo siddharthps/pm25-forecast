@@ -88,7 +88,8 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
     The units vary, so they must be checked per row.
   - **Overlap for measuring the gap:** AirNow files from 2019-05-28 against AQS, which gives about
     6.5 years.
-- **Status:** Active. Display obligations from the Data Use Guidelines → D-025.
+- **Status:** Active. Display obligations from the Data Use Guidelines → D-025. The gap's
+  period and rule: D-077 (2026-12-04).
   - *2026-11-19 (T5):* the live input uses the **hourly file product**, which needs no key and
     carries `AQSID`. The planned API history check wasn't needed, so the API window is still
     unconfirmed. Checked on a real file: `PM25` is the raw hourly value, times are UTC, and each
@@ -215,7 +216,7 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
   - Archived forecasts only: under 3 years of history, too thin for the deep-learning models.
   - No weather: likely weak, and cannot anticipate weather-driven changes.
 - **Status:** Active. The variables, the live run's forecast and the lead-time mapping are
-  settled in D-051 (2026-11-23).
+  settled in D-051 (2026-11-23). The variant's folds and comparison: D-077 (2026-12-04).
 
 ---
 
@@ -2684,6 +2685,94 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   D-010's 6); a rerun gave byte-identical reports and inner scores (162), the JSON equal but
   for its run times. Windows of 14 days were chosen for 2019–2022 and 28 for 2023–2024; 2021
   and 2022 chose the grid's widest (32 channels): kept, reported as limitations (D-010).
+
+---
+
+## D-077 · 2026-12-04 · Skew: monthly folds in 2024, three scores, the full AirNow overlap (#28)
+
+- **Decision (owner's choices, 2026-12-04, before any T22 result; each the recommended one):**
+  1. **Folds for the forecasts-only variant (D-007):** six expanding monthly folds inside 2024,
+     validating July to December. Fold *m* trains on target days from 2024-01-20 (the GFS
+     archive's first day) to the day before the last day of the month before *m*, and
+     validates on all of month *m*: D-008's rules (expanding window, 1-day gap, validate
+     forward) at month scale. No 2025 day is read.
+  2. **Three scores per fold, on the same validation rows:** **A** (the main approach: trained
+     on ERA5 from 2009-01-01 to the fold's cut-off) scored with ERA5 inputs and with GFS
+     inputs, and **B** (the variant: trained on GFS inputs from 2024-01-20 to the cut-off)
+     scored with GFS inputs. GFS inputs follow D-051's lead rule (`_previous_day3` for every
+     hour of D+1). A's two scores give the cost of forecast weather on one model; B against A
+     shows whether training on forecasts would have helped, with B's much shorter history
+     named as part of that gap. B stays ineligible for the headline (D-010).
+  3. **The AirNow-vs-AQS gap (D-004):** every day both exist inside the development period,
+     2019-05-28 (AirNow's first hourly file) to 2024-12-31, at the training monitors. Each side's
+     day uses the label's rule (co-located instruments averaged per hour, at least 18 hours;
+     D-032, D-062); reported as the mean absolute and the mean signed gap (AirNow minus AQS) to
+     `results.json`. A 2-day fetch is timed before the full download.
+  4. **One model and setting for A and B:** XGBoost (the lower mean CV MAE of the two GBMs,
+     D-010's rule: 2.355 against LightGBM's 2.359, ± 0.047 each) with the setting its 2024 fold
+     chose (grid place 16: `max_depth` 5, `min_child_weight` 5, 500 trees), fixed, no tuning.
+- **Facts (2026-12-04):** the GFS archive starts 2024-01-20 (`weather/bulk.py`); the
+  development feature table is ERA5-only (`data/features/dev-2009-2024.parquet`), so B and A's
+  GFS scores need a 2024 table built from `gfs_archive`. AirNow's hourly files carry `AQSID`
+  and need no key (D-004). About 2,040 overlap days, 24 files each.
+- **Why:**
+  1. Monthly folds keep D-008's rules and give six fold-to-fold scores, as the main CV has,
+     covering July's fireworks and early winter.
+  2. Only declared models are trained (D-010); A scored on both inputs isolates the weather
+     error without a new variant.
+  3. The full overlap covers every season and the smoke years; the gap is quoted as "the" gap.
+  4. Fixing the setting makes the training data the only difference between A and B, as #28
+     asks ("the best GBM config is reused").
+- **Alternatives (offered, not chosen):** one H1→H2 split; two quarterly folds; a short-history
+  ERA5 model C to isolate the weather source (a new variant after CV results, against D-010);
+  B against the main CV's 2024 fold as it stands; the gap on 2024 only, or on July to December
+  2024 only; XGBoost's most-chosen setting; re-tuning B inside 2024.
+- **Status:** Active. 2026-12-04. Applies D-004, D-007, D-008, D-010 and D-051 to T22.
+  *2026-12-04 (T22, the download built):* AirNow's files changed `ValidDate` from `mm/dd/yy`
+  to `mm/dd/yyyy` at 2021-10-12 01 UTC (one format per file; a quarterly survey of 25 files
+  and a search for the switch). The parser takes exactly those two, one per file, and refuses
+  any other shape. The first file is 2019-05-28 15 UTC, so Phoenix's 2019-05-28 has at most 16
+  hours and fails the daily rule; it stays in the period, its 8 missing files counted. A 2-day
+  timing run: 0.30 s a file at a 0.25 s pace, so the full overlap is about 4 hours.
+  *2026-12-04 (T22, the GFS table built):* `features.history --weather gfs_archive`, the same
+  builder on the archived GFS rows (each available 18 h after its run, D-051): 3,470 rows (10
+  monitors x 347 days, 2024-01-20 to 2024-12-31), every PM2.5, calendar and monitor column
+  identical to the ERA5 table's on the same rows, all 10 weather columns different. The
+  archive's first 36 hours are blank, so 2024-01-20 has no weather and 2024-01-21 no rain
+  total; they stay in B's training as blank cells (D-065's exam rows need only a label and
+  `pm_mean_d1`; XGBoost takes blanks). The full AirNow download ran at about 0.6 s a file
+  (about 8 hours), slower than its timing run.
+  *Refined 2026-12-04 (owner's choices, before any T22 result; each the recommended one):*
+  `results.json`'s `skew.weather_forecast_vs_observed_mae_gap` is A on GFS minus A on ERA5,
+  the mean of the six per-fold differences (`selection.paired`), the bottom-line page's
+  "forecast weather costs" exactly; B minus A on GFS is reported beside it as a second, named
+  figure, not that key. T22 writes its figures to `data/reports/skew/` and an MLflow run;
+  #79's single writer copies them into `results.json`, so T22's `results.json` box is ticked
+  when #79 lands. Offered, not chosen: B minus A on GFS, or B minus A on ERA5, as the key;
+  T22 writing the two keys itself; building #79's writer inside T22.
+  *2026-12-04 (T22, the weather skew run, `d02e12e`):* the harness first reproduced T19's
+  2024 XGBoost fold MAE exactly; then 26 to 34 s for the six folds (1,758 exam rows, 272 to
+  308 a month), MLflow `6718b17a`; a rerun (`c5bd2e58`) gave an identical report but for its
+  run times. A on GFS minus A on ERA5: 0.117 ± 0.062 (SE); B minus A on GFS: 0.364 ± 0.232.
+  Mean MAE: persistence 3.525, A on ERA5 2.599, A on GFS 2.716, B 3.080. Report in
+  `data/reports/skew/weather.json`.
+  *2026-12-04 (T22, the gap built):* `training.airnow_gap` makes AirNow days with the label's
+  rule and pairs them with the training labels (`run_cv.load_labels`), both raw: validation
+  judges AirNow against each monitor's current instrument (`AIRNOW_METHOD`), which would
+  misjudge older years, and the labels aren't validated either. It refuses an incomplete
+  download (checked against the manifest, each file's sha256) and any hour outside the period.
+  *2026-12-05 UTC (T22, the AirNow download and the gap run):* the download finished at 03:49
+  UTC: 68 months, 471,897 rows, 49,080 files, about 8 h 50 min. The gap (27 s, every checksum
+  passed): 19,421 monitor-days, 2019-05-29 to 2024-12-31; mean absolute gap 0.062 µg/m³, mean
+  signed gap (AirNow minus AQS) −0.040; 365 days only in AirNow, 342 only in AQS; by year
+  0.035 to 0.079. 96.5 % of monitor-days are equal to the label exactly; one monitor
+  (040213015, Pinal County) has a mean gap of 0.362, the other nine 0.005 to 0.057. Report in
+  `data/reports/skew/airnow.json`. **What the figure measures:** the archive's files were last
+  modified about 72 h after their hour until 2021 and about 24.5 h after from 2022, so the
+  archive holds AirNow as it stood a day or three later, not the first version a live run
+  reads about an hour after the hour. The gap is AQS against AirNow's next-day (or third-day)
+  values; any change AirNow makes in a value's first day can't be seen in this archive, so
+  the live skew D-004 names may be larger. The write-up has to say which one it reports.
 
 ---
 

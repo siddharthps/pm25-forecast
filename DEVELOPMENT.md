@@ -56,7 +56,9 @@ Timed in WSL (12 CPUs, 2026-11-24): `validation/checks.py` alone takes about 14 
 `training/selection.py` with `training/run_models.py` about 7 min (379, #171; `main()` is untested
 by design, `no tests` for its 98). On 2026-12-03, T20's four (`models`, `tuning`, `sequence`,
 `run_models`; 1,042 mutants) about 29 min: the LSTM's property test dominates. On 2026-12-04 UTC,
-T21's same four (1,150 mutants, the TCN added) about 32 min. A fixture shared by several tests
+T21's same four (1,150 mutants, the TCN added) about 32 min. On 2026-12-05 UTC, T22's five (`features/history.py`,
+`observations/airnow.py`, `observations/airnow_bulk.py`, `training/skew.py`,
+`training/airnow_gap.py`; 1,630 mutants) 16 to 19 min. A fixture shared by several tests
 (`scope="module"`) credits only the first test using it, so mutmut runs no other test on its
 mutants: keep fixtures per test in mutated modules' tests. To run only the modules a change touched,
 narrow `only_mutate` in the WSL clone alone, never in a commit. A mutant that fails a property test
@@ -80,13 +82,17 @@ aws sso login --profile pm25           # AWS access (never use long-lived keys);
 uv run pytest -m live -o log_cli=true --log-cli-level=INFO   # opt-in real-API checks, counts only
 AWS_PROFILE=pm25 uv run python scripts/aqs_bulk.py           # AQS history to S3: dry run; --apply acts
 AWS_PROFILE=pm25 uv run python scripts/weather_bulk.py       # ERA5, GFS archive, CAMS history to S3 (paced): dry run; --apply acts
+AWS_PROFILE=pm25 uv run python scripts/airnow_bulk.py        # AirNow history 2019-05-28 to 2024-12-31 to S3 (D-077), about 7 to 8 h: dry run; --time-days 2 times it; --apply acts
 AWS_PROFILE=pm25 uv run python -m airwatch.weather.coverage  # every hour and value of that download (reads only; report in data/reports/weather/)
 AWS_PROFILE=pm25 uv run python scripts/cams_gap.py            # D-052's CAMS gap, about 1 h (reads only; --days 2 to time it; data/reports/cams_gap/)
 AWS_PROFILE=pm25 uv run python -m airwatch.features.history  # the 2009–2024 feature table (D-008, D-062), about 13 min (reads only; data/features/, report in data/reports/features/)
+AWS_PROFILE=pm25 uv run python -m airwatch.features.history --weather gfs_archive  # T22's 2024 table on archived GFS forecasts (D-077), about 25 s (reads only; gfs-2024.parquet)
 AWS_PROFILE=pm25 uv run python -m airwatch.training.run_cv   # the baselines in CV, 2019–2024 (D-065; reads only; needs the feature table; report in data/reports/cv/)
 AWS_PROFILE=pm25 uv run python -m airwatch.training.run_models --model ridge   # one model in nested CV, 2019–2024 (D-072; --model forest about 1.5 h); report in data/reports/cv/, one MLflow run
 AWS_PROFILE=pm25 uv run python -m airwatch.training.run_models --model lstm    # the LSTM, six single-thread fits at a time (D-075), about 41 min; also logs CPU seconds
 AWS_PROFILE=pm25 uv run python -m airwatch.training.run_models --model tcn     # the TCN, run as the LSTM (D-076), about 30 min
+AWS_PROFILE=pm25 uv run python -m airwatch.training.skew      # T22's weather skew, six monthly folds (D-077), about 30 s; reproduces T19's 2024 MAE first; data/reports/skew/weather.*, one MLflow run
+AWS_PROFILE=pm25 uv run python -m airwatch.training.airnow_gap  # T22's AirNow-vs-AQS gap (D-077; reads only; refuses an unfinished download); data/reports/skew/airnow.*
 uv run mlflow ui --backend-store-uri sqlite:///data/mlflow/mlflow.db   # the training logbook at http://localhost:5000 (D-066)
 AWS_PROFILE=pm25 uv run python -m airwatch.training.registry backup    # the logbook to models/mlflow/backup/: dry run; --apply acts (D-066)
 AWS_PROFILE=pm25 uv run python -m airwatch.training.registry promote --model-file F --method M --run-id R   # models/production.json: dry run; --apply acts (D-066)

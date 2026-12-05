@@ -18,11 +18,19 @@ import pytest
 from moto import mock_aws
 
 from airwatch.features import history
-from airwatch.features.build import FEATURE_COLUMNS, KEY_COLUMNS, build_features
+from airwatch.features.build import (
+    CALENDAR_FEATURES,
+    FEATURE_COLUMNS,
+    KEY_COLUMNS,
+    PM_FEATURES,
+    build_features,
+)
 from airwatch.observations.aqs_bulk import MANIFEST_KEY
 from airwatch.observations.aqs_bulk import Part as AqsPart
 from airwatch.observations.schema import concat_hourly
 from airwatch.storage import S3Store
+from airwatch.timeutil import issue_time_utc
+from airwatch.weather.bulk import ARCHIVE_START
 from airwatch.weather.bulk import Part as WeatherPart
 from airwatch.weather.openmeteo import Source
 from tests.unit.features.helpers import PHOENIX, SITE_A, SITE_B, SITES, pm_day, weather_day
@@ -230,3 +238,124 @@ def test_a_run_saves_the_table_and_a_counts_only_report(
     assert summary == history.summarise(built)
     assert json.loads((reports / "features.json").read_text(encoding="utf-8")) == summary
     assert (reports / "features.md").read_text(encoding="utf-8") == history.render_markdown(summary)
+
+
+GFS_TEMP = 31.0
+
+
+def _seed_gfs(store: S3Store, *, late: date | None = None) -> None:
+    """GFS-archive weather for DAYS at both sites, published 18 h before each issue time.
+
+    With `late`, that day also gets a second, newer run published after its issue time, with a
+    temperature no published run has, which must never reach the table.
+    """
+    for site in SITES:
+        frames = []
+        for d in DAYS:
+            issue = issue_time_utc(d)
+            run = issue - timedelta(hours=36)
+            frames.append(
+                weather_day(
+                    d,
+                    site=site,
+                    source="gfs_archive",
+                    values={"temperature_2m": GFS_TEMP},
+                    run_start=run,
+                    available_at=run + timedelta(hours=18),
+                )
+            )
+            if d == late:
+                frames.append(
+                    weather_day(
+                        d,
+                        site=site,
+                        source="gfs_archive",
+                        values={"temperature_2m": 99.0},
+                        run_start=issue - timedelta(hours=6),
+                        available_at=issue + timedelta(hours=12),
+                    )
+                )
+        wx = pd.concat(frames, ignore_index=True)
+        wx = wx.drop_duplicates(["valid_utc", "run_start_utc"])
+        _put(store, WeatherPart(Source.GFS_ARCHIVE, site, 2024).key, wx)
+
+
+def _build(store: S3Store, weather: Source) -> pd.DataFrame:
+    pm, wx = history.load_inputs(store, SITES, PHOENIX, years=range(2024, 2025), weather=weather)
+    return build_features(pm, wx, DAYS, sites=SITES, tz=PHOENIX)
+
+
+def test_the_gfs_table_runs_from_the_archives_first_day_to_the_periods_last() -> None:
+    days = history.gfs_days()
+    assert (days[0], days[-1], len(days)) == (ARCHIVE_START, history.DEV_LAST, 347)
+    assert date(2024, 1, 20) == ARCHIVE_START
+
+
+def test_the_gfs_table_reads_only_2024_gfs_archive_weather(store: S3Store) -> None:
+    _seed(store)
+    _seed_gfs(store)
+    recording = RecordingStore(store)
+    history.load_inputs(
+        recording, SITES, PHOENIX, years=range(2024, 2025), weather=Source.GFS_ARCHIVE
+    )
+    weather_keys = [k for k in recording.read if k.startswith("raw/weather/")]
+    assert sorted(weather_keys) == sorted(
+        WeatherPart(Source.GFS_ARCHIVE, s, 2024).key for s in SITES
+    )
+    assert not [k for k in recording.read if "year=2025" in k or "year=2026" in k]
+
+
+def test_only_the_weather_columns_differ_from_the_era5_build(store: S3Store) -> None:
+    _seed(store)
+    _seed_gfs(store)
+    era5, gfs = _build(store, Source.ERA5), _build(store, Source.GFS_ARCHIVE)
+    same = [*KEY_COLUMNS, *PM_FEATURES, *CALENDAR_FEATURES, "monitor"]
+    pd.testing.assert_frame_equal(gfs[same], era5[same])
+    full = gfs["target_day"] < history.DEV_LAST
+    assert (gfs.loc[full, "temp_mean"] == GFS_TEMP).all()
+    assert (era5.loc[full, "temp_mean"] != GFS_TEMP).all()
+
+
+def test_a_run_published_after_the_issue_time_never_reaches_the_gfs_table(
+    store: S3Store,
+) -> None:
+    _seed(store)
+    _seed_gfs(store, late=DAYS[0])
+    table = _build(store, Source.GFS_ARCHIVE)
+    day = table[table["target_day"] == DAYS[0]]
+    assert (day["temp_mean"] == GFS_TEMP).all()
+    assert (day["temp_max"] == GFS_TEMP).all()
+
+
+def test_live_gfs_is_refused_as_history_weather(store: S3Store) -> None:
+    with pytest.raises(history.WeatherSourceError, match="gfs_live"):
+        history.load_inputs(store, SITES, PHOENIX, years=range(2024, 2025), weather=Source.GFS_LIVE)
+
+
+def test_a_gfs_run_saves_its_own_table_and_report_beside_the_era5_ones(
+    store: S3Store, tmp_path: Path
+) -> None:
+    _seed(store)
+    _seed_gfs(store)
+    out, reports = tmp_path / "features", tmp_path / "reports"
+    year = range(2024, 2025)
+    era5 = history.run(store, SITES, PHOENIX, DAYS, out_dir=out, report_dir=reports, years=year)
+    gfs = history.run(
+        store,
+        SITES,
+        PHOENIX,
+        DAYS,
+        out_dir=out,
+        report_dir=reports,
+        years=year,
+        weather=Source.GFS_ARCHIVE,
+    )
+    assert sorted(p.name for p in out.iterdir()) == sorted(
+        [history.TABLE_NAME, history.GFS_TABLE_NAME]
+    )
+    assert json.loads((reports / "features.json").read_text(encoding="utf-8")) == era5
+    assert json.loads((reports / "features-gfs-2024.json").read_text(encoding="utf-8")) == gfs
+    assert (reports / "features-gfs-2024.md").exists()
+    pd.testing.assert_frame_equal(
+        pd.read_parquet(out / history.GFS_TABLE_NAME), _build(store, Source.GFS_ARCHIVE)
+    )

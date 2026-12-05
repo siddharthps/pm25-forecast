@@ -3456,8 +3456,11 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
 
 1. **T22's PR** on the owner's OK (`Refs #28`; the `results.json` box waits for #79), then
    this records branch after a dry merge with the issue branch.
-2. **The owner's call:** an issue to measure the live AirNow gap from the daily run's
-   first-version reads (D-077's Status says why the archive can't).
+2. **Not tracked (owner, 2026-12-05 UTC):** an issue to measure the live AirNow gap from the
+   daily run's first-version reads. Even several times 0.06 µg/m³ is small beside the
+   model's 2.6, so no decision turns on it; D-077's Status keeps the caveat for the write-up
+   (OUTLINE's data page now says so).
+   PR #189 (T22) opened on the owner's OK, to merge when CI passes; then this branch.
 3. **#184:** the interleaved old-vs-`main` timing, at least 30 min after a boot.
 4. Then #81, #79 (it carries B's figure, `forecast_trained_vs_main_mae_gap`, which
    `results.json` has no key for yet); re-ask `bagging_freq`. #187 should also cover T22's

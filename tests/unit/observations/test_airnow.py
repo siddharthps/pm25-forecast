@@ -8,7 +8,8 @@ sites), `ValidDate`/`ValidTime` are UTC, and `AQSID` is the AQS site ID.
 import csv
 import io
 import logging
-from datetime import UTC, date, datetime
+from collections.abc import Callable
+from datetime import UTC, date, datetime, timedelta, tzinfo
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -24,7 +25,7 @@ from airwatch.observations.airnow import (
     parse_hourly_aqobs,
 )
 from airwatch.observations.metadata import FetchError
-from airwatch.observations.schema import validate_hourly
+from airwatch.observations.schema import HOURLY_COLUMNS, validate_hourly
 from airwatch.observations.sites import TRAINING_SITES
 from tests.unit.observations.airnow_fakes import PUBLISHED, day_transport, file_for_hour, text
 
@@ -64,26 +65,38 @@ def test_rows_without_a_measured_value_are_dropped_and_counted() -> None:
     assert dropped == {"no_pm25_value": 43}
 
 
+TWO = ("040130019", "040131003")
+
+
 def test_a_value_not_flagged_as_measured_is_dropped_and_counted() -> None:
-    edited = with_rows({"040130019": {"PM25_Measured": "0"}})
+    edited = with_rows({s: {"PM25_Measured": "0"} for s in TWO})
     df, dropped = parse_hourly_aqobs(edited, PUBLISHED)
-    assert "040130019" not in set(df["site_id"])
-    assert dropped["not_measured"] == 1
+    assert not set(TWO) & set(df["site_id"])
+    assert dropped["not_measured"] == 2
 
 
 @pytest.mark.parametrize("site_id", ["031AZE010001", "124000050314", "AB1234567"])
 def test_monitors_without_an_aqs_site_id_are_dropped_and_counted(site_id: str) -> None:
-    edited = with_rows({"040130019": {"AQSID": site_id}})
+    edited = with_rows({s: {"AQSID": site_id} for s in TWO})
     df, dropped = parse_hourly_aqobs(edited, PUBLISHED)
     assert site_id not in set(df["site_id"])
-    assert dropped["not_an_aqs_site_id"] == 1
+    assert dropped["not_an_aqs_site_id"] == 2
 
 
 def test_other_units_are_dropped_and_counted() -> None:
-    edited = with_rows({"040130019": {"PM25_Unit": "PPB"}})
+    edited = with_rows({s: {"PM25_Unit": "PPB"} for s in TWO})
     df, dropped = parse_hourly_aqobs(edited, PUBLISHED)
-    assert "040130019" not in set(df["site_id"])
-    assert dropped["unit_not_ug_m3"] == 1
+    assert not set(TWO) & set(df["site_id"])
+    assert dropped["unit_not_ug_m3"] == 2
+
+
+def test_a_file_with_no_rows_gives_an_empty_frame_in_the_schema() -> None:
+    header_only = text().splitlines(keepends=True)[0]
+    df, dropped = parse_hourly_aqobs(header_only, PUBLISHED)
+    validate_hourly(df)
+    assert list(df.columns) == list(HOURLY_COLUMNS)
+    assert len(df) == 0
+    assert dropped == {}
 
 
 def test_parsing_uses_the_header_not_column_positions() -> None:
@@ -96,14 +109,78 @@ def test_parsing_uses_the_header_not_column_positions() -> None:
     pd.testing.assert_frame_equal(a, b)
 
 
-def test_published_before_the_hour_is_refused() -> None:
-    with pytest.raises(ValueError, match="before"):
-        parse_hourly_aqobs(text(), datetime(2026, 11, 19, 0, 59, tzinfo=UTC))
+def with_dates(rewrite: Callable[[int, str], str]) -> str:
+    """The recording with each row's ValidDate rewritten by `rewrite(row_number, date)`."""
+    rows = list(csv.DictReader(io.StringIO(text())))
+    for i, r in enumerate(rows):
+        r["ValidDate"] = rewrite(i, r["ValidDate"])
+    out = io.StringIO()
+    w = csv.DictWriter(out, fieldnames=list(rows[0]), quoting=csv.QUOTE_ALL)
+    w.writeheader()
+    w.writerows(rows)
+    return out.getvalue()
+
+
+def two_digit_year(d: str) -> str:
+    month, day, year = d.split("/")
+    return f"{month}/{day}/{year[2:]}"
+
+
+def test_files_before_2021_10_12_with_two_digit_years_parse_to_the_same_times() -> None:
+    a, _ = parse_hourly_aqobs(text(), PUBLISHED)
+    b, _ = parse_hourly_aqobs(with_dates(lambda _i, d: two_digit_year(d)), PUBLISHED)
+    pd.testing.assert_frame_equal(a, b)
+    assert (b["time_utc"].dt.year == 2026).all()
+
+
+@pytest.mark.parametrize(
+    "rewrite",
+    [
+        lambda i, d: two_digit_year(d) if i == 0 else d,
+        lambda _i, d: d.replace("/", "-"),
+        lambda _i, d: "-".join(reversed(d.split("/"))),
+        lambda _i, _d: "",
+    ],
+    ids=["mixed in one file", "dashes", "year first", "blank"],
+)
+def test_a_date_in_any_other_shape_is_refused(rewrite: Callable[[int, str], str]) -> None:
+    with pytest.raises(
+        ValueError, match=r"^ValidDate is not one of AirNow's two formats throughout the file$"
+    ):
+        parse_hourly_aqobs(with_dates(rewrite), PUBLISHED)
+
+
+@pytest.mark.parametrize(
+    "published", [datetime(2026, 11, 19, 0, 59, tzinfo=UTC), datetime(2026, 11, 19, 1, tzinfo=UTC)]
+)
+def test_published_before_or_at_the_start_of_the_hour_is_refused(published: datetime) -> None:
+    with pytest.raises(ValueError, match=r"^file published before the hour it reports$"):
+        parse_hourly_aqobs(text(), published)
 
 
 def test_naive_published_time_is_refused() -> None:
-    with pytest.raises(ValueError, match="naive"):
+    with pytest.raises(
+        ValueError, match=r"^naive datetime rejected: published_utc has no time zone$"
+    ):
         parse_hourly_aqobs(text(), datetime(2026, 11, 19, 4, 21))  # noqa: DTZ001
+
+
+class NoOffset(tzinfo):
+    """A zone that names itself but gives no offset: as unusable as none."""
+
+    def utcoffset(self, _dt: datetime | None) -> timedelta | None:
+        return None
+
+    def dst(self, _dt: datetime | None) -> timedelta | None:
+        return None
+
+    def tzname(self, _dt: datetime | None) -> str:
+        return "no offset"
+
+
+def test_a_time_whose_zone_gives_no_offset_is_refused() -> None:
+    with pytest.raises(ValueError, match=r"^naive datetime rejected: hour_utc has no time zone$"):
+        hourly_file_url(datetime(2026, 11, 19, 1, tzinfo=NoOffset()))
 
 
 def test_all_training_sites_are_in_the_recording() -> None:
@@ -139,7 +216,7 @@ def test_file_url_follows_airnow_layout() -> None:
 
 
 def test_file_url_refuses_a_naive_hour() -> None:
-    with pytest.raises(ValueError, match="naive"):
+    with pytest.raises(ValueError, match=r"^naive datetime rejected: hour_utc has no time zone$"):
         hourly_file_url(datetime(2026, 11, 19, 1))  # noqa: DTZ001
 
 
@@ -152,6 +229,7 @@ def test_fetching_logs_no_url_query(caplog: pytest.LogCaptureFixture) -> None:
     with caplog.at_level(logging.DEBUG), httpx.Client(transport=httpx.MockTransport(handler)) as c:
         body, published = fetch_hour(c, datetime(2026, 11, 19, 1, tzinfo=UTC))
     assert published == PUBLISHED
+    assert published.tzinfo is UTC
     assert body == text()
     assert "files.airnowtech.org" not in caplog.text
 
@@ -164,7 +242,7 @@ def test_a_file_without_a_publication_time_is_refused() -> None:
 
     with (
         httpx.Client(transport=httpx.MockTransport(handler)) as c,
-        pytest.raises(RuntimeError, match="no Last-Modified header"),
+        pytest.raises(RuntimeError, match=r"^AirNow file has no Last-Modified header$"),
     ):
         fetch_hour(c, datetime(2026, 11, 19, 1, tzinfo=UTC))
 

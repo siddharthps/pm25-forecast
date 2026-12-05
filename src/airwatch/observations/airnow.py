@@ -46,6 +46,8 @@ FILES_BASE = "https://files.airnowtech.org/airnow/"
 UNIT = "UG/M3"
 HTTP_NOT_FOUND = 404
 AQS_SITE_ID = re.compile(r"\d{9}")
+FOUR_DIGIT_YEAR = re.compile(r"\d{2}/\d{2}/\d{4}")
+TWO_DIGIT_YEAR = re.compile(r"\d{2}/\d{2}/\d{2}")
 
 
 def _require_aware(dt: datetime, name: str) -> None:
@@ -65,6 +67,24 @@ def hours_for_local_day(day: date, tz: ZoneInfo) -> list[datetime]:
     start, end = local_day_window_utc(day, tz)
     n = int((end - start) / timedelta(hours=1))
     return [start + timedelta(hours=i) for i in range(n)]
+
+
+def _date_format(valid_dates: Iterable[str]) -> str:
+    """The one ValidDate format a file uses: two-digit years until 2021-10-12 01 UTC, then four.
+
+    A file mixing them, or any other shape, is refused rather than guessed.
+    """
+    shapes = {
+        "%m/%d/%Y"
+        if FOUR_DIGIT_YEAR.fullmatch(d)
+        else "%m/%d/%y"
+        if TWO_DIGIT_YEAR.fullmatch(d)
+        else "other"
+        for d in valid_dates
+    }
+    if len(shapes) > 1 or "other" in shapes:
+        raise ValueError("ValidDate is not one of AirNow's two formats throughout the file")
+    return shapes.pop() if shapes else "%m/%d/%Y"
 
 
 def parse_hourly_aqobs(text: str, published_utc: datetime) -> tuple[pd.DataFrame, dict[str, int]]:
@@ -89,6 +109,7 @@ def parse_hourly_aqobs(text: str, published_utc: datetime) -> tuple[pd.DataFrame
             kept.append(r)
 
     published = pd.Timestamp(published_utc.astimezone(UTC))
+    date_format = _date_format(r["ValidDate"] for r in kept)
     df = pd.DataFrame(
         {
             "source": "airnow",
@@ -98,7 +119,7 @@ def parse_hourly_aqobs(text: str, published_utc: datetime) -> tuple[pd.DataFrame
             "time_utc": pd.to_datetime(
                 [f"{r['ValidDate']} {r['ValidTime']}" for r in kept],
                 utc=True,
-                format="%m/%d/%Y %H:%M",
+                format=f"{date_format} %H:%M",
             ),
             "value_ug_m3": [float(r["PM25"]) for r in kept],
             "qualifier": pd.NA,

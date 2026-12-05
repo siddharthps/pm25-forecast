@@ -231,6 +231,10 @@ only_mutate = [
     "src/airwatch/training/selection.py",
     "src/airwatch/training/run_models.py",
     "src/airwatch/training/sequence.py",
+    "src/airwatch/observations/airnow.py",
+    "src/airwatch/observations/airnow_bulk.py",
+    "src/airwatch/training/skew.py",
+    "src/airwatch/training/airnow_gap.py",
 ]
 also_copy = [
     ".claude/",

@@ -90,8 +90,18 @@ def test_an_airnow_day_after_the_period_is_refused() -> None:
         airnow_gap.measure(an, aqs_labels((SITE_A, D1, 10.0)), PHOENIX)
 
 
+def test_the_periods_first_and_last_local_days_are_inside_it() -> None:
+    """Phoenix's 2024-12-31 runs to 07 UTC on 2025-01-01: the local day decides, not UTC's."""
+    first, last = date(2019, 5, 28), date(2024, 12, 31)
+    aqs = aqs_labels((SITE_A, first, 10.0), (SITE_A, last, 10.0))
+    out = airnow_gap.measure(airnow((SITE_A, first, 11.0), (SITE_A, last, 11.0)), aqs, PHOENIX)
+    assert out["monitor_days"] == 2
+
+
 def test_no_pairs_at_all_is_refused() -> None:
-    with pytest.raises(airnow_gap.NoPairsError):
+    with pytest.raises(
+        airnow_gap.NoPairsError, match=r"^no monitor-day has both an AirNow day and an AQS label$"
+    ):
         airnow_gap.measure(airnow((SITE_A, D1, 11.0)), aqs_labels((SITE_B, D1, 10.0)), PHOENIX)
 
 
@@ -120,7 +130,9 @@ def test_the_loader_reads_every_recorded_month() -> None:
 
 def test_an_incomplete_download_is_refused() -> None:
     store, _ = seeded(ALL[:-1])
-    with pytest.raises(airnow_gap.IncompleteDownloadError, match="1 month"):
+    with pytest.raises(
+        airnow_gap.IncompleteDownloadError, match=r"^1 month\(s\) not downloaded yet, from 2024-12$"
+    ):
         airnow_gap.load_airnow(store)
 
 

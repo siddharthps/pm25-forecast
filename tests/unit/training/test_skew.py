@@ -217,10 +217,14 @@ def test_a_blank_forecast_is_refused() -> None:
 
 
 def fake_results() -> pd.DataFrame:
-    """Two folds, worked by hand: A on GFS is 0.5 and 1.5 worse than on ERA5; B 1.0 and 0.0."""
+    """Two folds, worked by hand: A on GFS is 0.5 and 1.5 worse than on ERA5; B 1.0 and 0.5.
+
+    B's gaps give mean 0.75 and standard error 0.25 (sd 0.354 / sqrt 2): unequal, so a
+    summary that swapped them would fail.
+    """
     maes = {
         "2024-07": {"persistence": 4.0, "a_era5": 2.0, "a_gfs": 2.5, "b_gfs": 3.5},
-        "2024-08": {"persistence": 5.0, "a_era5": 3.0, "a_gfs": 4.5, "b_gfs": 4.5},
+        "2024-08": {"persistence": 5.0, "a_era5": 3.0, "a_gfs": 4.5, "b_gfs": 5.0},
     }
     return pd.DataFrame(
         [
@@ -239,8 +243,8 @@ def test_the_summary_gives_each_forecasts_mean_and_both_paired_gaps() -> None:
     assert gap["mean"] == pytest.approx(1.0)
     assert gap["se"] == pytest.approx(0.5)
     trained = out["forecast_trained_vs_main_mae_gap"]
-    assert trained["mean"] == pytest.approx(0.5)
-    assert trained["se"] == pytest.approx(0.5)
+    assert trained["mean"] == pytest.approx(0.75)
+    assert trained["se"] == pytest.approx(0.25)
     assert out["folds"] == fake_results().to_dict("records")
 
 

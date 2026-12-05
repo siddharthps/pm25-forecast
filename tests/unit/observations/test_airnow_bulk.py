@@ -208,6 +208,7 @@ def test_the_manifest_records_each_days_drops_rows_checksum_and_utc_time() -> No
     raw = store.get(MonthPart(2024, 1).key)
     assert raw is not None
     assert entry["sha256"] == hashlib.sha256(raw).hexdigest()
+    assert (entry["key"], entry["year"], entry["month"]) == (MonthPart(2024, 1).key, 2024, 1)
     assert entry["rows"] == 2 * 24 * len(SITES)
     assert entry["days"] == 2
     assert entry["drops"] == {
@@ -225,7 +226,7 @@ NAIVE = datetime(2026, 12, 4, 13, 0)  # noqa: DTZ001
 @pytest.mark.parametrize("clock", [NAIVE, NOW.astimezone(CHICAGO)])
 def test_a_clock_that_is_not_utc_is_refused_before_any_write(clock: datetime) -> None:
     store = MemoryStore()
-    with pytest.raises(ValueError, match="UTC"):
+    with pytest.raises(ValueError, match=r"^fetch time must be UTC$"):
         run_download(
             store,
             fake_day(),
@@ -252,8 +253,13 @@ def test_a_day_with_no_rows_is_recorded_with_its_drops() -> None:
 def test_logs_show_progress_but_never_a_measurement(caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.DEBUG)
     run(MemoryStore(), fake_day(value=SECRET_VALUE), date(2024, 1, 30), date(2024, 2, 1))
-    assert "2024-01" in caplog.text
+    assert "2 month(s) to fetch" in caplog.messages
+    assert f"[1/2] 2024-01: 2 days, {2 * 24 * len(SITES)} rows" in caplog.messages
     assert str(SECRET_VALUE) not in caplog.text
+
+
+def test_a_bucket_without_a_manifest_reads_as_an_empty_one() -> None:
+    assert load_manifest(MemoryStore()) == {"version": 1, "parts": {}}
 
 
 def test_the_pacer_spaces_calls_by_its_interval_and_never_waits_first() -> None:
@@ -273,6 +279,16 @@ def test_the_pacer_spaces_calls_by_its_interval_and_never_waits_first() -> None:
     clock["t"] += 1.0
     pace()
     assert waits == [pytest.approx(0.15)]
+
+
+def test_the_pacer_does_not_sleep_when_exactly_the_interval_has_passed() -> None:
+    clock = {"t": 100.0}
+    waits: list[float] = []
+    pace = Pacer(0.25, monotonic=lambda: clock["t"], sleep=waits.append)
+    pace()
+    clock["t"] += 0.25
+    pace()
+    assert waits == []
 
 
 def test_one_real_day_through_fetch_local_day_requests_its_24_files_paced() -> None:

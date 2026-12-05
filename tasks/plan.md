@@ -146,6 +146,7 @@ T14 weather → T12b validation (rest) → T15 features → T16 CV harness + bas
 - [x] T21: TCN (CV only), **first on the cut line**
   (2026-12-04 UTC, D-076, #185)
 - [ ] T22: Skew measurements: forecasts-only variant + the AirNow-vs-AQS gap
+  (both measured 2026-12-05 UTC, D-077, #189; ticked when #79 writes them to `results.json`)
 - [ ] T23: Select the headline by the frozen rule, then promote it into the daily forecast
 - [ ] T24: Weekly Evidently drift + flags (email + GitHub issue)
 - [ ] T25: Page: per-monitor map + track-record charts, **second on the cut line**

@@ -8,7 +8,9 @@ refused, so runs never land somewhere unexpected.
 MLflow comes through the `tracking` fixture, never a top-level import: every worker collects
 this file. Building a store takes about 10 s with coverage, so the tests that need one carry
 `mlflow` and run in their own CI job (D-068), copying one store built per run
-(`mlflow_template`, tests/conftest.py). Locally: `uv run pytest -m mlflow -n 0`.
+(`mlflow_template`, tests/conftest.py). So does every other test here: importing MLflow takes
+about 2 s alone and 10 s in a full run (#184), so the core suite never loads it. Locally:
+`uv run pytest -m mlflow -n 0`.
 """
 
 import shutil
@@ -33,6 +35,7 @@ def mlflow(tracking: ModuleType) -> Any:
     return tracking.mlflow
 
 
+@pytest.mark.mlflow
 def test_the_store_and_the_files_have_fixed_homes(tracking: ModuleType, tmp_path: Path) -> None:
     assert tracking.artifact_location("pm25-forecast-data-65bc08") == (
         "s3://pm25-forecast-data-65bc08/models/mlflow"
@@ -42,6 +45,7 @@ def test_the_store_and_the_files_have_fixed_homes(tracking: ModuleType, tmp_path
     assert uri.endswith("/mlflow.db")
 
 
+@pytest.mark.mlflow
 def test_start_makes_the_store_folders_of_a_fresh_clone(
     tracking: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

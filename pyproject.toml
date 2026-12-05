@@ -190,7 +190,7 @@ addopts = [
 markers = [
     "slow: model smoke tests on small data (not in the core suite)",
     "live: calls real external APIs; opt-in only, never in CI",
-    "mlflow: builds a real MLflow store; its own CI job (D-068)",
+    "mlflow: builds a real MLflow store or imports MLflow; its own CI job (D-068, #184)",
 ]
 xfail_strict = true
 filterwarnings = [

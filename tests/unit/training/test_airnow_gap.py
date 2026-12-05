@@ -141,3 +141,30 @@ def test_a_file_that_does_not_match_its_checksum_is_refused() -> None:
     store.objects[ALL[3].key] = store.objects[ALL[4].key]
     with pytest.raises(airnow_gap.IncompleteDownloadError, match="checksum"):
         airnow_gap.load_airnow(store)
+
+
+def test_the_report_states_the_gaps_and_a_row_per_year() -> None:
+    summary = {
+        "monitor_days": 3,
+        "first_day": "2023-03-01",
+        "last_day": "2024-07-01",
+        "airnow_vs_aqs_mae_gap": 4 / 3,
+        "airnow_vs_aqs_mean_signed_gap": -2 / 3,
+        "only_airnow": 5,
+        "only_aqs": 7,
+        "by_year": {
+            "2023": {"monitor_days": 1, "mae_gap": 2.0},
+            "2024": {"monitor_days": 2, "mae_gap": 1.0},
+        },
+    }
+    assert airnow_gap._markdown(summary) == (
+        "# AirNow against AQS, per monitor-day (D-077)\n"
+        "\n"
+        "3 monitor-days, 2023-03-01 to 2024-07-01: mean absolute gap 1.333, "
+        "mean signed gap (AirNow minus AQS) -0.667. Only AirNow 5, only AQS 7.\n"
+        "\n"
+        "| Year | Monitor-days | Mean absolute gap |\n"
+        "| --- | ---: | ---: |\n"
+        "| 2023 | 1 | 2.000 |\n"
+        "| 2024 | 2 | 1.000 |\n"
+    )

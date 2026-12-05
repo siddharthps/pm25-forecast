@@ -2761,6 +2761,18 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   judges AirNow against each monitor's current instrument (`AIRNOW_METHOD`), which would
   misjudge older years, and the labels aren't validated either. It refuses an incomplete
   download (checked against the manifest, each file's sha256) and any hour outside the period.
+  *2026-12-05 UTC (T22, the AirNow download and the gap run):* the download finished at 03:49
+  UTC: 68 months, 471,897 rows, 49,080 files, about 8 h 50 min. The gap (27 s, every checksum
+  passed): 19,421 monitor-days, 2019-05-29 to 2024-12-31; mean absolute gap 0.062 µg/m³, mean
+  signed gap (AirNow minus AQS) −0.040; 365 days only in AirNow, 342 only in AQS; by year
+  0.035 to 0.079. 96.5 % of monitor-days are equal to the label exactly; one monitor
+  (040213015, Pinal County) has a mean gap of 0.362, the other nine 0.005 to 0.057. Report in
+  `data/reports/skew/airnow.json`. **What the figure measures:** the archive's files were last
+  modified about 72 h after their hour until 2021 and about 24.5 h after from 2022, so the
+  archive holds AirNow as it stood a day or three later, not the first version a live run
+  reads about an hour after the hour. The gap is AQS against AirNow's next-day (or third-day)
+  values; any change AirNow makes in a value's first day can't be seen in this archive, so
+  the live skew D-004 names may be larger. The write-up has to say which one it reports.
 
 ---
 

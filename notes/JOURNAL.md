@@ -3465,3 +3465,70 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
 4. Then #81, #79 (it carries B's figure, `forecast_trained_vs_main_mae_gap`, which
    `results.json` has no key for yet); re-ask `bagging_freq`. #187 should also cover T22's
    three new modules.
+
+## 2026-12-05: #184 settled to the code, #81's bootstrap built (CST, from 12:00)
+
+- **Start:** the 12-04 evening entry's Next 3 (#184's interleaved timing). PC on at 11:59:56
+  CST, so the timing waited until 12:30; #81's tests and module were written in the gap
+  (light work only, owner's choice).
+- **#184, interleaved timing (12:31–12:36):** VS Code and this session the only apps, WSL and
+  Docker stopped, 1 to 9 % idle load. `d8eb395` in a second worktree
+  (`../pm25-timing-d8eb395`, `uv sync --frozen`), three rounds, the order alternating, pytest's
+  own times:
+  - `d8eb395` (1,303 tests): 69.3 s (that copy's first run: cold, left out) / 36.3 / 36.7 s,
+    **36.5 s**; it was 34.7 s on 12-03.
+  - The working copy (1,424 tests: `main` plus #81's first 24): 44.7 / 42.3 / 44.7 s,
+    **44.7 s**.
+  - CPU clock 96 to 104 % of base throughout; load during runs 91 to 94 %. The script's
+    Defender figure read 0.00 s: `MsMpEng`'s CPU isn't readable without admin rights, so
+    Defender wasn't measured.
+- **So the cause is the code:** the old commit is within 2 s of its 12-03 time on today's PC,
+  and the 8 s gap is the 97 tests T20 to T22 added (1,303 to 1,400). Yesterday's 51.5 s was
+  7 to 15 min after boot; today, past 30 min, the same code takes about 44 s.
+- **Where the time went** (`--durations`, both copies, `main` itself this time: 41.1 s and
+  48.1 s, not quiet runs): the tests over 0.2 s took 324 worker-seconds on `d8eb395` and 372 on
+  `main`. Two tests hold most of it: `test_skew.py::test_the_real_model_fits_and_forecasts_every_exam_row`
+  12.2 s (XGBoost on all six folds) and
+  `test_tracking.py::test_start_makes_the_store_folders_of_a_fresh_clone` 10.4 s (the test
+  makes a folder; the time is most likely the worker's first `import mlflow`). Then the
+  prefect deployment test 4.3 s, the skew leakage property 5.0 s. Nothing changed yet.
+- **#81 (branch `81-block-bootstrap`, pushed):** `airwatch.evaluation.bootstrap`, the pooled
+  MAE gap, its 95 % percentile interval from a circular block bootstrap on calendar days, and
+  the verdict; D-078 records the owner's calendar-day choice (and refines D-045's Status).
+  - Tests first, simulated data only (`e29ae9d`): a window of 7 days or fewer resamples every
+    day once, so its interval is the hand-computed gap; a slow row-by-row reference with a
+    missing day; coverage of a planted gap over 200 simulated years in 0.88 to 0.99;
+    properties (identical forecasters, same seed, row order, swapping the forecasters, block
+    shape). Eight planted mistakes, each caught.
+  - Timed before the full size: 10,000 resamples on 30 monitors × 365 days in 0.07 s.
+  - Core suite as CI runs it: 1,424 pass in 48.5 s.
+  - **mutmut** (WSL, clone-only list, 6 min): 132 mutants, 124 killed, 8 survived. Real (4):
+    `n × 7` blocks (a valid bootstrap with other draws and 49 times the memory: the seed's
+    draws are now pinned) and `dtype` dropped on either error array (a `None` became numpy's
+    `TypeError`); killed in `7ab5808`, each planted mistake failing only its new test.
+    Equivalent (4): `integers(n)` is `integers(0, n)`; `minlength` is always met, as the
+    window's last day has a row.
+  - Still open, by design: the guard that only T27 runs it on 2025, and the live snapshot's
+    intervals (T29).
+
+### Traps found
+
+- **Git Bash's `/tmp` is not WSL's:** `cygpath -u` turned the scratchpad's path into `/tmp/…`,
+  which WSL can't see. Give WSL `/mnt/c/Users/<user>/AppData/Local/Temp/…`, with the long
+  folder name, not `SIDDHA~1`.
+- **A timing copy on a branch isn't `main`:** the working copy was on #81's branch during the
+  timing, so it ran 24 more tests. Pin what each copy is before a timing.
+- **`Get-Process MsMpEng`'s CPU is blank without admin rights:** a "0.00" from it means not
+  measured, not idle.
+
+### Next
+
+1. **#81's PR** on the owner's OK (`Refs #81`: two boxes wait for T27 and T29), then this
+   records branch after a dry merge.
+2. **#184:** the cause is named (the code); the 35 s goal isn't met. Ask the owner: make the two
+   slow tests cheaper (fewer folds or trees in the skew test, the MLflow import paid once), or
+   a D-entry that revises D-071's goal. No test weakened either way.
+3. Then #79 (it carries B's figure, `forecast_trained_vs_main_mae_gap`); re-ask
+   `bagging_freq`. #187 should also cover T22's three new modules and `evaluation/bootstrap.py`.
+4. Remove the timing worktree (`git worktree remove ../pm25-timing-d8eb395`) once #184 is
+   settled.

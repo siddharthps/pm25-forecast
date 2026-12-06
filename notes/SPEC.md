@@ -100,21 +100,23 @@ confirmed when added (pydantic-settings, httpx, pyarrow, SSM Parameter Store).
 ## Commands
 
 The commands that work today live in [DEVELOPMENT.md](../DEVELOPMENT.md), their one home
-(D-043; `CLAUDE.md` imports it). Below are the target commands, which become real as each module lands:
+(D-043; `CLAUDE.md` imports it). Below are the main commands as they landed; a comment marked
+`(target` names one still to come. `tests/unit/test_named_commands.py` checks that every other
+`python -m airwatch.…` here and in DEVELOPMENT.md names a module that exists (#187):
 
 ```bash
 uv sync --frozen                         # install exactly what the lockfile says
 uv run ruff check . && uv run ruff format --check .
-uv run mypy src
-uv run pytest -m "not slow and not live"  # core suite: offline, seeded, < 43 s
+uv run mypy                              # strict; paths in pyproject.toml
+uv run pytest                            # core suite: offline, seeded, < 43 s (addopts leave out slow, live, mlflow, lstm)
 uv run pytest -m slow                     # model smoke tests on small data
 uv run pytest -m live                     # opt-in calls to the real APIs, never in CI
 uv run mutmut run                        # Linux only (WSL or CI); paths in [tool.mutmut] (D-048)
 uv run python -m airwatch.validation.report --source all     # data-quality report
-uv run python -m airwatch.training.cv --variant lightgbm      # one variant, CV only
-uv run python -m airwatch.training.final_test                 # reads the 2025 test ONCE (guarded)
+uv run python -m airwatch.training.run_models --model lightgbm  # one variant in nested CV (D-072)
+uv run python -m airwatch.training.final_test                 # (target, T27) reads the 2025 test ONCE (guarded)
 uv run python -m airwatch.forecast.run --target-day 2026-11-25    # a dry run; --publish acts (D-034)
-uv run prefect --no-prompt deploy --all  # deploy flows to Prefect Cloud (prefect.yaml; D-040)
+PYTHONUTF8=1 uv run prefect --no-prompt deploy --all  # the owner deploys (notes/guides/T8-PREFECT.md; D-040)
 uv run --group docs zensical build --strict  # build the docs into site_build/ (D-043)
 ```
 
@@ -133,19 +135,26 @@ pm25-forecast/                 new public repo (D-002, D-017); package name `air
 │   ├── storage.py             S3 get/put/list and create-only-if-absent (D-034)
 │   ├── errors.py              ReportableError: errors whose message is safe to log (#56)
 │   ├── observations/          aqs.py, airnow.py, schema.py, sites.py (D-030 sites, D-032 methods),
-│   │                          metadata.py (city check, HTTP retries), aqs_bulk.py (T13)
+│   │                          metadata.py (city check, HTTP retries), aqs_bulk.py (T13),
+│   │                          airnow_bulk.py (AirNow's 2019–2024 history, D-077)
 │   ├── weather/               leads.py (the 72-hour rule), openmeteo.py, bulk.py (T14), cams.py,
 │   │                          coverage.py, cams_gap.py (D-052), cams_save.py (the daily save, D-053)
 │   ├── validation/            checks.py (whole problem classes), reference.py (D-054), report.py
 │   ├── features/              build.py (as-of-issue-time feature rows), history.py (the 2009–2024 table, T15)
-│   ├── training/              split.py (folds, the 2025 guard), labels.py, baselines.py, cv.py,
-│   │                          run_cv.py (the baselines in CV, T16), tracking.py (MLflow, D-066),
-│   │                          registry.py (promotion, D-066), models.py and tuning.py (Ridge, RF,
-│   │                          nested tuning, D-072), run_models.py (one model in CV, T18),
-│   │                          selection.py (mean ± SE, the paired tie, D-073), final_test.py
-│   ├── forecast/              run.py, record.py (conditional write), publish.py, pointer.py (the
-│   │                          model pointer, D-066), schemas/ (D-036)
-│   ├── monitoring/            compute.py (Prefect minutes ledger), score.py (daily scoring, D-042), drift.py, flags.py
+│   ├── training/              split.py (folds, the 2025 guard), labels.py, baselines.py, cv.py (and
+│   │                          the CAMS rows, #196), run_cv.py (the baselines in CV, T16), tracking.py
+│   │                          (MLflow, D-066), registry.py (promotion, D-066), models.py and
+│   │                          tuning.py (ridge, forest, XGBoost, LightGBM, the LSTM's and TCN's
+│   │                          grids; nested tuning, D-072, D-074), sequence.py (the LSTM and the
+│   │                          TCN, D-075, D-076), run_models.py (one model in CV, T18), selection.py
+│   │                          (mean ± SE, the paired tie, D-073), skew.py and airnow_gap.py (T22's
+│   │                          skews, D-077); final_test.py is a target (T27)
+│   ├── evaluation/            bootstrap.py (the block bootstrap, D-078), results.py (results.json
+│   │                          and chart 1 from the reports, D-080), schemas/
+│   ├── forecast/              run.py, job.py (the scheduled job's steps), record.py (conditional
+│   │                          write), publish.py, pointer.py (the model pointer, D-066), schemas/ (D-036)
+│   ├── monitoring/            compute.py (Prefect minutes ledger), score.py (daily scoring, D-042);
+│   │                          drift.py and flags.py are targets
 │   ├── flows/                 Prefect flows (thin wrappers that call the modules above)
 │   ├── watchdog/              handler.py (the backup-trigger Lambda; stdlib + boto3 only), build.py (its zip; D-041)
 │   ├── devtools/              comments.py (the comment ban, D-037), docs_check.py (the docs rules, D-043)

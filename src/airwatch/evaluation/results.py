@@ -12,8 +12,9 @@ and the live keys by T29's snapshot (D-044); here they are always null. A schema
 not planned, and any planned key missing.
 
 Chart 1 (D-044) is written beside it, in full precision, as two panels: the variants with
-persistence and climatology on the main CV rows, and CAMS with both baselines on its own rows
-(2022 onwards, D-065), so no bar is compared across row sets (#196).
+persistence and climatology on the main CV rows, and the variants again with both baselines
+and CAMS on CAMS's own rows (2022 onwards, D-065; #196), so no bar is compared across row
+sets. A variant's report without its CAMS-rows section is refused: rerun it.
 
     uv run python -m airwatch.evaluation.results    # reads data/reports/, writes results/
 """
@@ -121,9 +122,15 @@ def build(root: Path = REPORTS) -> Built:
     cams_years = _years(baselines["cams"]["folds"])
 
     variants: dict[str, dict[str, float]] = {}
+    variants_on_cams: dict[str, float] = {}
     for name in MODELS:
         report = reader.read(f"cv/{name}.json")
         _require_years(f"cv/{name}.json", report["folds"], cv_years)
+        if "cams_rows" not in report:
+            raise ReportableError(f"cv/{name}.json has no cams_rows section: rerun it (#196)")
+        on_cams = report["cams_rows"]
+        _require_years(f"cv/{name}.json's cams_rows", on_cams["folds"], cams_years)
+        variants_on_cams[name] = on_cams["means"][name]["mae"]
         variants[name] = {
             "mae": report["cv_mae"],
             "mae_se": report["cv_mae_se"],
@@ -160,6 +167,7 @@ def build(root: Path = REPORTS) -> Built:
             "cams_rows": {
                 "first_year": cams_years[0],
                 "last_year": cams_years[-1],
+                "variants": {name: {"mae": _shown(mae)} for name, mae in variants_on_cams.items()},
                 "baselines": {name: {"mae": _shown(mae)} for name, mae in cams_means.items()},
             },
         },
@@ -213,7 +221,14 @@ def build(root: Path = REPORTS) -> Built:
                 "first_year": cams_years[0],
                 "last_year": cams_years[-1],
                 "bars": [
-                    {"forecaster": n, "kind": "baseline", "mae": m} for n, m in cams_means.items()
+                    *(
+                        {"forecaster": n, "kind": "variant", "mae": m}
+                        for n, m in variants_on_cams.items()
+                    ),
+                    *(
+                        {"forecaster": n, "kind": "baseline", "mae": m}
+                        for n, m in cams_means.items()
+                    ),
                 ],
             },
         ]

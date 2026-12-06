@@ -51,10 +51,23 @@
         "cams_rows": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["first_year", "last_year", "baselines"],
+          "required": ["first_year", "last_year", "variants", "baselines"],
           "properties": {
             "first_year": { "$ref": "#/$defs/year" },
             "last_year": { "$ref": "#/$defs/year" },
+            "variants": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["ridge", "forest", "xgboost", "lightgbm", "lstm", "tcn"],
+              "properties": {
+                "ridge": { "$ref": "#/$defs/mae" },
+                "forest": { "$ref": "#/$defs/mae" },
+                "xgboost": { "$ref": "#/$defs/mae" },
+                "lightgbm": { "$ref": "#/$defs/mae" },
+                "lstm": { "$ref": "#/$defs/mae" },
+                "tcn": { "$ref": "#/$defs/mae" }
+              }
+            },
             "baselines": {
               "type": "object",
               "additionalProperties": false,

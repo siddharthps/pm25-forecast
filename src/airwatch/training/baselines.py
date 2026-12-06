@@ -8,15 +8,28 @@
   training rows.
 - **CAMS:** its daily mean for the target day (`weather.cams.daily_means`), as loaded.
 
-A forecaster returns a Series on `valid`'s index; NaN where it has no forecast.
+A forecaster returns a Series on `valid`'s index; NaN where it has no forecast. `MAIN` is the
+baselines on every CV row; `WITH_CAMS` adds CAMS for its own table (D-065), and its length is
+the write-up's baseline count (#79).
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable, Mapping
+
 import numpy as np
 import pandas as pd
 
-__all__ = ["CALENDAR_PLACES", "WINDOW_DAYS", "calendar_place", "cams", "climatology", "persistence"]
+__all__ = [
+    "CALENDAR_PLACES",
+    "MAIN",
+    "WINDOW_DAYS",
+    "WITH_CAMS",
+    "calendar_place",
+    "cams",
+    "climatology",
+    "persistence",
+]
 
 WINDOW_DAYS = 15
 CALENDAR_PLACES = 366
@@ -64,3 +77,8 @@ def climatology(train: pd.DataFrame, valid: pd.DataFrame) -> pd.Series:
         for site, place in zip(valid["site_id"], places, strict=True)
     ]
     return pd.Series(values, index=valid.index, dtype=float)
+
+
+Baseline = Callable[[pd.DataFrame, pd.DataFrame], pd.Series]
+MAIN: Mapping[str, Baseline] = {"persistence": persistence, "climatology": climatology}
+WITH_CAMS: Mapping[str, Baseline] = {**MAIN, "cams": cams}

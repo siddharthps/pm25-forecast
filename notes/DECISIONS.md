@@ -2831,6 +2831,38 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 
 ---
 
+## D-080 · 2026-12-05 · results.json from checksummed reports; two CV panels; two decimals (#79)
+
+- **Decision (owner's choices, 2026-12-05, each the recommended option):**
+  - **Source:** `airwatch.evaluation.results` reads the reports each step saved under
+    `data/reports/` (CV, skew, the newest validation report per source) and writes
+    `results/results.json` and chart 1's `results/chart_models.json`. `results.json`'s `sources`
+    records each report's path and sha256, so every number traces to an exact file and a
+    rebuilt report shows as a changed checksum. It runs on the owner's PC (the reports are
+    gitignored; CI has no data); the written files are committed.
+  - **CAMS in CV, two panels:** the variants are scored on the main CV rows (2019–2024) only, so
+    chart 1 and `cv` show CAMS in its own panel with persistence and climatology on its rows
+    (2022–2024, D-065), never beside the variants. #196 scores the variants on CAMS's rows,
+    after which the panel gains them.
+  - **Two decimals** for µg/m³ values and skill scores in `results.json` (STYLE.md § Numbers);
+    the chart's data keeps full precision.
+- **Also settled here:** the design counts come from the code (`run_models.MODELS`,
+  `baselines.WITH_CAMS`, `split.VALIDATION_YEARS`, the bootstrap's constants). A schema
+  (`evaluation/schemas/results.schema.json`) lists every key and refuses any other; the
+  test-period keys (`headline`, `test_vs`) and the live keys may only be null until T27 and
+  T29 widen it, so no other code path can write them (D-008, D-044). A report covering other
+  CV years than `VALIDATION_YEARS` is refused as stale.
+- **Why:** a number in the write-up must be the pipeline's, traceable and unable to drift
+  (D-043); MLflow doesn't hold every value (validation, the AirNow gap). Comparing the variants
+  with CAMS on different rows would mislead. The monitors report to 0.1 µg/m³, so a second
+  decimal is already one digit spare.
+- **Alternatives (offered, not chosen):** values from MLflow runs; report paths without
+  checksums; re-scoring the variants before #79; dropping CAMS from CV; one or three decimals.
+- **Status:** Active. 2026-12-05. Refines D-043 (who writes `results.json`) and D-044 (chart 1's
+  layout until #196).
+
+---
+
 ## Open questions (to settle, then move into a D-entry)
 
 - Further open items are listed in [SPEC.md](SPEC.md) § Open Questions.

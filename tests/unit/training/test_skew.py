@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import math
 from datetime import date, timedelta
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -13,7 +14,7 @@ import pytest
 
 from airwatch.errors import ReportableError
 from airwatch.features.build import FEATURE_COLUMNS
-from airwatch.training import skew
+from airwatch.training import models, skew, tuning
 from airwatch.training.split import TestYearError
 from airwatch.training.tuning import XGB_GRID
 
@@ -258,7 +259,12 @@ def test_a_worse_forecast_weather_gives_a_positive_gap() -> None:
     assert math.isfinite(out["weather_forecast_vs_observed_mae_gap"]["se"])
 
 
-def test_the_real_model_fits_and_forecasts_every_exam_row() -> None:
+def test_the_real_model_fits_and_forecasts_every_exam_row(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """One thread a fit, as the other model tests: every CPU per fit fights the workers (#184)."""
+    monkeypatch.setattr(tuning, "xgb", partial(models.xgb, n_jobs=1))
+    assert tuning.xgb_at(skew.SETTING).named_steps["model"].n_jobs == 1
     era5, gfs = tables(first=date(2024, 3, 1))
     results = skew.measure(era5, gfs, fit=skew.xgb_fit)
     assert len(results) == 4 * len(skew.month_folds())

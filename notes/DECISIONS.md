@@ -2266,6 +2266,9 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   ±30 days; (4) drop the first validation day.
 - **Status:** Active. **Frozen** (with D-008 and D-009). Refines D-008 (the gap's side) and
   D-009 (the rows and climatology inside CV).
+  *Applied in full 2026-12-05 (#196), no change to the decision:* the CAMS table re-scored only
+  the baselines until then; `run_models` now scores each variant's same forecasts on CAMS's
+  rows beside persistence and CAMS (`cv.cross_validate_also_on`, one fit per fold).
 
 ---
 
@@ -2860,6 +2863,8 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   checksums; re-scoring the variants before #79; dropping CAMS from CV; one or three decimals.
 - **Status:** Active. 2026-12-05. Refines D-043 (who writes `results.json`) and D-044 (chart 1's
   layout until #196).
+  *Refined 2026-12-05 (#196):* the CAMS panel and `cv.cams_rows` now hold the six variants
+  too, scored on CAMS's rows; a variant report without them is refused.
 
 ---
 

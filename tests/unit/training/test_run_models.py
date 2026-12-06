@@ -4,7 +4,8 @@
 keeps each year's chosen setting and every inner score. The tests tune a constant forecaster,
 whose MAE on any rows is known exactly: every year is labelled 50 but 2022 (56), so 50 is
 chosen every year, its yearly MAEs are 0, 0, 0, 6, 0, 0 (CV MAE 1, SE 1), and persistence's
-(D-1's mean, 5) are 45 but 51 in 2022.
+(D-1's mean, 5) are 45 but 51 in 2022. CAMS forecasts 53 from 2022-08-01 (D-065's CAMS rows,
+#196): there the model's MAEs are 6, 0, 0 (mean 2), persistence's 51, 45, 45 (47), CAMS's 3.
 
 `evaluated` runs once per test (0.5 s): shared more widely, mutmut credits only the first test
 using it, and the rest never meet its mutants (#171).
@@ -19,6 +20,7 @@ from typing import Any
 import pandas as pd
 import pytest
 
+from airwatch.errors import ReportableError
 from airwatch.features.history import TABLE_NAME
 from airwatch.training import run_cv, run_models
 from airwatch.training.cv import Forecaster
@@ -33,8 +35,13 @@ LABELS = dict.fromkeys(range(2009, 2025), 50.0) | {2022: 56.0}
 YEARS = list(range(2019, 2025))
 
 
+CAMS_FIRST = pd.Timestamp("2022-08-01")
+
+
 def table(last: int = 2024) -> pd.DataFrame:
-    return days_table(2009, last, LABELS | {2025: 50.0})
+    out = days_table(2009, last, LABELS | {2025: 50.0})
+    out["cams_mean"] = (out["target_day"] >= CAMS_FIRST).map({True: 53.0, False: float("nan")})
+    return out
 
 
 @pytest.fixture
@@ -56,6 +63,39 @@ def test_each_year_is_scored_next_to_persistence(
     assert summary["cv_mae_se"] == pytest.approx(1.0)
     assert summary["cv_persistence_mae"] == pytest.approx(46.0)
     assert summary["cv_skill"] == pytest.approx(1 - 1.0 / 46.0)
+
+
+def test_the_same_forecasts_are_scored_on_cams_rows_beside_cams(
+    evaluated: tuple[dict[str, Any], pd.DataFrame],
+) -> None:
+    summary, _ = evaluated
+    folds = pd.DataFrame(summary["cams_rows"]["folds"])
+    by = {f: g.set_index("fold")["mae"].to_dict() for f, g in folds.groupby("forecast")}
+    assert by == {
+        "constant": pytest.approx({2022: 6.0, 2023: 0.0, 2024: 0.0}),
+        "persistence": pytest.approx({2022: 51.0, 2023: 45.0, 2024: 45.0}),
+        "cams": pytest.approx({2022: 3.0, 2023: 3.0, 2024: 3.0}),
+    }
+    first = folds[(folds["fold"] == 2022) & (folds["forecast"] == "cams")]["n"].item()
+    assert first == (pd.Timestamp("2022-12-31") - CAMS_FIRST).days + 1
+    means = summary["cams_rows"]["means"]
+    assert {k: v["mae"] for k, v in means.items()} == pytest.approx(
+        {"constant": 2.0, "persistence": 47.0, "cams": 3.0}
+    )
+    assert {k: v["folds"] for k, v in means.items()} == dict.fromkeys(means, 3)
+
+
+def test_a_table_without_cams_means_is_refused_before_any_fit() -> None:
+    fits: list[int] = []
+
+    def counted(setting: Setting) -> Forecaster:
+        fits.append(1)
+        return constant(setting)
+
+    message = r"^the run table has no cams_mean column \(D-065, #196\)$"
+    with pytest.raises(ReportableError, match=message):
+        run_models.evaluate(table().drop(columns="cams_mean"), "constant", Tuned(GRID, counted))
+    assert fits == []
 
 
 def test_each_years_choice_is_kept_with_its_place_in_the_grid(
@@ -89,6 +129,8 @@ def test_a_2025_row_stops_the_run_before_any_fit() -> None:
 REPORT_MD = """# constant in nested CV (2019-2024)
 
 CV MAE 1.000 ± 1.000 (SE, 6 folds); persistence 46.000.
+
+On CAMS's rows (2022-2024, D-065): constant 2.000, persistence 47.000, CAMS 3.000.
 
 | Year | Setting | MAE | Persistence MAE |
 | ---: | ---: | ---: | ---: |
@@ -170,6 +212,9 @@ def test_the_run_is_logged_with_its_folds_choices_and_files(
     assert run.data.metrics["cv_mae"] == pytest.approx(1.0)
     assert run.data.metrics["cv_mae_se"] == pytest.approx(1.0)
     assert run.data.metrics["cv_persistence_mae"] == pytest.approx(46.0)
+    assert run.data.metrics["cams_rows_mae"] == pytest.approx(2.0)
+    assert run.data.metrics["cams_rows_persistence_mae"] == pytest.approx(47.0)
+    assert run.data.metrics["cams_rows_cams_mae"] == pytest.approx(3.0)
     client = mlflow.MlflowClient()
     for metric, expected in (
         ("mae", dict.fromkeys(YEARS, 0.0) | {2022: 6.0}),

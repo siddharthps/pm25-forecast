@@ -18,6 +18,7 @@ from airwatch.training.cv import (
     RESULT_COLUMNS,
     MissingForecastError,
     cross_validate,
+    cross_validate_also_on,
     exam_mask,
     fold_means,
     score,
@@ -213,3 +214,102 @@ def test_the_fold_means_average_each_forecasts_folds_with_equal_weight() -> None
     assert means.loc["cams", "folds"] == 2
     assert means.loc["cams", "n"] == 1010
     assert means.loc["cams", "usg_recall"] == 0.0
+
+
+CAMS = HAND.assign(cams_mean=[np.nan, 11.0, np.nan, 29.0, 41.0, 5.0, 5.0])
+
+
+def cams(_train: pd.DataFrame, valid: pd.DataFrame) -> pd.Series:
+    return valid["cams_mean"]
+
+
+def level(train: pd.DataFrame, valid: pd.DataFrame) -> pd.Series:
+    return pd.Series(float(train["label"].mean()), index=valid.index)
+
+
+def test_the_subset_scores_are_what_a_separate_run_on_those_rows_gives() -> None:
+    """The known-number check for D-065's CAMS table: one fit, scored twice, equals two runs."""
+    main, subset = cross_validate_also_on(
+        CAMS,
+        {"persistence": persistence, "level": level},
+        subset=("cams_mean",),
+        extra={"cams": cams},
+    )
+    separate = cross_validate(
+        CAMS, {"persistence": persistence, "level": level, "cams": cams}, require=("cams_mean",)
+    )
+    pd.testing.assert_frame_equal(subset, separate)
+    pd.testing.assert_frame_equal(
+        main, cross_validate(CAMS, {"persistence": persistence, "level": level})
+    )
+    assert subset["n"].tolist() == [3, 3, 3]
+    assert subset["forecast"].tolist() == ["persistence", "level", "cams"]
+
+
+def test_each_forecaster_is_fitted_once_per_fold() -> None:
+    calls: list[int] = []
+
+    def counted(train: pd.DataFrame, valid: pd.DataFrame) -> pd.Series:
+        calls.append(len(valid))
+        return level(train, valid)
+
+    cross_validate_also_on(
+        CAMS, {"persistence": persistence, "counted": counted}, subset=("cams_mean",), extra={}
+    )
+    assert calls == [4]
+
+
+def test_an_extra_forecaster_sees_only_the_subset_rows() -> None:
+    seen: list[int] = []
+
+    def spy(train: pd.DataFrame, valid: pd.DataFrame) -> pd.Series:
+        seen.append(len(valid))
+        assert valid["cams_mean"].notna().all()
+        assert train["target_day"].tolist() == [date(2018, 6, 1)]
+        return cams(train, valid)
+
+    main, _ = cross_validate_also_on(
+        CAMS, {"persistence": persistence}, subset=("cams_mean",), extra={"spy": spy}
+    )
+    assert seen == [3]
+    assert "spy" not in set(main["forecast"])
+
+
+def test_a_fold_without_subset_rows_is_left_out_of_the_subset_table() -> None:
+    rows = table([(A, date(2019, 1, 1), 1.0, 1.0), (A, date(2021, 1, 1), 2.0, 3.0)])
+    rows = rows.assign(cams_mean=[np.nan, 4.0])
+    main, subset = cross_validate_also_on(
+        rows, {"persistence": persistence}, subset=("cams_mean",), extra={"cams": cams}
+    )
+    assert main["fold"].tolist() == [2019, 2021]
+    assert subset["fold"].tolist() == [2021, 2021]
+    assert subset["mae"].tolist() == [1.0, 2.0]
+
+
+def test_an_extra_forecaster_blank_on_a_subset_row_is_refused() -> None:
+    def gappy(_train: pd.DataFrame, valid: pd.DataFrame) -> pd.Series:
+        return pd.Series(np.nan, index=valid.index)
+
+    with pytest.raises(
+        MissingForecastError, match=r"^forecast_missing: gappy, fold 2019, 3 row\(s\) blank$"
+    ):
+        cross_validate_also_on(
+            CAMS, {"persistence": persistence}, subset=("cams_mean",), extra={"gappy": gappy}
+        )
+
+
+def test_the_subset_needs_a_column() -> None:
+    with pytest.raises(ValueError, match=r"^name the subset's columns$"):
+        cross_validate_also_on(CAMS, {"persistence": persistence}, subset=(), extra={})
+
+
+def test_no_subset_rows_give_an_empty_subset_table_with_its_columns() -> None:
+    main, subset = cross_validate_also_on(
+        HAND.assign(cams_mean=np.nan),
+        {"persistence": persistence},
+        subset=("cams_mean",),
+        extra={"cams": cams},
+    )
+    assert len(main) == 1
+    assert subset.empty
+    assert list(subset.columns) == list(RESULT_COLUMNS)

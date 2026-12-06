@@ -23,6 +23,14 @@ from airwatch.training.run_models import MODELS
 
 YEARS = [2019, 2020, 2021, 2022, 2023, 2024]
 CAMS_YEARS = [2022, 2023, 2024]
+CAMS_ROWS_MAE = {
+    "ridge": 2.9,
+    "forest": 2.814,
+    "xgboost": 2.7,
+    "lightgbm": 2.71,
+    "lstm": 2.6,
+    "tcn": 2.605,
+}
 MODEL_MAE = {
     "ridge": 2.714,
     "forest": 2.655,
@@ -62,6 +70,10 @@ def make_reports(root: Path, *, model_years: list[int] = YEARS) -> Path:
             "cv_mae": MODEL_MAE[name],
             "cv_mae_se": 0.1 + k / 100,
             "cv_skill": 0.2 + k / 100,
+            "cams_rows": {
+                "folds": _folds(CAMS_YEARS, [name, "persistence", "cams"]),
+                "means": _means({name: CAMS_ROWS_MAE[name], "persistence": 3.215, "cams": 4.444}),
+            },
         }
         (cv / f"{name}.json").write_text(json.dumps(report), encoding="utf-8")
     skew = root / "skew"
@@ -123,6 +135,7 @@ def expected(root: Path) -> dict[str, Any]:
             "cams_rows": {
                 "first_year": 2022,
                 "last_year": 2024,
+                "variants": {name: {"mae": round(CAMS_ROWS_MAE[name], 2)} for name in MODELS},
                 "baselines": {
                     "persistence": {"mae": 3.21},
                     "climatology": {"mae": 3.99},
@@ -199,6 +212,7 @@ def test_chart_one_keeps_full_precision_in_two_panels_and_no_test_point(tmp_path
         2024,
     )
     assert [(b["forecaster"], b["kind"], b["mae"]) for b in cams_rows["bars"]] == [
+        *((name, "variant", CAMS_ROWS_MAE[name]) for name in MODELS),
         ("persistence", "baseline", 3.215),
         ("climatology", "baseline", 3.987),
         ("cams", "baseline", 4.444),
@@ -328,3 +342,26 @@ def test_write_makes_nested_folders_and_rewrites_in_place(tmp_path: Path) -> Non
     again = [p.read_bytes() for p in results.write(results.build(root), out)]
     assert first == again
     assert sorted(p.name for p in out.iterdir()) == ["chart_models.json", "results.json"]
+
+
+def test_a_variant_report_without_cams_rows_is_refused(tmp_path: Path) -> None:
+    root = make_reports(tmp_path / "reports")
+    path = root / "cv" / "forest.json"
+    report = json.loads(path.read_bytes())
+    del report["cams_rows"]
+    path.write_text(json.dumps(report), encoding="utf-8")
+    with pytest.raises(
+        ReportableError, match=r"^cv/forest\.json has no cams_rows section: rerun it \(#196\)$"
+    ):
+        results.build(root)
+
+
+def test_a_variants_cams_rows_on_other_years_are_refused(tmp_path: Path) -> None:
+    root = make_reports(tmp_path / "reports")
+    path = root / "cv" / "tcn.json"
+    report = json.loads(path.read_bytes())
+    report["cams_rows"]["folds"] = [f for f in report["cams_rows"]["folds"] if f["fold"] != 2022]
+    path.write_text(json.dumps(report), encoding="utf-8")
+    message = r"^cv/tcn\.json's cams_rows covers 2023 to 2024, not 2022 to 2024$"
+    with pytest.raises(ReportableError, match=message):
+        results.build(root)

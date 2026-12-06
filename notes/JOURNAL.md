@@ -3604,3 +3604,52 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
    with a comment pointing to #189 and #197 (owner's OK).
 2. **#196:** score the variants on CAMS's rows (time ridge first), then rerun the six.
 3. #195 (XS), #187; re-ask `bagging_freq`. T23 onwards per `tasks/plan.md`.
+
+## 2026-12-05 (night): #196, the variants on CAMS's rows; six reruns (CST, 20:45 to 23:45)
+
+- **Start:** the evening entry's Next 2, on the owner's go ("I can keep my PC running through the
+  night as long no inputs are required from me"). Branch `196-cams-rows`.
+- **The design:** a forecast for a row depends only on the fold's training rows and that row
+  (checked for ridge, the trees, and the LSTM's and TCN's per-row windows), so the CAMS rows'
+  scores are the same forecasts scored again on fewer rows: no second fit, no extra time.
+- **The code** (`5eeed61`, `f3ed1e8`):
+  - `cv.cross_validate_also_on` fits each forecaster once per fold and scores it on the exam
+    rows and again on those with a CAMS mean, beside `extra` forecasters (CAMS) there;
+    `cross_validate` shares the loop and is unchanged. The known-number test: it equals
+    `cross_validate(require=("cams_mean",))`, as `run_cv` built the baselines' CAMS table.
+  - `run_models.evaluate` refuses a table without `cams_mean` and adds a `cams_rows` section
+    (folds and means), a report line and three MLflow metrics; `main()` joins `load_cams`.
+  - `results.py` reads each variant's `cams_rows` (refusing a report without it, or on other
+    years) into `cv.cams_rows.variants` and chart 1's CAMS panel; the schema requires them.
+  - D-065's Status: applied in full, no change to the decision; D-080's: the panel holds the
+    variants.
+  - Tests first; nine planted mistakes caught (six in `cv.py` and `run_models.py`, three in
+    `results.py`).
+- **The six reruns** (one unattended script, 20:57 to 23:26; one fresh `aws sso login` first):
+  ridge 43 s, forest 44 min, XGBoost 11 min, LightGBM 18 min, LSTM 47 min, TCN 29 min. After
+  each, a check stopped the night on any mismatch:
+  - persistence's and CAMS's per-fold MAE on CAMS's rows equal `baselines.json`'s `cams`
+    section, with the same row counts: all six passed;
+  - the main 2019–2024 folds equal the reports before the rerun (copied to
+    `data/reports/cv-before-196/`, kept): five to every digit, the forest within 4.4e-16.
+- **`results.json` regenerated** (`352cd8f`): only `cv.cams_rows.variants`, chart 1's variant
+  bars and the six reports' checksums change. Core suite 1,455, MLflow and LSTM jobs, docs check,
+  strict build and every hook pass.
+- **mutmut** on `results.py`, `cv.py` and `run_models.py` (WSL, 8 min, 1,120 mutants): two real
+  survivors in the new code killed (`50cb97f`: an extra forecaster given no training rows; the
+  subset table without columns), each planted and caught; the rest equivalent or in unchanged
+  lines (in the commit).
+
+### Traps found
+
+- **A rerun can't re-score what wasn't saved:** the variants' reports held only per-fold
+  scores, so adding a row subset meant rerunning all six. A per-row forecast file per variant
+  would make the next subset a re-score (filed below as Next 3, an idea, not yet an issue).
+- **Long jobs and the PC's sleep timer:** checked first (`powercfg`: AC sleep and hibernate
+  never) so an overnight run can't pause.
+
+### Next
+
+1. **#196's PR** (owner's OK): branch `196-cams-rows`, then this records PR.
+2. #195 (XS), #187; re-ask `bagging_freq`. T23 onwards per `tasks/plan.md`.
+3. Ask the owner whether to file an issue for saving each variant's per-row CV forecasts.

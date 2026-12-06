@@ -57,6 +57,36 @@
       "last_year": 2024,
       "bars": [
         {
+          "forecaster": "ridge",
+          "kind": "variant",
+          "mae": 2.835100048882069
+        },
+        {
+          "forecaster": "forest",
+          "kind": "variant",
+          "mae": 2.5429152140605704
+        },
+        {
+          "forecaster": "xgboost",
+          "kind": "variant",
+          "mae": 2.3739178122808293
+        },
+        {
+          "forecaster": "lightgbm",
+          "kind": "variant",
+          "mae": 2.371413662549176
+        },
+        {
+          "forecaster": "lstm",
+          "kind": "variant",
+          "mae": 2.286407795610128
+        },
+        {
+          "forecaster": "tcn",
+          "kind": "variant",
+          "mae": 2.3032901222707363
+        },
+        {
           "forecaster": "persistence",
           "kind": "baseline",
           "mae": 3.639040836075088

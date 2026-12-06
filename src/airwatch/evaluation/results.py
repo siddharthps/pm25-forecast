@@ -1,0 +1,266 @@
+"""Writes `results/results.json` and chart 1's data from the stored reports (#79 Part A; D-080).
+
+`results.json` is the one source of every number in `docs/` (D-043). This module fills its
+development-period values from the reports each step saved under `data/reports/` (gitignored):
+the CV MAE of every variant and baseline, the two skew gaps and B's figure, and the newest
+validation report per source. Each value is rounded to two decimals for the page (STYLE.md), and
+`sources` records each report's sha256, so a number traces to an exact file and a rebuilt report
+shows up as a changed checksum. The design counts come from the code that defines them.
+
+The test-period keys (`headline`, `test_vs`) are written only by T27's single test read (D-008)
+and the live keys by T29's snapshot (D-044); here they are always null. A schema refuses any key
+not planned, and any planned key missing.
+
+Chart 1 (D-044) is written beside it, in full precision, as two panels: the variants with
+persistence and climatology on the main CV rows, and CAMS with both baselines on its own rows
+(2022 onwards, D-065), so no bar is compared across row sets (#196).
+
+    uv run python -m airwatch.evaluation.results    # reads data/reports/, writes results/
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import logging
+from collections.abc import Sequence
+from dataclasses import dataclass
+from importlib import resources
+from pathlib import Path
+from typing import Any
+
+import jsonschema
+
+from airwatch.errors import ReportableError
+from airwatch.evaluation.bootstrap import BLOCK_DAYS, LEVEL, RESAMPLES
+from airwatch.logutil import configure
+from airwatch.training.baselines import MAIN, WITH_CAMS
+from airwatch.training.run_models import MODELS
+from airwatch.training.split import VALIDATION_YEARS
+
+__all__ = [
+    "DECIMALS",
+    "REPORTS",
+    "RESULTS_DIR",
+    "Built",
+    "build",
+    "check",
+    "main",
+    "schema",
+    "write",
+]
+
+log = logging.getLogger(__name__)
+
+REPORTS = Path("data/reports")
+RESULTS_DIR = Path("results")
+DECIMALS = 2
+VALIDATION_SOURCES = ("aqs", "airnow")
+FORECASTERS = ("persistence", "climatology", "cams")
+
+
+@dataclass(frozen=True)
+class Built:
+    """The contents of `results.json` and of chart 1's data file."""
+
+    results: dict[str, Any]
+    chart: dict[str, Any]
+
+
+def _shown(value: float) -> float:
+    """Rounded for the page; a rounded negative zero is written as 0.0."""
+    return round(float(value), DECIMALS) + 0.0
+
+
+class _Reader:
+    """Reads reports under one root and remembers each file's sha256."""
+
+    def __init__(self, root: Path) -> None:
+        self.root = root
+        self.sources: dict[str, str] = {}
+
+    def read(self, name: str) -> dict[str, Any]:
+        path = self.root / name
+        if not path.is_file():
+            raise ReportableError(f"report missing: {name}")
+        raw = path.read_bytes()
+        self.sources[name] = hashlib.sha256(raw).hexdigest()
+        data: dict[str, Any] = json.loads(raw)
+        return data
+
+    def newest(self, pattern: str) -> dict[str, Any]:
+        found = sorted(p.relative_to(self.root).as_posix() for p in self.root.glob(pattern))
+        if not found:
+            raise ReportableError(f"report missing: {pattern}")
+        return self.read(found[-1])
+
+
+def _years(folds: list[dict[str, Any]]) -> list[int]:
+    return sorted({int(fold["fold"]) for fold in folds})
+
+
+def _require_years(name: str, folds: list[dict[str, Any]], expected: Sequence[int]) -> None:
+    years = _years(folds)
+    if years != list(expected):
+        raise ReportableError(
+            f"{name} covers {years[0]} to {years[-1]}, not {expected[0]} to {expected[-1]}"
+        )
+
+
+def _nulls() -> dict[str, None]:
+    return {"mae": None, "gap": None, "ci_low": None, "ci_high": None, "verdict": None}
+
+
+def build(root: Path = REPORTS) -> Built:
+    """Read the reports under `root`; refuse a missing or stale one, naming it."""
+    reader = _Reader(root)
+    cv_years = list(VALIDATION_YEARS)
+
+    baselines = reader.read("cv/baselines.json")
+    _require_years("cv/baselines.json", baselines["main"]["folds"], cv_years)
+    cams_years = _years(baselines["cams"]["folds"])
+
+    variants: dict[str, dict[str, float]] = {}
+    for name in MODELS:
+        report = reader.read(f"cv/{name}.json")
+        _require_years(f"cv/{name}.json", report["folds"], cv_years)
+        variants[name] = {
+            "mae": report["cv_mae"],
+            "mae_se": report["cv_mae_se"],
+            "skill": report["cv_skill"],
+        }
+    main_means = {name: baselines["main"]["means"][name]["mae"] for name in MAIN}
+    cams_means = {name: baselines["cams"]["means"][name]["mae"] for name in WITH_CAMS}
+
+    weather = reader.read("skew/weather.json")
+    airnow = reader.read("skew/airnow.json")
+    validation = {
+        source: reader.newest(f"validation/validation_{source}_*.json")
+        for source in VALIDATION_SOURCES
+    }
+
+    out: dict[str, Any] = {
+        "status": "development",
+        "design": {
+            "variants": len(MODELS),
+            "baselines": len(WITH_CAMS),
+            "cv_folds": len(cv_years),
+            "ci_level": round(LEVEL * 100),
+            "bootstrap_block_days": BLOCK_DAYS,
+            "bootstrap_resamples": RESAMPLES,
+        },
+        "cv": {
+            "first_year": cv_years[0],
+            "last_year": cv_years[-1],
+            "variants": {
+                name: {key: _shown(value) for key, value in scores.items()}
+                for name, scores in variants.items()
+            },
+            "baselines": {name: {"mae": _shown(mae)} for name, mae in main_means.items()},
+            "cams_rows": {
+                "first_year": cams_years[0],
+                "last_year": cams_years[-1],
+                "baselines": {name: {"mae": _shown(mae)} for name, mae in cams_means.items()},
+            },
+        },
+        "headline": {"model": None, "test_mae": None, "skill_vs_persistence": None},
+        "test_vs": {name: _nulls() for name in FORECASTERS},
+        "skew": {
+            "weather_forecast_vs_observed_mae_gap": _shown(
+                weather["weather_forecast_vs_observed_mae_gap"]["mean"]
+            ),
+            "forecast_trained_vs_main_mae_gap": _shown(
+                weather["forecast_trained_vs_main_mae_gap"]["mean"]
+            ),
+            "airnow_vs_aqs_mae_gap": _shown(airnow["airnow_vs_aqs_mae_gap"]),
+        },
+        "validation": {
+            source: {
+                "rows_in": int(report["rows_in"]),
+                "rows_kept": int(report["rows_kept"]),
+                "rows_excluded": int(report["rows_in"]) - int(report["rows_kept"]),
+            }
+            for source, report in validation.items()
+        },
+        "live": {
+            "as_of": None,
+            "model": {"first_day": None, "days_scored": None, "mae": None},
+            "model_vs": {name: _nulls() for name in FORECASTERS},
+            "launch_period": {"first_day": None, "days_scored": None, "mae": None},
+        },
+        "sources": dict(sorted(reader.sources.items())),
+    }
+    chart = {
+        "panels": [
+            {
+                "panel": "main",
+                "first_year": cv_years[0],
+                "last_year": cv_years[-1],
+                "bars": [
+                    *(
+                        {"forecaster": n, "kind": "variant", "mae": s["mae"]}
+                        for n, s in variants.items()
+                    ),
+                    *(
+                        {"forecaster": n, "kind": "baseline", "mae": m}
+                        for n, m in main_means.items()
+                    ),
+                ],
+                "test": {"forecaster": None, "mae": None},
+            },
+            {
+                "panel": "cams_rows",
+                "first_year": cams_years[0],
+                "last_year": cams_years[-1],
+                "bars": [
+                    {"forecaster": n, "kind": "baseline", "mae": m} for n, m in cams_means.items()
+                ],
+            },
+        ]
+    }
+    return Built(results=out, chart=chart)
+
+
+def schema() -> dict[str, Any]:
+    """The schema every key of `results.json` must fit; nothing else is allowed."""
+    text = resources.files("airwatch.evaluation").joinpath("schemas/results.schema.json")
+    loaded: dict[str, Any] = json.loads(text.read_text(encoding="utf-8"))
+    return loaded
+
+
+def check(results: dict[str, Any]) -> None:
+    """Raise ReportableError naming where `results` leaves the schema."""
+    try:
+        jsonschema.validate(results, schema())
+    except jsonschema.ValidationError as exc:
+        where = "/".join(str(part) for part in exc.absolute_path) or "the top level"
+        raise ReportableError(f"results.json schema: refused at {where}") from None
+
+
+def _text(data: dict[str, Any]) -> bytes:
+    return (json.dumps(data, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+
+
+def write(built: Built, out_dir: Path = RESULTS_DIR) -> list[Path]:
+    """Check, then write `results.json` and `chart_models.json` into `out_dir`."""
+    check(built.results)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    paths = [out_dir / "results.json", out_dir / "chart_models.json"]
+    for path, data in zip(paths, (built.results, built.chart), strict=True):
+        path.write_bytes(_text(data))
+    return paths
+
+
+def main() -> int:  # pragma: no cover  (real reports only)
+    configure()
+    try:
+        paths = write(build())
+    except ReportableError as exc:
+        log.error("results not written: %s", exc)
+        return 1
+    log.info("wrote %s", ", ".join(p.as_posix() for p in paths))
+    return 0
+
+
+if __name__ == "__main__":  # pragma: no cover
+    raise SystemExit(main())

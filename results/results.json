@@ -1,5 +1,5 @@
 {
-  "status": "placeholder",
+  "status": "development",
   "design": {
     "variants": 6,
     "baselines": 3,
@@ -8,19 +8,109 @@
     "bootstrap_block_days": 7,
     "bootstrap_resamples": 10000
   },
+  "cv": {
+    "first_year": 2019,
+    "last_year": 2024,
+    "variants": {
+      "ridge": {
+        "mae": 2.71,
+        "mae_se": 0.08,
+        "skill": 0.21
+      },
+      "forest": {
+        "mae": 2.48,
+        "mae_se": 0.06,
+        "skill": 0.28
+      },
+      "xgboost": {
+        "mae": 2.36,
+        "mae_se": 0.05,
+        "skill": 0.32
+      },
+      "lightgbm": {
+        "mae": 2.36,
+        "mae_se": 0.05,
+        "skill": 0.32
+      },
+      "lstm": {
+        "mae": 2.31,
+        "mae_se": 0.05,
+        "skill": 0.33
+      },
+      "tcn": {
+        "mae": 2.31,
+        "mae_se": 0.05,
+        "skill": 0.33
+      }
+    },
+    "baselines": {
+      "persistence": {
+        "mae": 3.45
+      },
+      "climatology": {
+        "mae": 3.2
+      }
+    },
+    "cams_rows": {
+      "first_year": 2022,
+      "last_year": 2024,
+      "baselines": {
+        "persistence": {
+          "mae": 3.64
+        },
+        "climatology": {
+          "mae": 3.38
+        },
+        "cams": {
+          "mae": 5.41
+        }
+      }
+    }
+  },
   "headline": {
     "model": null,
     "test_mae": null,
     "skill_vs_persistence": null
   },
   "test_vs": {
-    "persistence": { "mae": null, "gap": null, "ci_low": null, "ci_high": null, "verdict": null },
-    "climatology": { "mae": null, "gap": null, "ci_low": null, "ci_high": null, "verdict": null },
-    "cams": { "mae": null, "gap": null, "ci_low": null, "ci_high": null, "verdict": null }
+    "persistence": {
+      "mae": null,
+      "gap": null,
+      "ci_low": null,
+      "ci_high": null,
+      "verdict": null
+    },
+    "climatology": {
+      "mae": null,
+      "gap": null,
+      "ci_low": null,
+      "ci_high": null,
+      "verdict": null
+    },
+    "cams": {
+      "mae": null,
+      "gap": null,
+      "ci_low": null,
+      "ci_high": null,
+      "verdict": null
+    }
   },
   "skew": {
-    "weather_forecast_vs_observed_mae_gap": null,
-    "airnow_vs_aqs_mae_gap": null
+    "weather_forecast_vs_observed_mae_gap": 0.12,
+    "forecast_trained_vs_main_mae_gap": 0.36,
+    "airnow_vs_aqs_mae_gap": 0.06
+  },
+  "validation": {
+    "aqs": {
+      "rows_in": 1217348,
+      "rows_kept": 1217348,
+      "rows_excluded": 0
+    },
+    "airnow": {
+      "rows_in": 238,
+      "rows_kept": 238,
+      "rows_excluded": 0
+    }
   },
   "live": {
     "as_of": null,
@@ -30,14 +120,45 @@
       "mae": null
     },
     "model_vs": {
-      "persistence": { "mae": null, "gap": null, "ci_low": null, "ci_high": null, "verdict": null },
-      "climatology": { "mae": null, "gap": null, "ci_low": null, "ci_high": null, "verdict": null },
-      "cams": { "mae": null, "gap": null, "ci_low": null, "ci_high": null, "verdict": null }
+      "persistence": {
+        "mae": null,
+        "gap": null,
+        "ci_low": null,
+        "ci_high": null,
+        "verdict": null
+      },
+      "climatology": {
+        "mae": null,
+        "gap": null,
+        "ci_low": null,
+        "ci_high": null,
+        "verdict": null
+      },
+      "cams": {
+        "mae": null,
+        "gap": null,
+        "ci_low": null,
+        "ci_high": null,
+        "verdict": null
+      }
     },
     "launch_period": {
       "first_day": null,
       "days_scored": null,
       "mae": null
     }
+  },
+  "sources": {
+    "cv/baselines.json": "d73c1c6fabf1af6e7cf02d8628dbd7dbd27df8c5169241b1ded8509c21801137",
+    "cv/forest.json": "a8e16219dff73c2eb51bef775b2651fab8297196ad8b7eed22f002c248483b7e",
+    "cv/lightgbm.json": "0ea55c82a21d39a536561526753344264ae9077226a399e75750de4d121d962d",
+    "cv/lstm.json": "71f678afa2bb2787fbe8f7a244cef7511ce1c9bd52b09b2c74f6affb71ad9ab9",
+    "cv/ridge.json": "90dd64683bcad0bd60b6641a4835fe091215eb1a405a9349c3c78d5520b5e5df",
+    "cv/tcn.json": "26d7890848f2a462a2f06b4a67589b58fb4e0f788216c18bc2766bb7c7ac8814",
+    "cv/xgboost.json": "0c8466bf1259bd1711618a38c1230dfa47a5d3cb2d7ee7f12c76190b1e5e8d01",
+    "skew/airnow.json": "27504cab8024578328a2f5119b8ee3dc295c7865dfaeb3ac420f8671ba500b0d",
+    "skew/weather.json": "b420d4009a9a4b6b581e6ef87210c20c4c9b4edd5dc77c0a74f0bb7211a09031",
+    "validation/validation_airnow_20261124T163841Z.json": "2f47b39f136f21074be6f1541b852608a0db4f1a68ae43682df32934a56be827",
+    "validation/validation_aqs_20261124T163841Z.json": "e685208e0e12d9d4505345a7c1ff795aba9c51c28c10fdeb90d4ab58ef4ec17e"
   }
 }

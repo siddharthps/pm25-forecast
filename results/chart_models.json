@@ -1,0 +1,77 @@
+{
+  "panels": [
+    {
+      "panel": "main",
+      "first_year": 2019,
+      "last_year": 2024,
+      "bars": [
+        {
+          "forecaster": "ridge",
+          "kind": "variant",
+          "mae": 2.7114873255839895
+        },
+        {
+          "forecaster": "forest",
+          "kind": "variant",
+          "mae": 2.478830205907151
+        },
+        {
+          "forecaster": "xgboost",
+          "kind": "variant",
+          "mae": 2.355437146112358
+        },
+        {
+          "forecaster": "lightgbm",
+          "kind": "variant",
+          "mae": 2.359031798541617
+        },
+        {
+          "forecaster": "lstm",
+          "kind": "variant",
+          "mae": 2.3137765387734706
+        },
+        {
+          "forecaster": "tcn",
+          "kind": "variant",
+          "mae": 2.3075269076873233
+        },
+        {
+          "forecaster": "persistence",
+          "kind": "baseline",
+          "mae": 3.452254871420711
+        },
+        {
+          "forecaster": "climatology",
+          "kind": "baseline",
+          "mae": 3.1957074883586056
+        }
+      ],
+      "test": {
+        "forecaster": null,
+        "mae": null
+      }
+    },
+    {
+      "panel": "cams_rows",
+      "first_year": 2022,
+      "last_year": 2024,
+      "bars": [
+        {
+          "forecaster": "persistence",
+          "kind": "baseline",
+          "mae": 3.639040836075088
+        },
+        {
+          "forecaster": "climatology",
+          "kind": "baseline",
+          "mae": 3.3796710415400852
+        },
+        {
+          "forecaster": "cams",
+          "kind": "baseline",
+          "mae": 5.408734572950434
+        }
+      ]
+    }
+  ]
+}

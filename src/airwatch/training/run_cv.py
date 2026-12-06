@@ -40,7 +40,7 @@ from airwatch.features.history import (
 from airwatch.logutil import configure
 from airwatch.observations.sites import TRAINING_SITES
 from airwatch.storage import S3Store
-from airwatch.training.baselines import cams, climatology, persistence
+from airwatch.training.baselines import MAIN, WITH_CAMS
 from airwatch.training.cv import cross_validate, exam_mask, fold_means
 from airwatch.training.labels import labels
 from airwatch.training.split import VALIDATION_YEARS, TestYearError, require_dev
@@ -134,12 +134,8 @@ def run(
     table = table.merge(load_cams(store, sites, tz), on=["site_id", "target_day"], how="left")
     in_cv = pd.to_datetime(table["target_day"]).dt.year.isin(VALIDATION_YEARS)
     exam = exam_mask(table) & in_cv
-    main = cross_validate(table, {"persistence": persistence, "climatology": climatology})
-    with_cams = cross_validate(
-        table,
-        {"persistence": persistence, "climatology": climatology, "cams": cams},
-        require=("cams_mean",),
-    )
+    main = cross_validate(table, dict(MAIN))
+    with_cams = cross_validate(table, dict(WITH_CAMS), require=("cams_mean",))
     summary = _clean(
         {
             "rows": {

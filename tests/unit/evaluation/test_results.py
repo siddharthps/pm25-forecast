@@ -186,7 +186,12 @@ def test_chart_one_keeps_full_precision_in_two_panels_and_no_test_point(tmp_path
         "persistence": 3.456,
         "climatology": 4.004,
     }
-    assert {bar["kind"] for bar in main["bars"] if bar["forecaster"] in MODELS} == {"variant"}
+    kinds = {bar["forecaster"]: bar["kind"] for bar in main["bars"]}
+    assert kinds == {
+        **dict.fromkeys(MODELS, "variant"),
+        "persistence": "baseline",
+        "climatology": "baseline",
+    }
     assert main["test"] == {"forecaster": None, "mae": None}
     assert (cams_rows["panel"], cams_rows["first_year"], cams_rows["last_year"]) == (
         "cams_rows",
@@ -274,3 +279,52 @@ def test_write_refuses_a_file_off_the_schema_and_writes_nothing(tmp_path: Path) 
     ):
         results.write(built, out)
     assert not out.exists()
+
+
+def test_the_newest_of_several_validation_reports_is_read(tmp_path: Path) -> None:
+    root = make_reports(tmp_path / "reports")
+    newest = {"source": "aqs", "rows_in": 2000, "rows_kept": 1990}
+    path = root / "validation" / "validation_aqs_20261130T000000Z.json"
+    path.write_text(json.dumps(newest), encoding="utf-8")
+    built = results.build(root)
+    assert built.results["validation"]["aqs"] == {
+        "rows_in": 2000,
+        "rows_kept": 1990,
+        "rows_excluded": 10,
+    }
+    assert "validation/validation_aqs_20261130T000000Z.json" in built.results["sources"]
+    assert "validation/validation_aqs_20261124T163841Z.json" not in built.results["sources"]
+
+
+def test_a_baselines_report_on_other_years_is_refused_by_name(tmp_path: Path) -> None:
+    root = make_reports(tmp_path / "reports")
+    path = root / "cv" / "baselines.json"
+    report = json.loads(path.read_bytes())
+    report["main"]["folds"] = [f for f in report["main"]["folds"] if f["fold"] != 2024]
+    path.write_text(json.dumps(report), encoding="utf-8")
+    message = r"^cv/baselines\.json covers 2019 to 2023, not 2019 to 2024$"
+    with pytest.raises(ReportableError, match=message):
+        results.build(root)
+
+
+def test_a_missing_top_level_key_is_refused_at_the_top_level(tmp_path: Path) -> None:
+    built = results.build(make_reports(tmp_path / "reports"))
+    del built.results["sources"]
+    with pytest.raises(ReportableError, match=r"^results\.json schema: refused at the top level$"):
+        results.check(built.results)
+
+
+def test_the_files_are_indented_by_two_spaces(tmp_path: Path) -> None:
+    root = make_reports(tmp_path / "reports")
+    paths = results.write(results.build(root), tmp_path / "out")
+    assert paths[0].read_bytes().startswith(b'{\n  "status": "development",\n  "design": {\n    ')
+    assert paths[1].read_bytes().startswith(b'{\n  "panels": [\n    {\n      "panel": "main"')
+
+
+def test_write_makes_nested_folders_and_rewrites_in_place(tmp_path: Path) -> None:
+    root = make_reports(tmp_path / "reports")
+    out = tmp_path / "a" / "b" / "results"
+    first = [p.read_bytes() for p in results.write(results.build(root), out)]
+    again = [p.read_bytes() for p in results.write(results.build(root), out)]
+    assert first == again
+    assert sorted(p.name for p in out.iterdir()) == ["chart_models.json", "results.json"]

@@ -2,7 +2,9 @@
 
 Joins the feature table (T15, `data/features/`) to each target day's AQS label (2009-2024 parts
 only, cut at the period's end), then scores one tuned model next to persistence on the
-2019-2024 folds (D-065). Each outer year's setting is chosen on the three years before it
+2019-2024 folds (D-065), and scores the same forecasts again on CAMS's rows (the exam rows with a
+CAMS daily mean, 2022-2024) beside persistence and CAMS there (D-065's CAMS table, #196). Each
+outer year's setting is chosen on the three years before it
 (D-072). The report (each year's MAE and choice, every inner score; no 2025 number) goes to
 `data/reports/cv/`, and one MLflow run in the `pm25-cv` experiment holds the same (D-066). The
 LSTM and the TCN read their windows from the table's inputs, never its labels (D-075, D-076);
@@ -28,13 +30,15 @@ import boto3
 import pandas as pd
 
 from airwatch.config import get_settings
+from airwatch.errors import ReportableError
 from airwatch.features.history import OUT_DIR, TABLE_NAME
 from airwatch.logutil import configure
+from airwatch.observations.sites import TRAINING_SITES
 from airwatch.storage import S3Store
-from airwatch.training.baselines import persistence
-from airwatch.training.cv import cross_validate
+from airwatch.training.baselines import cams, persistence
+from airwatch.training.cv import cross_validate_also_on, fold_means
 from airwatch.training.models import FEATURES, SEED
-from airwatch.training.run_cv import REPORT_DIR, load_labels, to_json
+from airwatch.training.run_cv import REPORT_DIR, load_cams, load_labels, to_json
 from airwatch.training.selection import mean_se
 from airwatch.training.sequence import (
     BATCH,
@@ -113,8 +117,16 @@ FIXED: Mapping[str, Mapping[str, Any]] = {
 
 
 def evaluate(table: pd.DataFrame, name: str, tuned: Tuned) -> tuple[dict[str, Any], pd.DataFrame]:
-    """Score `tuned` next to persistence on every fold. Returns the summary and the inner scores."""
-    results = cross_validate(table, {"persistence": persistence, name: tuned})
+    """Score `tuned` next to persistence on every fold, and on CAMS's rows beside CAMS. Returns
+    the summary and the inner scores."""
+    if "cams_mean" not in table.columns:
+        raise ReportableError("the run table has no cams_mean column (D-065, #196)")
+    results, on_cams = cross_validate_also_on(
+        table,
+        {"persistence": persistence, name: tuned},
+        subset=("cams_mean",),
+        extra={"cams": cams},
+    )
     model = results[results["forecast"] == name].set_index("fold")
     base = results[results["forecast"] == "persistence"].set_index("fold")
     cv_mae, cv_mae_se = mean_se(model["mae"])
@@ -132,6 +144,10 @@ def evaluate(table: pd.DataFrame, name: str, tuned: Tuned) -> tuple[dict[str, An
         "cv_mae_se": cv_mae_se,
         "cv_persistence_mae": persistence_mae,
         "cv_skill": 1.0 - cv_mae / persistence_mae,
+        "cams_rows": {
+            "folds": on_cams.to_dict("records"),
+            "means": {str(k): v for k, v in fold_means(on_cams).to_dict("index").items()},
+        },
     }
     return summary, tuned.inner
 
@@ -140,11 +156,15 @@ def _markdown(summary: dict[str, Any]) -> str:
     folds = pd.DataFrame(summary["folds"])
     model = folds[folds["forecast"] == summary["model"]].set_index("fold")["mae"]
     base = folds[folds["forecast"] == "persistence"].set_index("fold")["mae"]
+    on_cams = {k: v["mae"] for k, v in summary["cams_rows"]["means"].items()}
     lines = [
         f"# {summary['model']} in nested CV (2019-2024)",
         "",
         f"CV MAE {summary['cv_mae']:.3f} ± {summary['cv_mae_se']:.3f} (SE, {len(model)} folds); "
         f"persistence {summary['cv_persistence_mae']:.3f}.",
+        "",
+        f"On CAMS's rows (2022-2024, D-065): {summary['model']} {on_cams[summary['model']]:.3f}, "
+        f"persistence {on_cams['persistence']:.3f}, CAMS {on_cams['cams']:.3f}.",
         "",
         "| Year | Setting | MAE | Persistence MAE |",
         "| ---: | ---: | ---: | ---: |",
@@ -206,6 +226,14 @@ def log_run(
         mlflow.log_metrics(
             {k: summary[k] for k in ("cv_mae", "cv_mae_se", "cv_persistence_mae", "cv_skill")}
         )
+        on_cams = summary["cams_rows"]["means"]
+        mlflow.log_metrics(
+            {
+                "cams_rows_mae": on_cams[name]["mae"],
+                "cams_rows_persistence_mae": on_cams["persistence"]["mae"],
+                "cams_rows_cams_mae": on_cams["cams"]["mae"],
+            }
+        )
         for key in ("seconds", "cpu_seconds"):
             if key in summary:
                 mlflow.log_metric(key, summary[key])
@@ -233,6 +261,9 @@ def main(argv: Sequence[str] | None = None) -> int:  # pragma: no cover  (real e
     features = pd.read_parquet(OUT_DIR / TABLE_NAME, columns=["site_id", "target_day", *FEATURES])
     table = features.merge(
         load_labels(store, settings.city_tz), on=["site_id", "target_day"], how="left"
+    )
+    table = table.merge(
+        load_cams(store, TRAINING_SITES, settings.city_tz), on=["site_id", "target_day"], how="left"
     )
     tuned = MODELS[args.model](table)
     summary, inner = evaluate(table, args.model, tuned)

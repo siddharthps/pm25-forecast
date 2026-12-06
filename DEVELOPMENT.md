@@ -13,9 +13,9 @@ anything outside this PC are dry runs unless given `--apply`. Keys live in the g
 uv sync --frozen                       # install exactly what uv.lock says
 uv run ruff check . && uv run ruff format --check .
 uv run mypy                            # strict; config in pyproject.toml
-uv run pytest                          # fast offline core suite, a worker per logical CPU (D-071; goal: median of 3 quiet runs under 35 s, D-057; -n 0 = serial); -m slow / -m live are opt-in
+uv run pytest                          # fast offline core suite, a worker per logical CPU (D-071; goal: median of 3 quiet runs under 43 s, D-057, D-079; -n 0 = serial); -m slow / -m live are opt-in
 SUITE_BUDGET_S=135 uv run pytest       # as CI does: fails if the run takes over 135 s (D-046, D-070)
-uv run pytest -m mlflow -n 0          # the tests that build a real MLflow store, about 10 s; their own CI job, a required check (D-068)
+uv run pytest -m mlflow -n 0          # the tests that build a real MLflow store or import MLflow (#184), about 10 s; their own CI job, a required check (D-068)
 uv run pytest -m lstm -n 0            # the LSTM's and the TCN's tests (torch, worker processes), about 35 s; their own CI job, a required check (D-075, D-076)
 uv run pytest tests/property --hypothesis-profile=explore   # fresh random search (default is derandomized)
 uv run pre-commit run --all-files      # every hook: gitleaks, markdownlint, Vale, Biome, docs check, terraform fmt

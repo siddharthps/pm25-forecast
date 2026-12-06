@@ -3600,7 +3600,7 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
 
 ### Next
 
-1. **#197** merges on green (owner's OK); then tick T22's (#28) two boxes and close it, on the
-   owner's OK; then this records branch.
+1. Done before this records PR: #197 merged (`d969c7a`); T22 (#28) closed, both boxes ticked,
+   with a comment pointing to #189 and #197 (owner's OK).
 2. **#196:** score the variants on CAMS's rows (time ridge first), then rerun the six.
 3. #195 (XS), #187; re-ask `bagging_freq`. T23 onwards per `tasks/plan.md`.

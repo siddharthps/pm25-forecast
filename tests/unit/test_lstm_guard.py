@@ -42,3 +42,44 @@ def test_an_unmarked_test_that_loads_torch_fails_and_says_why(pytester: pytest.P
 @pytest.mark.usefixtures("no_torch")
 def test_a_marked_test_may_load_torch(pytester: pytest.Pytester) -> None:
     assert _run(pytester, "import pytest\n\n@pytest.mark.lstm\n").ret == pytest.ExitCode.OK
+
+
+IN_FIXTURE = (
+    "import sys, types\n\n"
+    "import pytest\n\n\n"
+    "@pytest.fixture\n"
+    "def model():\n"
+    "{before}"
+    "    yield\n"
+    "{after}\n\n"
+    "{mark}def test_uses(model):\n"
+    "    pass\n"
+)
+LOAD = "    sys.modules['torch'] = types.ModuleType('torch')\n"
+
+
+def _run_fixture(pytester: pytest.Pytester, *, setup: bool, mark: str = "") -> pytest.RunResult:
+    before, after = (LOAD, "") if setup else ("", LOAD)
+    pytester.makepyfile(IN_FIXTURE.format(before=before, after=after, mark=mark))
+    return pytester.runpytest_inprocess("-p", "tests.lstm_guard", "-p", "no:cacheprovider")
+
+
+@pytest.mark.usefixtures("no_torch")
+@pytest.mark.parametrize(("setup", "phase"), [(True, "setup"), (False, "teardown")])
+def test_torch_loaded_by_a_fixture_fails_the_unmarked_test(
+    pytester: pytest.Pytester, setup: bool, phase: str
+) -> None:
+    """#195: the call phase alone missed a fixture's import, before or after the test."""
+    result = _run_fixture(pytester, setup=setup)
+    assert result.ret == pytest.ExitCode.TESTS_FAILED
+    result.assert_outcomes(passed=0 if setup else 1, errors=1)
+    result.stdout.fnmatch_lines(
+        [f"*ERROR at {phase} of test_uses*", "*test_uses loaded torch: mark it lstm (D-075)*"]
+    )
+
+
+@pytest.mark.usefixtures("no_torch")
+@pytest.mark.parametrize("setup", [True, False])
+def test_a_marked_test_may_load_torch_in_a_fixture(pytester: pytest.Pytester, setup: bool) -> None:
+    result = _run_fixture(pytester, setup=setup, mark="@pytest.mark.lstm\n")
+    assert result.ret == pytest.ExitCode.OK

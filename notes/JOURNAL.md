@@ -3555,3 +3555,52 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
 3. Ask the owner about an issue for `lstm_guard.py`'s setup-phase gap.
 4. Then #79 (it carries B's figure, `forecast_trained_vs_main_mae_gap`); re-ask
    `bagging_freq`. #187 should also cover T22's three new modules and `evaluation/bootstrap.py`.
+
+## 2026-12-05 (evening): #79 Part A, results.json from the reports; #195, #196 (CST, 20:10 to 20:45)
+
+- **Start:** the afternoon entry's Next 3 and 4. #193 and #194 merged; #184 closed.
+- **T22 (#28) stays open for #79:** its first box (the forecasts-only variant) was done by #189
+  but never ticked; its second needs `skew.airnow_vs_aqs_mae_gap` in `results.json`, which only
+  #79's writer puts there.
+- **#195 filed** (owner's say): `tests/lstm_guard.py` checks only the call phase, so torch
+  loaded in a fixture's setup passes it.
+- **#196 filed** (found planning #79): D-065 re-scores "every other forecast" on CAMS's rows,
+  but `run_models` scored the six variants on the main rows only and saved no per-row
+  forecasts; fixing it means rerunning all six (about 3 to 4 h).
+- **#79 Part A** (branch `79-results-writer`, PR #197; owner's choices, D-080):
+  - `airwatch.evaluation.results` reads `data/reports/` (CV per variant and baseline, both skew
+    gaps and B's figure, the newest validation report per source), rounds to two decimals
+    (STYLE.md's new rule), records each report's sha256 under `sources`, and writes
+    `results/results.json` and chart 1's `results/chart_models.json` (full precision). Chart 1
+    has two panels: the variants with persistence and climatology on 2019–2024, CAMS with both
+    baselines on its own 2022–2024 rows, until #196.
+  - Design counts from the code (`run_models.MODELS`, `baselines.WITH_CAMS` and `MAIN`, new and
+    used by `run_cv`, `split.VALIDATION_YEARS`, the bootstrap's constants). The schema refuses
+    any key not planned or missing, and holds `headline`, `test_vs` and `live` to null until
+    T27 and T29 widen it.
+  - Tests first on made-up reports (14), eight planted mistakes caught (one needed a new test:
+    `write()` refusing a file off the schema). mutmut on `results.py`, `baselines.py` and
+    `run_cv.py` (WSL, 6 min): 7 real survivors in `results.py` killed (`0b47c42`), each
+    planted and caught by its new test; the rest equivalent (in the commit). The survivors in
+    `run_cv.py` and `baselines.py` are all in code the branch doesn't change. 19 tests in all;
+    core suite 1,444 pass.
+  - Run on the real reports: the docs number check and `zensical build --strict` pass on the
+    written file. At two decimals XGBoost and LightGBM are equal, and so are the LSTM and the
+    TCN; STYLE.md says such pairs are written as equal.
+
+### Traps found
+
+- **A Write refused, a run started anyway:** the Write tool refused an unread file, and the
+  next call, in the same message, ran the old script (the wrong module) in the background.
+  Stopped at once. Don't pair a Write with the command that runs its file.
+- **`pkill -f <word>` matches its own shell:** `bash -lc '…pkill -f mutmut…'` killed itself, as
+  its command line holds the word. Use `pgrep` first and kill by PID.
+- **The formatter splits a line a planted mistake anchors on:** after `ruff format` an anchor
+  copied from the source before formatting may not exist; anchor on the formatted text.
+
+### Next
+
+1. **#197** merges on green (owner's OK); then tick T22's (#28) two boxes and close it, on the
+   owner's OK; then this records branch.
+2. **#196:** score the variants on CAMS's rows (time ridge first), then rerun the six.
+3. #195 (XS), #187; re-ask `bagging_freq`. T23 onwards per `tasks/plan.md`.

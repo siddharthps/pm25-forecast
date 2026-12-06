@@ -3511,6 +3511,27 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
   - Still open, by design: the guard that only T27 runs it on 2025, and the live snapshot's
     intervals (T29).
 
+- **#191 merged** (`427fd1c`, owner's OK, six checks green); #81 stays open for T27 and T29.
+- **#184, the two tests made cheaper (#192, `8bf4d4f`, owner's choice):**
+  - The skew test's real-model run took 12.2 s in a full run and 3.1 s alone: `skew.xgb_fit`
+    builds XGBoost with `n_jobs=-1`, every CPU per fit inside a 12-worker run. The test now
+    swaps `tuning.xgb` for one on one thread, as the other model tests are, and asserts the
+    setting reaches the model; every fold and exam row are still checked.
+  - The two tracking tests that load MLflow (about 2 s alone, 10.4 s in a full run) carry
+    `mlflow` and run in the MLflow job. `tests/conftest.py` refuses an unmarked test using
+    `tracking` (planted: refused); the marker's text and its pinning test follow.
+  - Quiet median with `main` merged (1,425 tests): 39.5 / 37.9 / 37.0 s, **37.9 s**; CI's
+    budget run 37.0 s. The first three runs failed one test (the marker's pinned text): the
+    suite ran before the change was complete.
+- **D-079 (owner's choice, 43 s over 40 and 45 s):** D-071's headroom rule applied to 37.9 s.
+  Branch `184-goal-43s`, PR #193 (`Closes #184`).
+  - At 20:02 the same code took 47.3 / 42.1 / 44.7 s: Firefox (about 1,400 CPU-seconds), Docker
+    Desktop and WSL running (WSL left up by the mutmut run). Busy, so noise under D-057.
+  - The owner closed them; at 20:06 (4 to 8 % idle load, WSL stopped): 37.97 / 37.95 / 38.10 s,
+    median **38.0 s**, the same as at 13:00.
+- **Found, not filed:** `tests/lstm_guard.py` checks only a test's call phase, so torch loaded in
+  a fixture's setup passes it (as `tracking` loads MLflow). An issue, on the owner's say.
+
 ### Traps found
 
 - **Git Bash's `/tmp` is not WSL's:** `cygpath -u` turned the scratchpad's path into `/tmp/…`,
@@ -3521,14 +3542,16 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
 - **`Get-Process MsMpEng`'s CPU is blank without admin rights:** a "0.00" from it means not
   measured, not idle.
 
+- **WSL keeps running after a job:** the mutmut run left Ubuntu up hours later, under a timing.
+  `wsl --shutdown` (or check `wsl -l --running`) before a quiet timing.
+- **A spread over 5 s means a busy PC:** quiet runs agree within about 0.2 s (37.95 to
+  38.10 s); 42 to 47 s was Firefox and Docker. Check the spread before trusting a median.
+
 ### Next
 
-1. **#81's PR** on the owner's OK (`Refs #81`: two boxes wait for T27 and T29), then this
-   records branch after a dry merge.
-2. **#184:** the cause is named (the code); the 35 s goal isn't met. Ask the owner: make the two
-   slow tests cheaper (fewer folds or trees in the skew test, the MLflow import paid once), or
-   a D-entry that revises D-071's goal. No test weakened either way.
-3. Then #79 (it carries B's figure, `forecast_trained_vs_main_mae_gap`); re-ask
+1. **#193** (D-079) merges on green (owner's OK), closing #184; then this records branch
+   (merge `main` into it first, check it changes only the journal).
+2. Remove the timing worktree: `git worktree remove ../pm25-timing-d8eb395`.
+3. Ask the owner about an issue for `lstm_guard.py`'s setup-phase gap.
+4. Then #79 (it carries B's figure, `forecast_trained_vs_main_mae_gap`); re-ask
    `bagging_freq`. #187 should also cover T22's three new modules and `evaluation/bootstrap.py`.
-4. Remove the timing worktree (`git worktree remove ../pm25-timing-d8eb395`) once #184 is
-   settled.

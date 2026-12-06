@@ -38,7 +38,7 @@ line** (2026-12-16) · **D: Complete**.
 | T19 | [#25](https://github.com/siddharthps/pm25-forecast/issues/25) | XGBoost + LightGBM (CV only) | C | closed (merged #179, 2026-12-03 UTC, D-074) |
 | T20 | [#26](https://github.com/siddharthps/pm25-forecast/issues/26) | LSTM (CV only) | C | closed (merged #182, 2026-12-04 UTC, D-075) |
 | T21 | [#27](https://github.com/siddharthps/pm25-forecast/issues/27) | TCN (CV only), first on the cut line | C | closed (merged #185, 2026-12-04 UTC, D-076) |
-| T22 | [#28](https://github.com/siddharthps/pm25-forecast/issues/28) | Skew measurements | C | open: built on `28-skew-measurements` (D-077); both skews measured, mutmut done; PR on the owner's OK, 2026-12-05 UTC |
+| T22 | [#28](https://github.com/siddharthps/pm25-forecast/issues/28) | Skew measurements | C | closed 2026-12-05 (#189, #197; D-077) |
 | T23 | [#29](https://github.com/siddharthps/pm25-forecast/issues/29) | Select the headline and promote it | C | open |
 | T24 | [#30](https://github.com/siddharthps/pm25-forecast/issues/30) | Weekly drift and flags | C | open |
 | T25 | [#31](https://github.com/siddharthps/pm25-forecast/issues/31) | Page map and track-record charts (cut line 2) | C | open |
@@ -61,9 +61,9 @@ line** (2026-12-16) · **D: Complete**.
 | [#59](https://github.com/siddharthps/pm25-forecast/issues/59) | Leakage property test: assume() instead of an early return (merged #90, 2026-11-22 UTC) | comment audit (#55) | B |
 | [#75](https://github.com/siddharthps/pm25-forecast/issues/75) | Watchdog schedules send the time placeholder escaped (fixed in #76; closed 2026-11-22 after a silent morning) | the first real watchdog checks (T9) | B |
 | [#78](https://github.com/siddharthps/pm25-forecast/issues/78) | Save CAMS's D+1 forecast each morning, as issued (with T14; running before T23; D-053, merged #128 2026-11-24; closed 2026-11-25 after the first real file was checked) | the write-up plan (T11, D-044) | C |
-| [#79](https://github.com/siddharthps/pm25-forecast/issues/79) | The pipeline writes results.json and the chart data | T11 (D-043, D-044) | C |
+| [#79](https://github.com/siddharthps/pm25-forecast/issues/79) | The pipeline writes results.json and the chart data (Part A, the CV, skew and validation values: merged #197, D-080, 2026-12-05; the variants on CAMS's rows: #199) | T11 (D-043, D-044) | C |
 | [#80](https://github.com/siddharthps/pm25-forecast/issues/80) | Draw the write-up's four charts at build time | the write-up plan (T11, D-044) | C |
-| [#81](https://github.com/siddharthps/pm25-forecast/issues/81) | Block-bootstrap intervals and verdicts (D-045) | the write-up plan (T11, D-045) | C |
+| [#81](https://github.com/siddharthps/pm25-forecast/issues/81) | Block-bootstrap intervals and verdicts (D-045; the module merged #191, D-078, 2026-12-05; T27 and T29 call it) | the write-up plan (T11, D-045) | C |
 | [#82](https://github.com/siddharthps/pm25-forecast/issues/82) | Publish the write-up at /report/, kept switched off until T28 | the write-up plan (T11, D-044) | C |
 | [#83](https://github.com/siddharthps/pm25-forecast/issues/83) | Core test suite back under its 30 s budget (merged #85, 2026-11-22 UTC, D-046) | T11 timing checks | B |
 | [#86](https://github.com/siddharthps/pm25-forecast/issues/86) | Scheduled run: report a failed step's error by type, as #56 did for the CLI (merged #132, D-055, 2026-11-24) | #56 | C |
@@ -93,10 +93,11 @@ line** (2026-12-16) · **D: Complete**.
 | [#171](https://github.com/siddharthps/pm25-forecast/issues/171) | Mutation-test T18's `selection.py` and `run_models.py` (D-073's tie rule, the CV runner; merged #172, 2026-12-03 UTC) | T18 (#24), 2026-12-02 | C |
 | [#174](https://github.com/siddharthps/pm25-forecast/issues/174) | Watchdog zip: identical from any folder (merged #175 and applied, 2026-12-03 UTC; the 12-03 watchdog runs passed) | #158's plan, the 2026-12-02 afternoon entry | C |
 | [#178](https://github.com/siddharthps/pm25-forecast/issues/178) | Core suite back under D-071's 35 s goal (fill-in, D-050; `main` 46.5 s on 2026-12-03; merged #181, 2026-12-03 UTC: quiet median 34.7 s) | T19's quiet suite timing, 2026-12-03 | C |
-| [#184](https://github.com/siddharthps/pm25-forecast/issues/184) | Core suite drifts above 35 s on the same code through the day (fill-in, D-050; `main` 41.2 s at 22:30 on 2026-12-03) | T21's quiet suite timing, 2026-12-03 | C |
-| [#187](https://github.com/siddharthps/pm25-forecast/issues/187) | SPEC's target commands and file tree lag what landed (run_models, sequence.py; fill-in, D-050) | the records check before PR #186, 2026-12-04 UTC | C |
-| [#195](https://github.com/siddharthps/pm25-forecast/issues/195) | lstm_guard misses torch loaded in a fixture's setup (fill-in, D-050) | #184's MLflow fix, 2026-12-05 | C |
-| [#196](https://github.com/siddharthps/pm25-forecast/issues/196) | The model variants aren't scored on CAMS's CV rows (D-065) | #79's planning, 2026-12-05 | C |
+| [#184](https://github.com/siddharthps/pm25-forecast/issues/184) | Core suite drifts above 35 s on the same code through the day (fill-in, D-050; `main` 41.2 s at 22:30 on 2026-12-03; merged #192 and #193, D-079: goal 43 s, 2026-12-05) | T21's quiet suite timing, 2026-12-03 | C |
+| [#187](https://github.com/siddharthps/pm25-forecast/issues/187) | SPEC's target commands and file tree lag what landed (run_models, sequence.py; fill-in, D-050; merged #203, 2026-12-06, with a test that a named module exists) | the records check before PR #186, 2026-12-04 UTC | C |
+| [#195](https://github.com/siddharthps/pm25-forecast/issues/195) | lstm_guard misses torch loaded in a fixture's setup (fill-in, D-050; merged #202, 2026-12-06) | #184's MLflow fix, 2026-12-05 | C |
+| [#196](https://github.com/siddharthps/pm25-forecast/issues/196) | The model variants aren't scored on CAMS's CV rows (D-065; merged #199, 2026-12-06: six reruns, the CAMS panel holds the variants) | #79's planning, 2026-12-05 | C |
+| [#201](https://github.com/siddharthps/pm25-forecast/issues/201) | Save each variant's per-row CV forecasts, so a row subset is a re-score (fill-in, D-050; at the next rerun of the six) | #196's reruns, 2026-12-06 | C |
 
 The **State** column is a snapshot. GitHub is the source of truth, and this column is not kept in
 sync.

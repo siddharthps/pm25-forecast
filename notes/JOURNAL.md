@@ -3653,3 +3653,46 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
 1. **#196's PR** (owner's OK): branch `196-cams-rows`, then this records PR.
 2. #195 (XS), #187; re-ask `bagging_freq`. T23 onwards per `tasks/plan.md`.
 3. Ask the owner whether to file an issue for saving each variant's per-row CV forecasts.
+
+## 2026-12-06: #196 closed, #195 and #187 done, #201 filed (CST, to 13:45)
+
+- **Start:** the night entry's Next 1. PR #199 (#196) and the records PR #200 merged on the
+  owner's go, CI green on both.
+- **#196 closed** (owner's choice): box 1 asked for climatology beside each variant on CAMS's
+  rows; the variants' reports hold persistence and CAMS only. Climatology's score on the same
+  rows is in `baselines.json` (row counts checked equal for every fold) and chart 1 shows it,
+  so the issue closed with that noted rather than another 2.5 h rerun.
+- **#201 filed** (owner's OK): save each variant's per-row CV forecasts, done at the next
+  rerun of the six, so a new row subset is a re-score in seconds.
+- **#195** (PR #202, `434ba97`): `tests/lstm_guard.py` checks after setup, call and teardown,
+  not the call alone. The new setup and teardown tests failed before the fix; three planted
+  mistakes caught; no unmarked test loads torch in a fixture today.
+- **#187** (PR #203, `93f7850`): SPEC § Commands and § Project Structure match what landed
+  (`run_models --model`, `mypy`, `pytest`, the Prefect deploy as the guide runs it, every
+  training module, `evaluation/`; `final_test`, `drift.py`, `flags.py` marked as targets).
+  `tests/unit/test_named_commands.py` fails if SPEC or DEVELOPMENT.md names a
+  `python -m airwatch.…` module that doesn't exist, unless its line says `(target`; it failed
+  on the old SPEC, and four planted mistakes were caught. Flags were checked by hand against
+  `--help` (`forecast.run --target-day` exists).
+- **Records check** (owner's ask, before this PR): `tasks/todo.md`'s rows for T22, #79, #81,
+  #184, #187, #195 and #196 brought up to date and #201's added; `tasks/plan.md`'s T22 box
+  ticked; DEVELOPMENT.md's `run_models` line (the CAMS rows, the forest's time) and mutmut
+  timings. CLAUDE.md, SPEC, DECISIONS and the other notes needed nothing.
+- **#79 and #81 stay open with no box ticked,** though parts are done (#79: the CV, skew and
+  validation values and chart 1; #81: the module and its tests). Their remaining boxes wait for
+  T27 and T29. Ticking the done ones needs the owner's OK.
+
+### Traps found
+
+- **A suite timing over the goal can be the PC, not the change:** the core suite took 49 s on
+  #195's branch with WSL's VM still up (3.4 GB) after mutmut. Timed alternately against `main`
+  in a worktree, the medians were 44.2 s and 45.1 s: no difference. The first run in a fresh
+  worktree is a cold start (71 s); leave it out.
+- **An issue's boxes, read word by word at the close,** found #196's climatology gap that every
+  test passed over: tests check what was built, not what the issue asked.
+
+### Next
+
+1. Ask the owner whether to tick #79's and #81's done boxes now.
+2. Re-ask LightGBM's `bagging_freq` (plain words first), then T23 (#29): the headline by
+   D-010's frozen rule, then promotion (`registry promote --apply` needs the owner's OK).

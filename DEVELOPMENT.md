@@ -92,6 +92,7 @@ AWS_PROFILE=pm25 uv run python -m airwatch.training.run_models --model ridge   #
 AWS_PROFILE=pm25 uv run python -m airwatch.training.run_models --model lstm    # the LSTM, six single-thread fits at a time (D-075), about 41 min; also logs CPU seconds
 AWS_PROFILE=pm25 uv run python -m airwatch.training.run_models --model tcn     # the TCN, run as the LSTM (D-076), about 30 min
 AWS_PROFILE=pm25 uv run python -m airwatch.training.skew      # T22's weather skew, six monthly folds (D-077), about 30 s; reproduces T19's 2024 MAE first; data/reports/skew/weather.*, one MLflow run
+uv run python -m airwatch.evaluation.results   # results/results.json and chart 1's data from data/reports/ (D-080; reads only the reports, refuses a missing or stale one)
 AWS_PROFILE=pm25 uv run python -m airwatch.training.airnow_gap  # T22's AirNow-vs-AQS gap (D-077; reads only; refuses an unfinished download); data/reports/skew/airnow.*
 uv run mlflow ui --backend-store-uri sqlite:///data/mlflow/mlflow.db   # the training logbook at http://localhost:5000 (D-066)
 AWS_PROFILE=pm25 uv run python -m airwatch.training.registry backup    # the logbook to models/mlflow/backup/: dry run; --apply acts (D-066)

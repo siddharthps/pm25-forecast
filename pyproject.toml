@@ -227,6 +227,7 @@ only_mutate = [
     "src/airwatch/training/registry.py",
     "src/airwatch/training/tracking.py",
     "src/airwatch/evaluation/bootstrap.py",
+    "src/airwatch/evaluation/results.py",
     "src/airwatch/training/models.py",
     "src/airwatch/training/tuning.py",
     "src/airwatch/training/selection.py",

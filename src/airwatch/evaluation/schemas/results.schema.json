@@ -1,0 +1,182 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "results/results.json (#79, D-043, D-080)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "design", "cv", "headline", "test_vs", "skew", "validation", "live", "sources"],
+  "properties": {
+    "status": { "enum": ["placeholder", "development", "final"] },
+    "design": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["variants", "baselines", "cv_folds", "ci_level", "bootstrap_block_days", "bootstrap_resamples"],
+      "properties": {
+        "variants": { "type": "integer", "minimum": 1 },
+        "baselines": { "type": "integer", "minimum": 1 },
+        "cv_folds": { "type": "integer", "minimum": 1 },
+        "ci_level": { "type": "integer", "minimum": 1, "maximum": 99 },
+        "bootstrap_block_days": { "type": "integer", "minimum": 1 },
+        "bootstrap_resamples": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "cv": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["first_year", "last_year", "variants", "baselines", "cams_rows"],
+      "properties": {
+        "first_year": { "$ref": "#/$defs/year" },
+        "last_year": { "$ref": "#/$defs/year" },
+        "variants": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ridge", "forest", "xgboost", "lightgbm", "lstm", "tcn"],
+          "properties": {
+            "ridge": { "$ref": "#/$defs/variant" },
+            "forest": { "$ref": "#/$defs/variant" },
+            "xgboost": { "$ref": "#/$defs/variant" },
+            "lightgbm": { "$ref": "#/$defs/variant" },
+            "lstm": { "$ref": "#/$defs/variant" },
+            "tcn": { "$ref": "#/$defs/variant" }
+          }
+        },
+        "baselines": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["persistence", "climatology"],
+          "properties": {
+            "persistence": { "$ref": "#/$defs/mae" },
+            "climatology": { "$ref": "#/$defs/mae" }
+          }
+        },
+        "cams_rows": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["first_year", "last_year", "baselines"],
+          "properties": {
+            "first_year": { "$ref": "#/$defs/year" },
+            "last_year": { "$ref": "#/$defs/year" },
+            "baselines": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["persistence", "climatology", "cams"],
+              "properties": {
+                "persistence": { "$ref": "#/$defs/mae" },
+                "climatology": { "$ref": "#/$defs/mae" },
+                "cams": { "$ref": "#/$defs/mae" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "headline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["model", "test_mae", "skill_vs_persistence"],
+      "properties": {
+        "model": { "type": "null" },
+        "test_mae": { "type": "null" },
+        "skill_vs_persistence": { "type": "null" }
+      }
+    },
+    "test_vs": { "$ref": "#/$defs/comparisons" },
+    "skew": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["weather_forecast_vs_observed_mae_gap", "forecast_trained_vs_main_mae_gap", "airnow_vs_aqs_mae_gap"],
+      "properties": {
+        "weather_forecast_vs_observed_mae_gap": { "type": "number" },
+        "forecast_trained_vs_main_mae_gap": { "type": "number" },
+        "airnow_vs_aqs_mae_gap": { "type": "number" }
+      }
+    },
+    "validation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["aqs", "airnow"],
+      "properties": {
+        "aqs": { "$ref": "#/$defs/rows" },
+        "airnow": { "$ref": "#/$defs/rows" }
+      }
+    },
+    "live": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["as_of", "model", "model_vs", "launch_period"],
+      "properties": {
+        "as_of": { "type": "null" },
+        "model": { "$ref": "#/$defs/live_period" },
+        "model_vs": { "$ref": "#/$defs/comparisons" },
+        "launch_period": { "$ref": "#/$defs/live_period" }
+      }
+    },
+    "sources": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {
+        "^(cv|skew|validation)/[A-Za-z0-9_.-]+\\.json$": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    }
+  },
+  "$defs": {
+    "year": { "type": "integer", "minimum": 2009, "maximum": 2024 },
+    "mae": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mae"],
+      "properties": { "mae": { "type": "number", "minimum": 0 } }
+    },
+    "variant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mae", "mae_se", "skill"],
+      "properties": {
+        "mae": { "type": "number", "minimum": 0 },
+        "mae_se": { "type": "number", "minimum": 0 },
+        "skill": { "type": "number" }
+      }
+    },
+    "rows": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rows_in", "rows_kept", "rows_excluded"],
+      "properties": {
+        "rows_in": { "type": "integer", "minimum": 0 },
+        "rows_kept": { "type": "integer", "minimum": 0 },
+        "rows_excluded": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "comparison": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mae", "gap", "ci_low", "ci_high", "verdict"],
+      "properties": {
+        "mae": { "type": "null" },
+        "gap": { "type": "null" },
+        "ci_low": { "type": "null" },
+        "ci_high": { "type": "null" },
+        "verdict": { "type": "null" }
+      }
+    },
+    "comparisons": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["persistence", "climatology", "cams"],
+      "properties": {
+        "persistence": { "$ref": "#/$defs/comparison" },
+        "climatology": { "$ref": "#/$defs/comparison" },
+        "cams": { "$ref": "#/$defs/comparison" }
+      }
+    },
+    "live_period": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["first_day", "days_scored", "mae"],
+      "properties": {
+        "first_day": { "type": "null" },
+        "days_scored": { "type": "null" },
+        "mae": { "type": "null" }
+      }
+    }
+  }
+}

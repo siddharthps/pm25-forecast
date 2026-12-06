@@ -30,6 +30,10 @@ are for a technical reader, with each term defined at first use *(review)*.
   `src/airwatch/devtools/docs_check.py`, which fails the build on anything else.
 - **Charts are numbers:** each is drawn at build time from a data file in `results/`, never saved
   by hand.
+- **Two decimals:** µg/m³ values (MAE, gaps, interval ends) and skill scores are shown to two
+  decimals, rounded by the writer (`airwatch.evaluation.results`, D-080); a chart's data keeps
+  full precision. Two values equal at two decimals are written as equal, never told apart in
+  prose by a third digit.
 - **Wins are verdicts, not adjectives:** a comparison with a baseline quotes the pipeline's
   verdict (`better`, `no clear difference` or `worse`, by D-045's rule). The prose never claims
   more than the verdict *(review, until the verdict text is checked)*.

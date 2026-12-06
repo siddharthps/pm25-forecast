@@ -125,6 +125,7 @@ def test_the_core_suite_leaves_out_the_mlflow_tests(request: pytest.FixtureReque
     (`lstm`, D-075) are left out the same way."""
     addopts = request.config.getini("addopts")
     assert addopts[addopts.index("-m") + 1] == "not slow and not live and not mlflow and not lstm"
-    assert "mlflow: builds a real MLflow store; its own CI job (D-068)" in request.config.getini(
-        "markers"
+    assert (
+        "mlflow: builds a real MLflow store or imports MLflow; its own CI job (D-068, #184)"
+        in request.config.getini("markers")
     )

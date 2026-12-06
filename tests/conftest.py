@@ -10,9 +10,10 @@ Every test using that fixture joins the `prefect` xdist group, so with `--dist l
 worker pays the import instead of two or three (#124: about 2 s off the suite, paired runs).
 MLflow is the same (#23): about 2.4 s to import through the `tracking` fixture, and 4 to 10 s
 to build each new store (about 80 migration steps), so the run builds one `mlflow_template`
-under a file lock and each test copies it. Those tests carry `mlflow` and run outside the core
-suite, in their own CI job (D-068). torch is the same (4.6 s): the LSTM's and the TCN's tests carry
-`lstm`, and `tests.lstm_guard` fails any other test that loads it (D-075, D-076).
+under a file lock and each test copies it. Those tests, and any other using `tracking` (#184),
+carry `mlflow` and run outside the core suite, in their own CI job (D-068). torch is the same
+(4.6 s): the LSTM's and the TCN's tests carry `lstm`, and `tests.lstm_guard` fails any other
+test that loads it (D-075, D-076).
 
 Groups don't take effect yet: with pytest 9.2, xdist 3.8.0 drops them, so `--dist loadgroup`
 sends no group to one worker. Upstream's fix awaits a release (D-069);
@@ -64,10 +65,13 @@ PREFECT_GROUP = "prefect"
 @pytest.hookimpl(tryfirst=True)
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     """Before xdist's own hook, which reads each test's group marker, and before `-m`
-    deselects: a test building a real MLflow store must carry `mlflow` (D-068)."""
+    deselects: a test building a real MLflow store, or importing MLflow through `tracking`, must
+    carry `mlflow` (D-068, #184)."""
     for item in items:
         fixtures = getattr(item, "fixturenames", ())
         if "daily" in fixtures:
             item.add_marker(pytest.mark.xdist_group(PREFECT_GROUP))
         if "mlflow_template" in fixtures and item.get_closest_marker("mlflow") is None:
             raise pytest.UsageError(f"{item.nodeid} builds an MLflow store: mark it mlflow (D-068)")
+        if "tracking" in fixtures and item.get_closest_marker("mlflow") is None:
+            raise pytest.UsageError(f"{item.nodeid} imports MLflow: mark it mlflow (#184)")

@@ -173,8 +173,8 @@ ignore_missing_imports = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 # Tests run in parallel (pytest-xdist; owner, 2026-11-19, D-035) to keep the core suite under
-# the SPEC's 35 s: one worker per logical CPU (`-n auto`, D-071), 12 on the owner's PC and 4 on
-# CI; `loadgroup` measured fastest of the modes (D-071). Pass -n 0 to run serially, e.g. when
+# the SPEC's 43 s (D-079): one worker per logical CPU (`-n auto`, D-071), 12 on the owner's PC
+# and 4 on CI; `loadgroup` measured fastest of the modes (D-071). Pass -n 0 to run serially, e.g. when
 # debugging one test. CI fails a run past 135 s (SUITE_BUDGET_S, D-070).
 addopts = [
     "-ra",
@@ -190,7 +190,7 @@ addopts = [
 markers = [
     "slow: model smoke tests on small data (not in the core suite)",
     "live: calls real external APIs; opt-in only, never in CI",
-    "mlflow: builds a real MLflow store; its own CI job (D-068)",
+    "mlflow: builds a real MLflow store or imports MLflow; its own CI job (D-068, #184)",
 ]
 xfail_strict = true
 filterwarnings = [
@@ -226,6 +226,7 @@ only_mutate = [
     "src/airwatch/forecast/pointer.py",
     "src/airwatch/training/registry.py",
     "src/airwatch/training/tracking.py",
+    "src/airwatch/evaluation/bootstrap.py",
     "src/airwatch/training/models.py",
     "src/airwatch/training/tuning.py",
     "src/airwatch/training/selection.py",

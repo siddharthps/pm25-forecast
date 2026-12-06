@@ -936,6 +936,7 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
   distribute singly, as with `load`; the fix is #160.
   *2026-12-02 (D-069):* groups stay; they apply once an xdist release carries upstream's fix.
   *Refined 2026-12-02 (D-071):* a worker per logical CPU (`-n auto`); the goal is 35 s.
+  *Refined 2026-12-05 (D-079):* the goal is 43 s.
 
 ---
 
@@ -1490,6 +1491,8 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   (offered, not chosen); report the range with no wording rule (offered, not chosen).
 - **Status:** Active. **Frozen.** Owner's choice, 2026-11-21, before any result was seen. Adds to
   D-009 without changing it.
+  *Refined 2026-12-05 (D-078), before any result:* blocks are calendar days, the score on a
+  resample is pooled MAE, and the module `airwatch.evaluation.bootstrap` holds the parameters.
 
 ---
 
@@ -2436,6 +2439,7 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 - **Alternatives (offered, not chosen):** keep 4 workers and raise the goal; keep cutting 1 to
   2 s at a time through production-code rewrites (each needing a mutmut re-run); a 40 s goal.
 - **Status:** Active. 2026-12-02. Refines D-035 and D-046 (the worker count), D-057 (the goal).
+  *Refined 2026-12-05 (D-079):* the goal is 43 s, by this entry's own headroom rule (#184).
 
 ---
 
@@ -2773,6 +2777,57 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   reads about an hour after the hour. The gap is AQS against AirNow's next-day (or third-day)
   values; any change AirNow makes in a value's first day can't be seen in this archive, so
   the live skew D-004 names may be larger. The write-up has to say which one it reports.
+
+---
+
+## D-078 · 2026-12-05 · D-045's bootstrap in detail: calendar-day blocks, pooled MAE (#81)
+
+- **Decision:** the details D-045 leaves open, settled before any result:
+  - **Blocks are calendar days:** the window runs from the first scored date to the last, set on
+    a circle; a block is 7 consecutive calendar days, wrapping from the last day to the first.
+    A day with no scored rows (a failed daily run in the live snapshot) still counts as a day
+    and adds no rows. Each resample draws blocks (start day uniform) until the window's length
+    is filled, cutting the last block short.
+  - **The score on a resample is pooled MAE** (D-009): every monitor-day on the drawn days counts
+    once, so a day with more monitors weighs more.
+  - **Percentile interval** at 2.5 % and 97.5 % with numpy's default (linear) quantile; seed
+    `20261205`; all of D-045's parameters live in `airwatch.evaluation.bootstrap`.
+  - **An interval touching zero** is `no clear difference` (D-045: "the whole interval").
+  - **Refused, never worked around:** a resample that draws no rows (a gap longer than most
+    blocks), blank errors, or mismatched lengths.
+- **Why:** D-045's reason for blocks is that nearby days share the same air. Counting only days
+  with data would join days more than a week apart into one block across a gap, which breaks
+  that reason. Pooled MAE is the headline metric (D-009), so the interval is about the same
+  number the page reports.
+- **Alternatives:** blocks of days with data (offered, not chosen); averaging day-level MAEs
+  (not D-009's metric).
+- **Status:** Active. Owner's choice of calendar days, 2026-12-05, before any result. Refines
+  D-045 without changing it.
+
+---
+
+## D-079 · 2026-12-05 · The core suite's goal becomes 43 s (#184)
+
+- **Decision (owner's choice, 2026-12-05, the recommended option; 43 s over 40 and 45 s):**
+  the core suite's goal (D-057, D-071) is the median of three quiet runs under **43 s** on the
+  owner's PC. How it is measured is unchanged (D-057: pytest's own figure, other heavy apps
+  closed; D-071: a worker per logical CPU). CI's hard limit stays D-070's 135 s.
+- **Facts (2026-12-05, owner's PC, #184):**
+  - The PC isn't the cause. `d8eb395` (34.7 s on 12-03) and `main` timed in turns, three
+    rounds, more than 30 min after boot, CPU clock 96 to 104 % of base: `d8eb395` 36.5 s,
+    `main` 44.7 s. The 12-04 figure of 51.5 s was 7 to 15 min after boot.
+  - The 8 s came from the 97 tests T20 to T22 added (1,303 to 1,400). #192 cut the two costly
+    ones without weakening a check: the skew test's XGBoost fits on one thread (12.2 s in a full
+    run, CPU contention), and the two tracking tests that load MLflow moved to the MLflow job
+    (10.4 s). With #81's 27 tests (1,425 in all): 39.5 / 37.9 / 37.0 s, median **37.9 s**.
+  - What's left is mostly the leakage and validation property tests (about 9 to 14 s each),
+    which guard the "must never" rules: thinning them would weaken them.
+- **Why:** D-071's rule applied again: about 13 % headroom over the measured median, so creep
+  shows within a task or two. The suite grew with the models, not by waste; a goal it can't meet
+  without weakening tests would only be ignored.
+- **Alternatives (offered, not chosen):** 40 s (about 5 % headroom: one task's tests break it);
+  45 s (about 19 %: creep shows later); hunting more seconds in the property tests first.
+- **Status:** Active. 2026-12-05. Refines D-057 and D-071 (the goal's number only).
 
 ---
 

@@ -265,6 +265,7 @@ def test_an_extra_forecaster_sees_only_the_subset_rows() -> None:
     def spy(train: pd.DataFrame, valid: pd.DataFrame) -> pd.Series:
         seen.append(len(valid))
         assert valid["cams_mean"].notna().all()
+        assert train["target_day"].tolist() == [date(2018, 6, 1)]
         return cams(train, valid)
 
     main, _ = cross_validate_also_on(
@@ -300,3 +301,15 @@ def test_an_extra_forecaster_blank_on_a_subset_row_is_refused() -> None:
 def test_the_subset_needs_a_column() -> None:
     with pytest.raises(ValueError, match=r"^name the subset's columns$"):
         cross_validate_also_on(CAMS, {"persistence": persistence}, subset=(), extra={})
+
+
+def test_no_subset_rows_give_an_empty_subset_table_with_its_columns() -> None:
+    main, subset = cross_validate_also_on(
+        HAND.assign(cams_mean=np.nan),
+        {"persistence": persistence},
+        subset=("cams_mean",),
+        extra={"cams": cams},
+    )
+    assert len(main) == 1
+    assert subset.empty
+    assert list(subset.columns) == list(RESULT_COLUMNS)

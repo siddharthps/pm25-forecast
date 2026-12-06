@@ -95,6 +95,8 @@ line** (2026-12-16) · **D: Complete**.
 | [#178](https://github.com/siddharthps/pm25-forecast/issues/178) | Core suite back under D-071's 35 s goal (fill-in, D-050; `main` 46.5 s on 2026-12-03; merged #181, 2026-12-03 UTC: quiet median 34.7 s) | T19's quiet suite timing, 2026-12-03 | C |
 | [#184](https://github.com/siddharthps/pm25-forecast/issues/184) | Core suite drifts above 35 s on the same code through the day (fill-in, D-050; `main` 41.2 s at 22:30 on 2026-12-03) | T21's quiet suite timing, 2026-12-03 | C |
 | [#187](https://github.com/siddharthps/pm25-forecast/issues/187) | SPEC's target commands and file tree lag what landed (run_models, sequence.py; fill-in, D-050) | the records check before PR #186, 2026-12-04 UTC | C |
+| [#195](https://github.com/siddharthps/pm25-forecast/issues/195) | lstm_guard misses torch loaded in a fixture's setup (fill-in, D-050) | #184's MLflow fix, 2026-12-05 | C |
+| [#196](https://github.com/siddharthps/pm25-forecast/issues/196) | The model variants aren't scored on CAMS's CV rows (D-065) | #79's planning, 2026-12-05 | C |
 
 The **State** column is a snapshot. GitHub is the source of truth, and this column is not kept in
 sync.

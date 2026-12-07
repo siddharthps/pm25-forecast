@@ -57,6 +57,21 @@ def kept_daily(store: MemoryStore, target: date) -> None:
     store.objects[daily.rows_key(target)] = daily.encode_rows(rows)
 
 
+class ReadOnlyStore(MemoryStore):
+    """A bucket a dry run may only read: any write fails the test at the call."""
+
+    def put(self, key: str, data: bytes) -> None:
+        raise AssertionError(f"a dry run wrote {len(data)} bytes to {key}")
+
+    def create_if_absent(self, key: str, data: bytes) -> bool:
+        raise AssertionError(f"a dry run wrote {len(data)} bytes to {key}")
+
+
+def kept_backfilled(store: MemoryStore, target: date) -> None:
+    rows = pd.DataFrame({"target_day": [target], "backfilled": [True]})
+    store.objects[daily.rows_key(target)] = daily.encode_rows(rows)
+
+
 def run(store: MemoryStore, sources: Sources, *, apply: bool) -> backfill.Outcome:
     return backfill.backfill(
         fetch_day=sources.day,
@@ -91,9 +106,50 @@ def test_a_dry_run_builds_the_28_days_before_and_writes_nothing() -> None:
     before = dict(store.objects)
     out = run(store, sources, apply=False)
     assert backfill.BACKFILL_DAYS == 28
-    assert (out.first_daily, out.days, out.kept, out.already) == (FIRST, SPAN, 0, 0)
+    assert (out.first_daily, out.days, out.kept, out.already) == (FIRST, SPAN, 28, 0)
     assert out.rows == backfill.BACKFILL_DAYS * len(SITES)
     assert store.objects == before
+
+
+def test_a_dry_run_counts_the_days_already_kept_and_those_it_would_keep() -> None:
+    store, sources = ReadOnlyStore(), Sources()
+    kept_daily(store, FIRST)
+    for target in (SPAN[0], SPAN[1], SPAN[13], SPAN[26], SPAN[27]):
+        kept_backfilled(store, target)
+    before = dict(store.objects)
+    out = run(store, sources, apply=False)
+    assert (out.first_daily, out.kept, out.already) == (FIRST, 23, 5)
+    assert out.rows == backfill.BACKFILL_DAYS * len(SITES)
+    assert store.objects == before
+
+
+def test_after_an_apply_a_dry_run_finds_every_day_kept() -> None:
+    store = MemoryStore()
+    kept_daily(store, FIRST)
+    run(store, Sources(), apply=True)
+    out = run(store, Sources(), apply=False)
+    assert (out.kept, out.already) == (0, backfill.BACKFILL_DAYS)
+
+
+@pytest.mark.parametrize(
+    ("apply", "expected"),
+    [
+        (
+            False,
+            "backfill 2025-12-18 to 2026-01-14 before 2026-01-15: 280 rows built, "
+            "23 days to keep, 5 already kept (dry run, nothing written)",
+        ),
+        (
+            True,
+            "backfill 2025-12-18 to 2026-01-14 before 2026-01-15: 280 rows built, "
+            "23 days kept, 5 already kept",
+        ),
+    ],
+    ids=["dry-run", "apply"],
+)
+def test_the_summary_says_what_a_run_did_or_would_do(apply: bool, expected: str) -> None:
+    out = backfill.Outcome(FIRST, SPAN, kept=23, already=5, rows=280)
+    assert backfill.summary(out, apply=apply) == expected
 
 
 def test_each_airnow_day_is_fetched_once_and_the_archive_once_a_site() -> None:

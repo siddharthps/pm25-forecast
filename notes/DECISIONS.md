@@ -2970,6 +2970,14 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   time (22 of 24 hours a day).
 - **Status:** Active. 2026-12-06. Refines D-062 (the same builder, kept daily) and D-075 (where
   the live windows come from).
+  *2026-12-07 (#211, the skew note):* the backfill's weather is older than the daily run's. The
+  GFS archive counts each run as available 18 h after it started (D-051), so at a backfilled
+  day's issue time `known_at` picks an earlier run than live GFS would have offered, at longer
+  lead times. Backfilled windows therefore carry slightly staler forecasts, on top of AirNow's
+  final values; both touch only the 28 backfilled days, and the `backfilled` flag lets any later
+  check set them apart. The issue's "storing a day twice is refused" is settled here as
+  *reused* (point 1): a retry returns the stored rows unchanged, as `forecast.record.write_once`
+  does.
 
 ---
 

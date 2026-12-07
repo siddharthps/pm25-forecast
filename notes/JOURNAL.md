@@ -3888,3 +3888,66 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
    holds `features.parquet` and `forecast.json`, and the run finished without a watchdog alert.
 2. #212: time one Prefect Managed run that installs torch, before any other code (D-011's
    500-minute month), then #29's second box. #216 when it fits.
+
+## 2026-12-07 afternoon: #212 timed, #216 and #208 merged (CST, 12:30 to 13:50)
+
+- **Start:** the morning entry's Next 2, in the order the owner agreed: #212's timing, #216,
+  then #208.
+- **#212's timing** (branch `212-promoted-model-daily-run`; owner's OK, two runs): a `serve`
+  dependency group (torch 2.15.0+cpu, scikit-learn 1.9.1, the lock's trained versions; the lock
+  changed metadata only) exported with hashes and the CPU index (`--emit-index-url`). A one-off
+  flow, deployed from its own Prefect file with no schedule, read the 29 kept days from S3 and
+  took a stand-in TCN (D-082's setting, seeded random weights; its file 42,362 bytes against
+  `tcn_final.bin`'s 42,392) through `model_file`, `load_model_file` and `Served.forecast`.
+  The pool's federated identity gave it the daily role; the daily deployment was checked
+  unchanged first. Against this morning's daily run (container 49 s, pip 34.5 s): container
+  48 and 46 s, pip 73.6 and 74.1 s, imports 2.7 s, loading and 10 forecasts 0.03 s. Torch adds
+  about 42 s a run: about 219 s, 5 ledger minutes instead of 4, about 155 a month against
+  D-040's 300 and D-011's 500. It fits, so no D-entry; Managed stays the runtime. The stand-in's
+  windows held the backfill's 11 blanks and all forecasts were finite (a first sign only). The
+  deployment was deleted and the spike's files removed (`450f9c9`; kept in `9fc0f49`). #212's
+  box 1 ticked with the table as a comment (owner's OK).
+- **#216** (PR #218, `5af12b0`, owner's go): the dry run reads each day's key (no write) and
+  counts days already kept and days `--apply` would keep; the log line moves into a tested
+  `summary()`. Four tests written first (a fake store that fails on any write); four planted
+  mistakes caught. mutmut (WSL, `backfill.py`, 219 mutants, about 1.5 min): every mutant in the
+  changed lines killed; the 9 survivors are #211's explained equivalents (`ignore_index`,
+  `_key_day`'s split limits), 84 are `main()`'s `no tests`. The owner's records sweep added the
+  dry run's counts and the mutmut time to DEVELOPMENT.md. Boxes ticked (owner's OK).
+- **#208** (PR #219, `00a5260`, owner's go): `evaluation/names.py`, each forecaster's prose and
+  short name (owner's choice of two forms); the `model_name` macro (pending stays pending, an
+  unknown key fails the build); the docs check fails a printed `….model` or `….forecaster` not
+  wrapped in it, and its first run caught `index.md`'s line 15. Chart 1 (#80) labels bars from
+  the map (owner's choice; noted on #80); a test ties `chart_models.json`'s keys to it. The
+  owner's wider sweep found the map's baseline names clashing with the index table's settled
+  wording, one of them wrong ("tomorrow like today": persistence repeats the last full day);
+  the map took the page's wording and the page now prints every name through the macro (owner's
+  choice). STYLE.md § Words, SPEC's tree and D-043's Status updated; nine planted mistakes
+  caught. Boxes ticked (owner's OK).
+- **D-008 guard:** `results.json` holds test-period fields (`headline.test_mae`, `test_vs`);
+  their types were checked (all `None`, status `development`) before the file was read.
+
+### Traps found
+
+- **A GitHub outage can drop a PR's CI trigger:** #219 got no runs at all ("no checks
+  reported"; githubstatus: partial outage), so branch protection held it. Closing and
+  reopening the PR (CI's `pull_request` listens for `reopened`) started it at once. Never merge
+  around a missing check.
+- **A name map can carry a fact:** "tomorrow like today" read well but misdescribed
+  persistence; only comparing it with the page's reviewed wording caught it. A new
+  reader-facing string gets checked against what the code does.
+- **A results file can sit beside test fields:** check a field's type before printing its
+  value; printing the CV panel was safe only because its test part was null.
+- **One-off scripts are still under every check:** the timing flow's `basicConfig` failed
+  #52's one-logging-setup test; use `logutil.configure()`.
+
+### Next
+
+1. Check the 12-08 06:00 run, the first on #215's packages: `records/forecast_date=2026-12-09/`
+   holds `features.parquet` and `forecast.json`, and the run finished without a watchdog alert.
+2. #212's remaining boxes on its branch: the daily run forecasts with the promoted model,
+   persistence beside it, the record naming the model file's sha256; a train/serve test with a
+   blank-holding window (040210001's shape); leakage; mutmut; a real dry run. Then
+   `registry promote --apply` and the first `--publish`, each on the owner's OK, and #29's
+   second box. T29's 14 days count from the TCN's first live forecast; the cut line is
+   2026-12-16.

@@ -2,8 +2,8 @@
 
 It finds the first day the daily job kept (not one it filled itself), fetches each AirNow local
 day once and counts it by measurement time, takes the GFS archive for the span, and builds each
-day through `daily_rows`, flagged as backfilled. A dry run writes nothing; a second run keeps
-nothing new.
+day through `daily_rows`, flagged as backfilled. A dry run writes nothing but counts the days
+already kept and those `--apply` would keep (#216); a second run keeps nothing new.
 """
 
 from __future__ import annotations

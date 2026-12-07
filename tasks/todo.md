@@ -39,7 +39,7 @@ line** (2026-12-16) · **D: Complete**.
 | T20 | [#26](https://github.com/siddharthps/pm25-forecast/issues/26) | LSTM (CV only) | C | closed (merged #182, 2026-12-04 UTC, D-075) |
 | T21 | [#27](https://github.com/siddharthps/pm25-forecast/issues/27) | TCN (CV only), first on the cut line | C | closed (merged #185, 2026-12-04 UTC, D-076) |
 | T22 | [#28](https://github.com/siddharthps/pm25-forecast/issues/28) | Skew measurements | C | closed 2026-12-05 (#189, #197; D-077) |
-| T23 | [#29](https://github.com/siddharthps/pm25-forecast/issues/29) | Select the headline and promote it (selection by D-010/D-081 done, the TCN; final fit and promotion to come) | C | open |
+| T23 | [#29](https://github.com/siddharthps/pm25-forecast/issues/29) | Select the headline and promote it (selection by D-010/D-081 merged #205, 2026-12-06: the TCN; final fit and promotion wait for #207) | C | open |
 | T24 | [#30](https://github.com/siddharthps/pm25-forecast/issues/30) | Weekly drift and flags | C | open |
 | T25 | [#31](https://github.com/siddharthps/pm25-forecast/issues/31) | Page map and track-record charts (cut line 2) | C | open |
 | T26 | [#32](https://github.com/siddharthps/pm25-forecast/issues/32) | AQS re-scoring (cut line 3) | C | open |
@@ -98,6 +98,9 @@ line** (2026-12-16) · **D: Complete**.
 | [#195](https://github.com/siddharthps/pm25-forecast/issues/195) | lstm_guard misses torch loaded in a fixture's setup (fill-in, D-050; merged #202, 2026-12-06) | #184's MLflow fix, 2026-12-05 | C |
 | [#196](https://github.com/siddharthps/pm25-forecast/issues/196) | The model variants aren't scored on CAMS's CV rows (D-065; merged #199, 2026-12-06: six reruns, the CAMS panel holds the variants) | #79's planning, 2026-12-05 | C |
 | [#201](https://github.com/siddharthps/pm25-forecast/issues/201) | Save each variant's per-row CV forecasts, so a row subset is a re-score (fill-in, D-050; at the next rerun of the six) | #196's reruns, 2026-12-06 | C |
+| [#206](https://github.com/siddharthps/pm25-forecast/issues/206) | The LSTM guard's teardown check fails mutmut's clean run (#195 follow-up; blocks every full mutmut run) | #29's mutmut run, 2026-12-06 | C |
+| [#207](https://github.com/siddharthps/pm25-forecast/issues/207) | Final TCN fit on 2019–2024 and a TCN path in the daily run (unblocks #29's second box) | #29 (T23), 2026-12-06 | C |
+| [#208](https://github.com/siddharthps/pm25-forecast/issues/208) | Readable model names on the page and chart (the headline shows `tcn`) | #29 (T23), 2026-12-06 | C |
 
 The **State** column is a snapshot. GitHub is the source of truth, and this column is not kept in
 sync.

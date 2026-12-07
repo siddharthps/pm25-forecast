@@ -3746,9 +3746,8 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
 
 ### Next
 
-1. Ask the owner to file issues for (a) the TCN's final fit on 2019–2024 (which settings,
-   since nested CV chose them per fold) and a TCN path in the daily run; (b) a readable name
-   for the model on the page (it shows `tcn`); (c) the LSTM guard's teardown check against a
-   torch put back by `monkeypatch` (above). (c) blocks every full mutmut run, so it goes first.
-2. Then #29's box 2: the final fit, then `registry promote` as a dry run; `--apply` only on
-   the owner's OK (D-066).
+1. PR #205 merged on the owner's go (`64ac774`, CI green); #29 stays open. Filed with the
+   owner's OK: #206 (the guard, first: it blocks every full mutmut run), #207 (the TCN's final
+   fit and daily-run path), #208 (readable model names).
+2. #206, then #207 (its settings rule is a D-entry before any fit), then #29's box 2:
+   `registry promote` as a dry run; `--apply` only on the owner's OK (D-066).

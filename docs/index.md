@@ -12,7 +12,7 @@ forecast is saved before it goes public, then scored once the day's readings are
 
 ## The answer
 
-The forecaster is **{{ results.headline.model }}**, picked by a rule fixed before any result
+The forecaster is **{{ model_name(results.headline.model) }}**, picked by a rule fixed before any result
 was seen. On 2025, a year it never saw while being built, it was off by
 {{ results.headline.test_mae }} µg/m³ on a typical day. Against the simple ways of guessing
 tomorrow:

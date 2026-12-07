@@ -17,6 +17,7 @@ from airwatch.devtools.docs_check import (
     DEFAULT_MAX_WORDS,
     MAX_WORDS,
     Problem,
+    bare_model_keys,
     check,
     macro_refs,
     main,
@@ -120,6 +121,37 @@ def test_every_iso_date_and_year_is_allowed(year: int, month: int, day: int) -> 
 def test_macro_refs_name_the_dotted_paths() -> None:
     text = "{{ results.headline.mae }} and {{ results.design.variants | show }}, {{ other }}"
     assert macro_refs(text) == [(1, "headline.mae"), (1, "design.variants")]
+
+
+@pytest.mark.parametrize(
+    ("text", "found"),
+    [
+        ("{{ results.headline.model }}", [(1, "headline.model")]),
+        ("a\n{{results.cv.panel.forecaster}}", [(2, "cv.panel.forecaster")]),
+        (
+            "{{ results.live.model }} and {{ model_name(results.headline.model) }}",
+            [(1, "live.model")],
+        ),
+        ("{{ model_name(results.headline.model) }}", []),
+        ("{{ model_name( results.headline.model , 'short') }}", []),
+        ("{{ results.live.model.first_day }}", []),
+        ("{{ results.headline.model_count }}", []),
+        ("{% if results.headline.model %}", []),
+    ],
+)
+def test_a_model_key_printed_without_model_name_is_found(
+    text: str, found: list[tuple[int, str]]
+) -> None:
+    assert bare_model_keys(text) == found
+
+
+def test_check_reports_a_bare_model_key(tmp_path: Path) -> None:
+    root = _site(
+        tmp_path, {"a.md": "It is {{ results.headline.model }}.\n"}, {"headline": {"model": "tcn"}}
+    )
+    assert check(root) == [
+        Problem("docs/a.md", "line 1: 'headline.model' shows a code key (use model_name(...))")
+    ]
 
 
 def test_word_count_skips_macros_and_markup() -> None:

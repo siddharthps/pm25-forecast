@@ -1420,6 +1420,11 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
     check can come later as its own scheduled job.
 - **Status:** Active. 2026-11-21. Refines D-016 (tool and versions; its open point settled) and
   D-022 (how its checks run).
+  *2026-12-07 (#208):* the macros module also defines `model_name(key, form)`, which shows a
+  forecaster by its prose or short name from `airwatch.evaluation.names` (a pending value stays
+  *(pending)*, an unknown key fails the build), and the number check also fails a printed
+  `results.….model` or `….forecaster` not wrapped in it. The owner chose two names per
+  forecaster and that chart 1 (#80) labels its bars from the same map.
 
 ---
 

@@ -151,7 +151,8 @@ pm25-forecast/                 new public repo (D-002, D-017); package name `air
 │   │                          (mean ± SE, the paired tie, D-073), skew.py and airnow_gap.py (T22's
 │   │                          skews, D-077); final_test.py is a target (T27)
 │   ├── evaluation/            bootstrap.py (the block bootstrap, D-078), results.py (results.json
-│   │                          and chart 1 from the reports, D-080), schemas/
+│   │                          and chart 1 from the reports, D-080), names.py (each forecaster's
+│   │                          prose and short name, #208), schemas/
 │   ├── forecast/              run.py, job.py (the scheduled job's steps), record.py (conditional
 │   │                          write), publish.py, pointer.py (the model pointer, D-066), schemas/ (D-036)
 │   ├── monitoring/            compute.py (Prefect minutes ledger), score.py (daily scoring, D-042);
@@ -159,7 +160,7 @@ pm25-forecast/                 new public repo (D-002, D-017); package name `air
 │   ├── flows/                 Prefect flows (thin wrappers that call the modules above)
 │   ├── watchdog/              handler.py (the backup-trigger Lambda; stdlib + boto3 only), build.py (its zip; D-041)
 │   ├── devtools/              comments.py (the comment ban, D-037), docs_check.py (the docs rules, D-043)
-│   └── docs_macros.py         results.json → the docs' `results` variable (D-043)
+│   └── docs_macros.py         results.json → the docs' `results` variable, and `model_name` (D-043, #208)
 ├── scripts/                   manual tools: city_check.py (reads only), aqs_bulk.py (dry run unless --apply)
 ├── data/                      local cache of downloads (gitignored; raw data never committed)
 ├── infra/                     Terraform (D-018); the watchdog's zip is built into infra/build/ (gitignored)

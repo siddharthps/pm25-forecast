@@ -45,6 +45,12 @@ dev = [
 docs = [
     "zensical==0.1.3",
 ]
+# What the daily run needs to serve a sequence model (#212): the TCN's net and its fitted
+# preparation. Same floors as dev, so the lock's versions are the ones trained with.
+serve = [
+    "scikit-learn>=1.9.1",
+    "torch>=2.15.0",
+]
 watchdog = [
     "boto3>=1.44.6",
     "tzdata>=2026.6",

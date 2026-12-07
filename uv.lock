@@ -122,6 +122,11 @@ dev = [
 docs = [
     { name = "zensical" },
 ]
+serve = [
+    { name = "scikit-learn" },
+    { name = "torch", version = "2.15.0", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "sys_platform == 'darwin'" },
+    { name = "torch", version = "2.15.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "sys_platform != 'darwin'" },
+]
 watchdog = [
     { name = "boto3" },
     { name = "tzdata" },
@@ -163,6 +168,10 @@ dev = [
     { name = "xgboost-cpu", specifier = ">=3.4.1" },
 ]
 docs = [{ name = "zensical", specifier = "==0.1.3" }]
+serve = [
+    { name = "scikit-learn", specifier = ">=1.9.1" },
+    { name = "torch", specifier = ">=2.15.0", index = "https://download.pytorch.org/whl/cpu" },
+]
 watchdog = [
     { name = "boto3", specifier = ">=1.44.6" },
     { name = "tzdata", specifier = ">=2026.6" },

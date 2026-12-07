@@ -43,7 +43,7 @@ def rows_for(target: date = TARGET, *, backfilled: bool = False) -> pd.DataFrame
 
 
 def test_the_key_is_the_target_day_under_features_daily() -> None:
-    assert daily.rows_key(date(2026, 12, 7)) == "features/daily/2026-12-07.parquet"
+    assert daily.rows_key(date(2026, 12, 7)) == "records/forecast_date=2026-12-07/features.parquet"
 
 
 def test_a_days_rows_are_build_features_rows_with_the_flag() -> None:
@@ -203,7 +203,8 @@ class GoneStore(MemoryStore):
 
 def test_a_kept_day_that_cant_be_read_is_an_error_naming_its_key() -> None:
     with pytest.raises(
-        RuntimeError, match=r"^features/daily/2026-01-15\.parquet exists but can't be read$"
+        RuntimeError,
+        match=r"^records/forecast_date=2026-01-15/features\.parquet exists but can't be read$",
     ):
         daily.keep_rows(GoneStore(), TARGET, rows_for())
 

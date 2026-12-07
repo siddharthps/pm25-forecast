@@ -69,8 +69,20 @@ def run(store: MemoryStore, sources: Sources, *, apply: bool) -> backfill.Outcom
 
 
 def test_it_waits_for_the_first_daily_kept_day() -> None:
-    with pytest.raises(backfill.BackfillError, match=r"^no_daily_rows: features/daily/ is empty$"):
+    with pytest.raises(
+        backfill.BackfillError,
+        match=r"^no_daily_rows: no features\.parquet under records/ from the daily job$",
+    ):
         run(MemoryStore(), Sources(), apply=False)
+
+
+def test_the_records_beside_the_rows_are_never_taken_for_a_kept_day() -> None:
+    store = MemoryStore()
+    for d in (FIRST - timedelta(days=40), FIRST - timedelta(days=1)):
+        store.objects[f"records/forecast_date={d.isoformat()}/forecast.json"] = b"{}"
+        store.objects[f"records/forecast_date={d.isoformat()}/cams.json"] = b"{}"
+    kept_daily(store, FIRST)
+    assert backfill.first_daily_day(store) == FIRST
 
 
 def test_a_dry_run_builds_the_28_days_before_and_writes_nothing() -> None:

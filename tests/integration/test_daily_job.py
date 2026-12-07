@@ -6,10 +6,12 @@ moto stands in for both buckets; AirNow is a fake fetch; the clock is frozen (#1
 import hashlib
 import json
 import logging
+import re
 import traceback
 from collections.abc import Iterator
 from contextlib import nullcontext
 from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -546,3 +548,28 @@ def test_failed_steps_log_their_day_and_the_errors_type(
         f"{TARGET}: feature rows failed (ConnectionError)",
         f"{TARGET}: CAMS save failed (ConnectionError)",
     } <= set(_messages(caplog))
+
+
+def _infra_private_prefixes() -> list[str]:
+    main_tf = (Path(__file__).parents[2] / "infra" / "main.tf").read_text(encoding="utf-8")
+    found = re.search(r"private_prefixes\s*=\s*\[([^\]]*)\]", main_tf)
+    assert found, "private_prefixes not found in infra/main.tf"
+    return re.findall(r'"([^"]+)"', found.group(1))
+
+
+def test_every_key_the_job_writes_is_one_its_role_may_write(s3: Any) -> None:
+    """moto enforces no IAM, so a key outside the role's prefixes passes here and fails live.
+
+    The Prefect role writes the private bucket only under `infra/main.tf`'s `private_prefixes`
+    and the public one only as `*.json` (`infra/iam.tf`); this lists what a scheduled run and
+    its T+2 successor really wrote.
+    """
+    _job(s3, publish=True)
+    _later_job(s3, publish=True)
+    prefixes = _infra_private_prefixes()
+    private = [o["Key"] for o in s3.list_objects_v2(Bucket=PRIVATE).get("Contents", [])]
+    public = [o["Key"] for o in s3.list_objects_v2(Bucket=PUBLIC).get("Contents", [])]
+    assert private
+    assert public
+    assert [k for k in private if not k.startswith(tuple(prefixes))] == []
+    assert [k for k in public if not k.endswith(".json")] == []

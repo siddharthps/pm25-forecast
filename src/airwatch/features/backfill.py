@@ -50,17 +50,21 @@ class Outcome:
 
 
 def _key_day(key: str) -> date:
-    return date.fromisoformat(key.removeprefix(daily.ROWS_PREFIX).removesuffix(".parquet"))
+    return date.fromisoformat(key.split("forecast_date=", 1)[1].split("/", 1)[0])
 
 
 def first_daily_day(store: Store) -> date:
     """The earliest day the daily job kept itself (a backfilled day doesn't count)."""
-    keys = sorted(store.list_keys(daily.ROWS_PREFIX))
+    keys = sorted(
+        k for k in store.list_keys(daily.ROWS_PREFIX) if k.endswith("/" + daily.ROWS_FILE)
+    )
     for key in keys:
         data = store.get(key)
         if data is not None and not daily.decode_rows(data)["backfilled"].any():
             return _key_day(key)
-    raise BackfillError(f"no_daily_rows: {daily.ROWS_PREFIX} is empty")
+    raise BackfillError(
+        f"no_daily_rows: no {daily.ROWS_FILE} under {daily.ROWS_PREFIX} from the daily job"
+    )
 
 
 def backfill(  # noqa: PLR0913  (each injected edge and the run's context)

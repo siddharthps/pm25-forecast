@@ -1,7 +1,8 @@
 """Each target day's feature rows, kept once as built (#211, D-083).
 
 The daily run builds the target day's rows at issue time with `build_features`, the training
-code (D-062), and keeps them as `features/daily/<target_day>.parquet` in the private bucket. A
+code (D-062), and keeps them as `records/forecast_date=<target_day>/features.parquet` in the
+private bucket, beside the day's forecast record (the pipeline's role may write there). A
 day is written once: a later write reuses the stored rows, so a retry never changes what a past
 window reads (D-075). Parquet keeps the builder's column types, so a stored row reads back
 exactly.
@@ -38,6 +39,7 @@ if TYPE_CHECKING:
 
 __all__ = [
     "PM_DAYS",
+    "ROWS_FILE",
     "ROWS_PREFIX",
     "DayOutcome",
     "TooEarlyForRowsError",
@@ -51,7 +53,8 @@ __all__ = [
     "rows_key",
 ]
 
-ROWS_PREFIX = "features/daily/"
+ROWS_PREFIX = "records/"
+ROWS_FILE = "features.parquet"
 HOUR = pd.Timedelta(hours=1)
 PM_DAYS = 7
 
@@ -71,7 +74,7 @@ class DayOutcome:
 
 
 def rows_key(target: date) -> str:
-    return f"{ROWS_PREFIX}{target.isoformat()}.parquet"
+    return f"{ROWS_PREFIX}forecast_date={target.isoformat()}/{ROWS_FILE}"
 
 
 def daily_rows(  # noqa: PLR0913  (the inputs, the day, and how it was made)

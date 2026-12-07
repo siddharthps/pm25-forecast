@@ -99,7 +99,7 @@ line** (2026-12-16) · **D: Complete**.
 | [#196](https://github.com/siddharthps/pm25-forecast/issues/196) | The model variants aren't scored on CAMS's CV rows (D-065; merged #199, 2026-12-06: six reruns, the CAMS panel holds the variants) | #79's planning, 2026-12-05 | C |
 | [#201](https://github.com/siddharthps/pm25-forecast/issues/201) | Save each variant's per-row CV forecasts, so a row subset is a re-score (fill-in, D-050; at the next rerun of the six) | #196's reruns, 2026-12-06 | C |
 | [#206](https://github.com/siddharthps/pm25-forecast/issues/206) | The LSTM guard's teardown check fails mutmut's clean run (#195 follow-up; fixed on `206-guard-item-state`, 2026-12-06) | #29's mutmut run, 2026-12-06 | C |
-| [#207](https://github.com/siddharthps/pm25-forecast/issues/207) | Final TCN fit on 2019–2024 and a TCN path in the daily run (unblocks #29's second box) | #29 (T23), 2026-12-06 | C |
+| [#207](https://github.com/siddharthps/pm25-forecast/issues/207) | The headline's final fit by D-082, as a promotable file (split 2026-12-06: #211, #212; fitted, branch `207-tcn-final-fit`) | #29 (T23), 2026-12-06 | C |
 | [#208](https://github.com/siddharthps/pm25-forecast/issues/208) | Readable model names on the page and chart (the headline shows `tcn`) | #29 (T23), 2026-12-06 | C |
 
 The **State** column is a snapshot. GitHub is the source of truth, and this column is not kept in

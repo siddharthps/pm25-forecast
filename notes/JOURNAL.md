@@ -3759,3 +3759,36 @@ marked test loads a stand-in torch, an unmarked one sets it aside and has it res
 before with mutmut's exact error. Planted mistakes: per-phase judging fails it; dropping
 "report once" fails #195's setup test with two errors. In WSL, mutmut's clean run passes with
 `test_lstm_guard.py` included (73 of 73 `selection.py` mutants killed). Next: #207.
+
+## 2026-12-06 night: #207, the TCN's final fit (CST, 20:50 to 21:45)
+
+- **Start:** the evening entry's Next. #206 merged (#210). #207 was scoped on real facts first
+  (the folds' choices, the daily run, the runtime) and split on the owner's choice: #207 keeps
+  the final fit; #211 (each day's feature rows, with a 28-day backfill) and #212 (the promoted
+  model in the daily run, torch timed on Prefect Managed first) were filed.
+- **D-082** (owner's choice, the recommended option): the final fit is CV's recipe run as the
+  2025 fold. "The most-chosen setting" was a 2–2 tie, so not an option.
+- **#207** (branch `207-tcn-final-fit`): `Tuned.choose` (a year's setting with none of its rows,
+  refusing rows from it or after); the sequence model as a file (weights by the weights-only
+  loader, the fitted preparation, `meta.json`); `training.final_fit` with `--reproduce`; and
+  `split.outer_fold`, which `folds()` now uses. Thirteen planted mistakes caught. mutmut (1,182
+  mutants, 18 min): the real survivors (`Final`'s and `Served`'s names, the unknown-model
+  refusal, `weights_only=False`) killed by new tests, each planted and caught. The rest are
+  equivalent (JSON layout, zip compression, a default dtype or encoding, CPU determinism) or in
+  code the branch doesn't change. `FIXED_TIME` was `ZipInfo`'s default, so it's gone.
+- **Real runs:** `--reproduce 2024` chose (28, 16) and matched fold 2024's CV MAE. For 2025:
+  (7, 32) in 616 s, `data/models/tcn_final.bin`, MLflow run `e3270f9e…`. `registry promote`
+  dry run accepts it. `--apply` waits for #212 and the owner's OK.
+
+### Traps found
+
+- **The same trap twice in a day:** a Write was refused (the file unread) and the run in the
+  same message started with the old script. Stopped at once; it touched only the WSL clone.
+  A Write and the command that runs its file never go in one message.
+- **A short fixture can starve a sequence model:** the TCN holds out its training's last year
+  to stop on, so an inner fold with one year of training raises `too_little_history`.
+
+### Next
+
+1. The owner: PR for #207, and whether to back up the logbook (`registry backup --apply`).
+2. #211, then #212 (torch timed on Prefect Managed first), then #29's second box.

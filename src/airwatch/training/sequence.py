@@ -379,7 +379,6 @@ NETWORKS: dict[str, Any] = {
     "LSTM": lambda width, s: _net(width, s["hidden"]),
     "TCN": lambda width, s: _tcn(width, s["channels"], s["window"]),
 }
-FIXED_TIME = (1980, 1, 1, 0, 0, 0)
 
 
 @dataclass(frozen=True)
@@ -426,7 +425,7 @@ def model_file(model: SequenceForecaster, fitted: Fitted) -> bytes:
     out = io.BytesIO()
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         for name, data in parts.items():
-            z.writestr(zipfile.ZipInfo(name, FIXED_TIME), data)
+            z.writestr(zipfile.ZipInfo(name), data)
     return out.getvalue()
 
 

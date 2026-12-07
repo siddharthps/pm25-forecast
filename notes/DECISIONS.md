@@ -2925,6 +2925,11 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   earlier years), not to any one setting, so deploying that procedure deploys what was measured.
 - **Alternatives (offered, not chosen):** the last fold's setting (chosen on 2021–2023, so 2024
   never informs it); the most-chosen setting (a tie, so not offered as an option).
+- **Built and run (#207, 2026-12-07 UTC):** `training/final_fit.py`. Its known-number check,
+  fitted for 2024, chose fold 2024's setting (28 days, 16 channels) and matched its CV MAE. For
+  2025 it chose 7 days and 32 channels, a setting no CV fold chose, which is the recipe working
+  on 2022–2024; in 616 s, under D-010's 6-hour budget. The file is `data/models/tcn_final.bin`
+  (sha256 starting `f2d6c1f09e2d`), MLflow run `e3270f9e5de4479da67f04561dc9ef81`.
 - **Status:** Active. 2026-12-06. Refines D-010 and T23 ("retrained on the full development
   period"); applies to whichever variant D-010 picks.
 

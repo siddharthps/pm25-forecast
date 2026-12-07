@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import io
 import json
+import pickle
 import zipfile
+from collections.abc import Callable
 
 import numpy as np
 import pandas as pd
@@ -35,6 +37,7 @@ def test_a_loaded_file_forecasts_exactly_what_the_fitted_model_did(kind: str) ->
     model, fit, valid = fitted(kind)
     expected = model.forecast(fit, valid)
     loaded = load_model_file(model_file(model, fit))
+    assert (loaded.model, loaded.setting) == (model.NAME, model.setting)
     got = loaded.forecast(model.inputs, valid)
     np.testing.assert_array_equal(got, expected)
 
@@ -73,19 +76,46 @@ def test_the_file_names_its_model_setting_and_features() -> None:
     assert (meta["rows"], meta["passes"]) == (fit.rows, fit.passes)
 
 
+def altered(data: bytes, name: str, change: Callable[[bytes], bytes]) -> bytes:
+    """The model file with one of its parts changed."""
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(data)) as src, zipfile.ZipFile(buffer, "w") as out:
+        for part in src.namelist():
+            body = src.read(part)
+            out.writestr(part, change(body) if part == name else body)
+    return buffer.getvalue()
+
+
+def meta_with(**changes: object) -> Callable[[bytes], bytes]:
+    return lambda body: json.dumps(json.loads(body) | changes).encode()
+
+
 def test_a_file_for_other_features_is_refused() -> None:
     model, fit, _ = fitted("tcn")
-    buffer = io.BytesIO()
-    with (
-        zipfile.ZipFile(io.BytesIO(model_file(model, fit))) as src,
-        zipfile.ZipFile(buffer, "w") as out,
-    ):
-        for name in src.namelist():
-            data = src.read(name)
-            if name == "meta.json":
-                meta = json.loads(data)
-                meta["features"] = meta["features"][:-1]
-                data = json.dumps(meta).encode()
-            out.writestr(name, data)
+    data = altered(model_file(model, fit), "meta.json", meta_with(features=list(FEATURES)[:-1]))
     with pytest.raises(ValueError, match=r"^the model file's features differ from this code's$"):
-        load_model_file(buffer.getvalue())
+        load_model_file(data)
+
+
+def test_a_file_for_an_unknown_model_is_refused() -> None:
+    model, fit, _ = fitted("tcn")
+    data = altered(model_file(model, fit), "meta.json", meta_with(model="GRU"))
+    with pytest.raises(ValueError, match=r"^the model file's model is unknown: GRU$"):
+        load_model_file(data)
+
+
+class Planted:
+    """Not a tensor: torch's weights-only loader must refuse to rebuild it."""
+
+
+def test_weights_that_are_not_plain_tensors_are_refused() -> None:
+    import torch  # noqa: PLC0415  (only the lstm job may load it)
+
+    def planted(_body: bytes) -> bytes:
+        out = io.BytesIO()
+        torch.save({"x": Planted()}, out)
+        return out.getvalue()
+
+    model, fit, _ = fitted("tcn")
+    with pytest.raises(pickle.UnpicklingError, match="Weights only load failed"):
+        load_model_file(altered(model_file(model, fit), "weights.pt", planted))

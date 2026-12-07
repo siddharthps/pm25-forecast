@@ -86,6 +86,7 @@ def test_fitted_for_a_year_the_data_holds_it_forecasts_as_cv_did() -> None:
     train, valid = split(table)
     cv_forecast = tuned_cv(train, valid).to_numpy()
     final = final_fit.fit_final(table, "tcn", Tuned(grid, make), year=2019)
+    assert (final.name, final.year) == ("tcn", 2019)
     assert final.setting == tuned_cv.chosen[2019]
     pd.testing.assert_frame_equal(final.inner, tuned_cv.inner)
     np.testing.assert_array_equal(final.model.forecast(final.fitted, valid), cv_forecast)

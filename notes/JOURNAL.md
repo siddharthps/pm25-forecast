@@ -3842,3 +3842,49 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
    then `features.backfill --apply` (owner's OK, CLAUDE.md).
 3. #212 (torch timed on Prefect Managed first, against T29's 300-minute month), then #29's
    second box. T29's 14 days count from the TCN's first live forecast.
+
+## 2026-12-07: the first daily-kept day, the backfill applied, #215 merged (CST, 11:55 to 12:30)
+
+- **Start:** the late entry's Next 2. PR #214 (#211) merged at 23:03 CST on 12-06, before the
+  12-07 06:00 run, so that run was the first on #211's code.
+- **The first daily-kept day:** `records/forecast_date=2026-12-08/features.parquet`, written
+  06:02:48, a second before `forecast.json` (the job's order). 10 rows, one per monitor,
+  `issue_at_utc` 2026-12-07 12:00 UTC (zone kept), `backfilled` false, no blanks, a plain
+  index. The 12-07 folder has none (its run predates the merge).
+- **The backfill** (owner's OK): the dry run built 280 rows for 2026-11-10 to 2026-12-07;
+  `--apply` kept 28 days. S3 now holds 29 files, 11-10 to 12-08, no gap; the days opened carry
+  `backfilled` true and the previous day's 06:00 CST as issue time. D-083's Status notes it.
+  #211's four boxes ticked on the owner's OK, with this evidence as a comment (the merge had
+  closed it with none ticked).
+- **Blanks in the backfill:** 11 of 7,000 values, all at `040210001`, on 11-10 to 11-13, one
+  column fewer each day (`pm_mean_d1` … `pm_mean_7d`, `pm_max_d1`): that monitor has no AirNow
+  hours before about 11-08, and the gap leaves the window as the days move. The data, not a
+  bug. The TCN's saved preparation fills blanks with the training median and flags them, so
+  #212's train/serve test must include such a window and the daily path must use that saved
+  preparation; noted on #212 (owner's OK).
+- **#216 filed** (owner's OK): a second dry run said `0 already` with all 28 kept. The dry run
+  `continue`s before it looks at the store (`backfill.py`); `--apply`'s write-once is S3's
+  conditional write (`create_if_absent`), so only the report is wrong.
+- **#215 merged** (owner's go, `dd7a8ff`, CI green on all six checks): the weekly lock. httpx
+  0.28.1 → 0.29.0, our fetch library; its release notes (read on GitHub) list only a Python
+  3.10 floor and a new public auth class. websockets 16 → 17 is Prefect's, not ours. Prefect
+  3.9.4 → 3.9.5, boto3 and others patch. CI fakes every real fetch, so the 12-08 06:00 run is
+  its first real test.
+- **The logbook backup was already done:** `models/mlflow/backup/mlflow.db` (written 21:42 CST
+  on 12-06) has the same sha256 as `data/mlflow/mlflow.db` (last changed 21:34, the final fit),
+  so the night entry's question needed no new `--apply`; it went unrecorded then.
+
+### Traps found
+
+- **A dry run that skips its own read misreports:** the dry run and `--apply` share a loop, and
+  the dry run leaves before the step that finds kept days. Run a dry run again after an
+  `--apply`: it should report nothing left to do.
+- **Git Bash's `date` doesn't know `America/Chicago`:** `TZ=America/Chicago date` gave UTC's
+  hours with no error. Read the plain `date` (the PC's zone) and `date -u` side by side.
+
+### Next
+
+1. Check the 12-08 06:00 run, the first on #215's packages: `records/forecast_date=2026-12-09/`
+   holds `features.parquet` and `forecast.json`, and the run finished without a watchdog alert.
+2. #212: time one Prefect Managed run that installs torch, before any other code (D-011's
+   500-minute month), then #29's second box. #216 when it fits.

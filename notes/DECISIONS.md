@@ -2984,6 +2984,9 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   `private_prefixes`, so `features/daily/` would have been refused live; moto enforces no IAM,
   so every test passed. A test now checks every key a real run writes against those prefixes.
   The owner's choices (Parquet, one file a day, private, written once) are unchanged.
+  *2026-12-07 (applied):* the first daily-kept day is 2026-12-08 (the 06:00 CST run after #211
+  merged). On the owner's OK, `features.backfill --apply` kept 2026-11-10 to 2026-12-07
+  (28 days, 280 rows), flagged `backfilled`.
 
 ---
 

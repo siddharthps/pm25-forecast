@@ -140,7 +140,8 @@ pm25-forecast/                 new public repo (D-002, D-017); package name `air
 │   ├── weather/               leads.py (the 72-hour rule), openmeteo.py, bulk.py (T14), cams.py,
 │   │                          coverage.py, cams_gap.py (D-052), cams_save.py (the daily save, D-053)
 │   ├── validation/            checks.py (whole problem classes), reference.py (D-054), report.py
-│   ├── features/              build.py (as-of-issue-time feature rows), history.py (the 2009–2024 table, T15)
+│   ├── features/              build.py (as-of-issue-time feature rows), history.py (the 2009–2024 table, T15),
+│   │                          daily.py (each day's rows, kept once) and backfill.py (the 28 days before, D-083)
 │   ├── training/              split.py (folds, the 2025 guard), labels.py, baselines.py, cv.py (and
 │   │                          the CAMS rows, #196), run_cv.py (the baselines in CV, T16), tracking.py
 │   │                          (MLflow, D-066), registry.py (promotion, D-066), models.py and

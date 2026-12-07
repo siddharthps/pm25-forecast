@@ -3793,7 +3793,7 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
 1. The owner: PR for #207, and whether to back up the logbook (`registry backup --apply`).
 2. #211, then #212 (torch timed on Prefect Managed first), then #29's second box.
 
-## 2026-12-06 late: #211, each day's feature rows and the backfill (CST, 21:50 to 22:45)
+## 2026-12-06 late: #211, each day's feature rows and the backfill (CST, 21:50 to 23:20)
 
 - **Start:** the night entry's Next. The owner chose D-083's two points (Parquet per day in the
   private bucket, written once; the backfill's PM2.5 counted by measurement time).
@@ -3824,13 +3824,19 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
   process zone, Chicago, an hour from Phoenix. Only a case with the zone moved 21 hours away
   (`tests/process_zone.py`, #88) kills it; it skips on Windows, so it was proved in WSL (passes
   clean, fails with `tz=None`).
+- **moto enforces no IAM:** the rows' first key, `features/daily/`, passed every test, but the
+  Prefect role may write only `raw/`, `records/`, `models/` and `reports/`; the first live run
+  would have been refused. Found in the pre-PR records sweep (the owner asked for one), by
+  reading `infra/`. The rows moved beside the records (D-083's addendum), and a test now lists
+  every key a real run writes and checks it against `infra/main.tf`'s prefixes.
 - **A results tail can hide survivors:** the mutmut script kept the last 60 lines of
   `mutmut results`, which were mostly `no tests`; the score line said 65 survived, 16 shown.
   Filter `results` for `survived` and `timeout` instead of tailing it.
 
 ### Next
 
-1. The owner: PR for #211.
-2. After merge: the first 06:00 run keeps its day; then `features.backfill --apply` (owner's OK).
+1. PR for #211 (the owner: open and merge on green, after a records sweep).
+2. After merge: check the first 06:00 run kept `records/forecast_date=<day>/features.parquet`;
+   then `features.backfill --apply` (owner's OK, CLAUDE.md).
 3. #212 (torch timed on Prefect Managed first, against T29's 300-minute month), then #29's
    second box. T29's 14 days count from the TCN's first live forecast.

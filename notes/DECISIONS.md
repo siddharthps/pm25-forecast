@@ -2978,6 +2978,12 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   check set them apart. The issue's "storing a day twice is refused" is settled here as
   *reused* (point 1): a retry returns the stored rows unchanged, as `forecast.record.write_once`
   does.
+  *2026-12-07 (#211, the key):* point 1's key moves to
+  `records/forecast_date=<target_day>/features.parquet`, beside the forecast record and CAMS's
+  save, as #211 asked. The Prefect role writes the private bucket only under `infra/main.tf`'s
+  `private_prefixes`, so `features/daily/` would have been refused live; moto enforces no IAM,
+  so every test passed. A test now checks every key a real run writes against those prefixes.
+  The owner's choices (Parquet, one file a day, private, written once) are unchanged.
 
 ---
 

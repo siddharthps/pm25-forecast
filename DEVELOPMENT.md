@@ -106,6 +106,7 @@ AWS_PROFILE=pm25 uv run python -m airwatch.training.registry promote --model-fil
 uv run python scripts/city_check.py    # the frozen D-006 city check (reads only; cached in data/)
 AWS_PROFILE=pm25 uv run python -m airwatch.validation.report --source all  # D-033/D-054 report (reads only; AQS key from .env)
 AWS_PROFILE=pm25 uv run python -m airwatch.forecast.run   # D+1 forecast: dry run; --publish acts
+AWS_PROFILE=pm25 uv run python -m airwatch.features.backfill  # the 28 days of feature rows before the first daily-kept one (D-083): dry run; --apply keeps them; needs a daily-kept day first
 ```
 
 ## Dependencies: the 7-day wait (D-056, D-063)

@@ -2935,6 +2935,58 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 
 ---
 
+## D-083 · 2026-12-06 · Each day's feature rows, kept once; a 28-day backfill (#211)
+
+- **Decision (owner's choices, 2026-12-06, the recommended options):**
+  1. **Where:** one Parquet file per target day, `features/daily/<target_day>.parquet` in the
+     private bucket, written once (an existing file is reused, never rewritten), as the
+     forecast records. Parquet keeps `build_features`' column types, so a stored row equals a
+     rebuilt one exactly.
+  2. **The backfill's PM2.5:** AirNow's hourly files fetched again, counted by measurement time
+     (each row's `available_at_utc` set to the end of its hour), so a day has the 24 hours the
+     live run had; the values are AirNow's final versions. Its weather is the GFS archive (the
+     forecasts as issued, D-007, D-051). Its rows carry `backfilled = true`.
+- **Also settled here (defaults, from the facts below):**
+  - The daily run builds the target day's rows at issue time from AirNow's D-7 to D-1 (fetched
+    each morning; D-1 is the forecast's own fetch) and live GFS (D-007), through
+    `build_features`, the training code; PM2.5 is raw hourly, as in training (no validation
+    step). A run late enough to see a GFS run published after the issue time drops it, so
+    those weather features are blank and the row is kept (D-062).
+  - It runs in the daily job **before the forecast**. Until a model reads the rows (#212), a
+    failure there is logged by type and fails the run after the forecast and scores, as CAMS's
+    save does (#78), so persistence is never held up by it.
+  - The backfill fills the 28 target days before the first daily-written one, found in the
+    bucket; a dry run unless given `--apply`.
+- **Facts (checked 2026-12-06):** every AirNow hourly file sampled on two past days was last
+  modified 7.7 h after its hour (its final rewrite); judged by that time, each day's last two
+  hours fall after the next issue time. The GFS archive held all 72 hours of two recent 3-day
+  spans with every value. The daily run bills 3 minutes (6 runs in December so far), so six
+  more AirNow days a morning (144 files, about a minute) fit D-011's 500-minute month.
+- **Why:** the TCN's window is each day's inputs as the live run had them (D-075), so they must
+  be kept as built. Counting the backfill's hours by measurement time gives each day the hours
+  the live run had; its only difference, AirNow's later values, is small (D-077's gap) and
+  touches only the first 28 days of windows.
+- **Alternatives (offered, not chosen):** JSON per day; the backfill's hours by last-modified
+  time (22 of 24 hours a day).
+- **Status:** Active. 2026-12-06. Refines D-062 (the same builder, kept daily) and D-075 (where
+  the live windows come from).
+  *2026-12-07 (#211, the skew note):* the backfill's weather is older than the daily run's. The
+  GFS archive counts each run as available 18 h after it started (D-051), so at a backfilled
+  day's issue time `known_at` picks an earlier run than live GFS would have offered, at longer
+  lead times. Backfilled windows therefore carry slightly staler forecasts, on top of AirNow's
+  final values; both touch only the 28 backfilled days, and the `backfilled` flag lets any later
+  check set them apart. The issue's "storing a day twice is refused" is settled here as
+  *reused* (point 1): a retry returns the stored rows unchanged, as `forecast.record.write_once`
+  does.
+  *2026-12-07 (#211, the key):* point 1's key moves to
+  `records/forecast_date=<target_day>/features.parquet`, beside the forecast record and CAMS's
+  save, as #211 asked. The Prefect role writes the private bucket only under `infra/main.tf`'s
+  `private_prefixes`, so `features/daily/` would have been refused live; moto enforces no IAM,
+  so every test passed. A test now checks every key a real run writes against those prefixes.
+  The owner's choices (Parquet, one file a day, private, written once) are unchanged.
+
+---
+
 ## Open questions (to settle, then move into a D-entry)
 
 - Further open items are listed in [SPEC.md](SPEC.md) § Open Questions.

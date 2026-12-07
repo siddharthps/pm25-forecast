@@ -238,6 +238,9 @@ only_mutate = [
     "src/airwatch/observations/airnow_bulk.py",
     "src/airwatch/training/skew.py",
     "src/airwatch/training/airnow_gap.py",
+    "src/airwatch/features/daily.py",
+    "src/airwatch/features/backfill.py",
+    "src/airwatch/forecast/job.py",
 ]
 also_copy = [
     ".claude/",

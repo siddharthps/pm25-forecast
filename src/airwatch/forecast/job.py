@@ -1,8 +1,11 @@
-"""The scheduled job: forecast, scores, CAMS as issued, then the minutes (D-040, D-042, D-053).
+"""The scheduled job: feature rows, forecast, scores, CAMS, then the minutes (D-040, D-053, D-083).
 
 This is what the Prefect flow calls. It builds the real edges (S3 through the run's federated AWS
-credentials, AirNow's public hourly files) unless a test hands in fakes, and then:
+credentials, AirNow's public hourly files, live GFS) unless a test hands in fakes, and then:
 
+0. keeps the target day's feature rows, built at issue time (D-083, #211). Until a model reads
+   them (#212), a failure here is logged by type and held: the run goes on, and fails after its
+   last step, so the forecast is never held up by it;
 1. runs the forecast (recorded and published once);
 2. scores every settled day not yet scored, and rebuilds `history.json` so the new scores go
    public. That happens even if a day failed to score, so the others still appear. Scoring comes
@@ -21,13 +24,14 @@ import logging
 from collections.abc import Callable, Iterable
 from contextlib import ExitStack
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 import pandas as pd
 
 from airwatch.config import Settings
 from airwatch.errors import ReportableError
+from airwatch.features.daily import DayOutcome, FetchWeather, keep_day
 from airwatch.forecast.publish import publish_history
 from airwatch.forecast.run import RunOutcome, latest_target_day, run_daily
 from airwatch.monitoring.compute import MONTHLY_ALERT_MIN, MONTHLY_FREE_MIN, Usage, record_run
@@ -53,6 +57,7 @@ class JobOutcome:
     usage: Usage
     scores: tuple[ScoreOutcome, ...] = ()
     cams: SaveOutcome | None = None
+    rows: DayOutcome | None = None
 
 
 def _real_s3(settings: Settings) -> Any:  # pragma: no cover  (real AWS only)
@@ -87,6 +92,32 @@ def _real_cams(
     )
 
 
+def _real_gfs(
+    stack: ExitStack, now: Callable[[], datetime]
+) -> FetchWeather:  # pragma: no cover  (real Open-Meteo only)
+    import httpx  # noqa: PLC0415
+
+    from airwatch.weather.openmeteo import Query, Source, fetch_live  # noqa: PLC0415
+
+    client = stack.enter_context(httpx.Client(timeout=60))
+    return lambda site, target: fetch_live(
+        client,
+        Query.for_site(Source.GFS_LIVE, site, target, target + timedelta(days=1)),
+        now=now,
+    )
+
+
+def _keep_rows_logged(target: date, **kwargs: Any) -> tuple[DayOutcome | None, Exception | None]:
+    """The day's rows, or the failure, logged by type and held for the end of the run."""
+    try:
+        outcome = keep_day(target, **kwargs)
+    except Exception as exc:
+        log.error("%s: feature rows failed (%s)", target, type(exc).__name__)
+        return None, exc
+    log.info("%s: feature rows %s", target, outcome.status)
+    return outcome, None
+
+
 def _save_cams_logged(target: date, **kwargs: Any) -> SaveOutcome:
     try:
         outcome = save_cams(target, **kwargs)
@@ -116,6 +147,8 @@ def daily_job(  # noqa: PLR0913  (each argument is one injected edge or the run'
     s3: Any = None,
     fetch_day: FetchDay | None = None,
     fetch_cams: FetchCams | None = None,
+    fetch_history: FetchDay | None = None,
+    fetch_weather: FetchWeather | None = None,
     now: Callable[[], datetime] = lambda: datetime.now(UTC),
     sites: Iterable[str] = TRAINING_SITES,
 ) -> JobOutcome:
@@ -132,6 +165,8 @@ def daily_job(  # noqa: PLR0913  (each argument is one injected edge or the run'
             s3=s3,
             fetch_day=fetch_day,
             fetch_cams=fetch_cams,
+            fetch_history=fetch_history,
+            fetch_weather=fetch_weather,
             now=now,
             sites=sites,
         )
@@ -152,6 +187,8 @@ def _run(  # noqa: PLR0913  (daily_job's arguments, with the target day settled)
     s3: Any,
     fetch_day: FetchDay | None,
     fetch_cams: FetchCams | None,
+    fetch_history: FetchDay | None,
+    fetch_weather: FetchWeather | None,
     now: Callable[[], datetime],
     sites: Iterable[str],
 ) -> JobOutcome:
@@ -162,7 +199,19 @@ def _run(  # noqa: PLR0913  (daily_job's arguments, with the target day settled)
     with ExitStack() as stack:
         fetch = fetch_day if fetch_day is not None else _real_fetch(settings, stack, wanted)
         cams_fetch = fetch_cams if fetch_cams is not None else _real_cams(settings, stack, now)
+        history = fetch_history if fetch_history is not None else fetch
+        weather = fetch_weather if fetch_weather is not None else _real_gfs(stack, now)
         try:
+            rows, rows_failed = _keep_rows_logged(
+                target,
+                fetch_day=history,
+                fetch_weather=weather,
+                store=private,
+                sites=wanted,
+                tz=settings.city_tz,
+                now=now,
+                write=publish,
+            )
             run = run_daily(
                 target,
                 fetch_day=fetch,
@@ -192,8 +241,10 @@ def _run(  # noqa: PLR0913  (daily_job's arguments, with the target day settled)
                     now=now,
                     write=publish,
                 )
+            if rows_failed is not None:
+                raise rows_failed
         finally:
             usage = record_run(private, run_id, scheduled_start, now())
             _log_usage(usage)
     log.info("%s: %s", target, run.status)
-    return JobOutcome(run=run, usage=usage, scores=tuple(scores), cams=cams)
+    return JobOutcome(run=run, usage=usage, scores=tuple(scores), cams=cams, rows=rows)

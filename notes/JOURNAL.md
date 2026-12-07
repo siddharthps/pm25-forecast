@@ -3792,3 +3792,53 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
 
 1. The owner: PR for #207, and whether to back up the logbook (`registry backup --apply`).
 2. #211, then #212 (torch timed on Prefect Managed first), then #29's second box.
+
+## 2026-12-06 late: #211, each day's feature rows and the backfill (CST, 21:50 to 23:20)
+
+- **Start:** the night entry's Next. The owner chose D-083's two points (Parquet per day in the
+  private bucket, written once; the backfill's PM2.5 counted by measurement time).
+- **#211** (branch `211-daily-feature-rows`): `features.daily` (a day's rows are
+  `build_features`' rows plus `backfilled`; `keep_day` refuses a run before the issue time,
+  reuses a kept day without fetching, else fetches AirNow D-7 to D-1 and live GFS);
+  `features.backfill` (the 28 days before the first daily-kept day, each AirNow day fetched
+  once, the GFS archive once a site; dry run unless `--apply`). The daily job runs the step
+  first and holds a failure until after the forecast, scores and CAMS. A leakage property on
+  the kept rows. Twelve planted mistakes caught.
+- **mutmut** (`daily.py`, `backfill.py`, `job.py`, newly on the list; 669 mutants, 12 min):
+  the real survivors were killed by new tests, each planted and caught (the exact log lines,
+  the history fetch's fallback, no pandas index in a kept file, the window's exact days, the
+  race a run loses, both error messages, the backfill's dry run now counting the rows it
+  builds). Explained: `job.py`'s choice between a fake and a real edge, and the real edges'
+  arguments (tests always inject fakes, the real ones are `pragma: no cover` by design,
+  D-040); `ignore_index` on the weather concats (`build_features` never reads the index);
+  `daily_job`'s first `target` (with `target_day` given, nothing can raise before it is set);
+  `backfill.main` (`no tests`, real edges only).
+  After the key move a rerun (11 min) left only those, plus `_key_day`'s split limits and
+  directions, equivalent because a key holds one `forecast_date=` and one `/` after it.
+- **D-083's addendum:** the skew note the issue asked for (the archive's 18 h rule picks an
+  older GFS run than live GFS would have, so backfilled weather is a little staler), and
+  "refused" settled as "reused".
+
+### Traps found
+
+- **A dropped zone falls back to the process's own:** `tz=None` into `keep_day` survived even
+  a full comparison of the kept rows, because `local_day_window_utc(day, None)` uses the
+  process zone, Chicago, an hour from Phoenix. Only a case with the zone moved 21 hours away
+  (`tests/process_zone.py`, #88) kills it; it skips on Windows, so it was proved in WSL (passes
+  clean, fails with `tz=None`).
+- **moto enforces no IAM:** the rows' first key, `features/daily/`, passed every test, but the
+  Prefect role may write only `raw/`, `records/`, `models/` and `reports/`; the first live run
+  would have been refused. Found in the pre-PR records sweep (the owner asked for one), by
+  reading `infra/`. The rows moved beside the records (D-083's addendum), and a test now lists
+  every key a real run writes and checks it against `infra/main.tf`'s prefixes.
+- **A results tail can hide survivors:** the mutmut script kept the last 60 lines of
+  `mutmut results`, which were mostly `no tests`; the score line said 65 survived, 16 shown.
+  Filter `results` for `survived` and `timeout` instead of tailing it.
+
+### Next
+
+1. PR for #211 (the owner: open and merge on green, after a records sweep).
+2. After merge: check the first 06:00 run kept `records/forecast_date=<day>/features.parquet`;
+   then `features.backfill --apply` (owner's OK, CLAUDE.md).
+3. #212 (torch timed on Prefect Managed first, against T29's 300-minute month), then #29's
+   second box. T29's 14 days count from the TCN's first live forecast.

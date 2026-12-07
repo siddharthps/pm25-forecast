@@ -61,7 +61,8 @@ T21's same four (1,150 mutants, the TCN added) about 32 min. On 2026-12-05 UTC, 
 `training/airnow_gap.py`; 1,630 mutants) 16 to 19 min. On 2026-12-06 UTC, #196's three
 (`evaluation/results.py`, `training/cv.py`, `training/run_models.py`; 1,120 mutants) 8 min.
 On 2026-12-07 UTC, #207's four (`tuning.py`, `sequence.py`, `split.py`, `final_fit.py`; 1,182
-mutants) 18 min, alongside a final-fit run.
+mutants) 18 min, alongside a final-fit run. On 2026-12-07 UTC, #211's three (`features/daily.py`,
+`features/backfill.py`, `forecast/job.py`; 669 mutants) 12 min.
 A fixture shared by several tests
 (`scope="module"`) credits only the first test using it, so mutmut runs no other test on its
 mutants: keep fixtures per test in mutated modules' tests. To run only the modules a change touched,
@@ -106,6 +107,7 @@ AWS_PROFILE=pm25 uv run python -m airwatch.training.registry promote --model-fil
 uv run python scripts/city_check.py    # the frozen D-006 city check (reads only; cached in data/)
 AWS_PROFILE=pm25 uv run python -m airwatch.validation.report --source all  # D-033/D-054 report (reads only; AQS key from .env)
 AWS_PROFILE=pm25 uv run python -m airwatch.forecast.run   # D+1 forecast: dry run; --publish acts
+AWS_PROFILE=pm25 uv run python -m airwatch.features.backfill  # the 28 days of feature rows before the first daily-kept one (D-083): dry run; --apply keeps them; needs a daily-kept day first
 ```
 
 ## Dependencies: the 7-day wait (D-056, D-063)

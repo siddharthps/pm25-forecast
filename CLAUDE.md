@@ -42,7 +42,8 @@ Every command, with how to run it: [DEVELOPMENT.md](DEVELOPMENT.md), imported he
   go after T28 (D-044). An agent-started `forecast.run --publish` also needs the owner's
   OK (it writes the real record and the public bucket); the scheduled run (T8) doesn't. So
   does `training.registry promote --apply`: it changes what the next daily run forecasts
-  with, or stops it (D-066).
+  with, or stops it (D-066). So does `features.backfill --apply`: its rows are written once
+  and become the TCN's first windows (D-083).
 - Decisions are append-only: to change one, add a new D-entry that supersedes or refines it.
   When a task settles, refines or overtakes a D-entry or an open question, update its **Status**
   line (and the OQ list) in the same PR.

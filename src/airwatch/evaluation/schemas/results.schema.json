@@ -85,9 +85,10 @@
     "headline": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["model", "test_mae", "skill_vs_persistence"],
+      "required": ["model", "reason", "test_mae", "skill_vs_persistence"],
       "properties": {
-        "model": { "type": "null" },
+        "model": { "enum": ["ridge", "forest", "xgboost", "lightgbm", "lstm", "tcn"] },
+        "reason": { "type": "string", "minLength": 1 },
         "test_mae": { "type": "null" },
         "skill_vs_persistence": { "type": "null" }
       }

@@ -2910,6 +2910,26 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 
 ---
 
+## D-082 · 2026-12-06 · The headline's final fit repeats CV's recipe as the 2025 fold (#207)
+
+- **Decision (owner's choice, 2026-12-06, before any final fit; the recommended option):** the
+  deployed model is made by the same procedure CV scored, run as one more outer fold whose year
+  is 2025. `Tuned` scores each grid setting on 2022, 2023 and 2024 (each trained on every year
+  before it, with the gap day), keeps the lowest mean MAE (the first in the grid on an exact
+  tie), and refits it on every development row through 2024. No 2025 row is read (D-008).
+- **Facts:** nested CV chose the TCN's setting fold by fold, and the folds disagree: of the nine
+  (window × channels) settings, (14, 32) and (28, 16) were chosen twice each, two others once.
+  So "the most-chosen setting" is a tie. The six outer folds took about 29 min in all, so one
+  more fold is minutes.
+- **Why:** the CV score belongs to the procedure (tune on the three years before, refit on all
+  earlier years), not to any one setting, so deploying that procedure deploys what was measured.
+- **Alternatives (offered, not chosen):** the last fold's setting (chosen on 2021–2023, so 2024
+  never informs it); the most-chosen setting (a tie, so not offered as an option).
+- **Status:** Active. 2026-12-06. Refines D-010 and T23 ("retrained on the full development
+  period"); applies to whichever variant D-010 picks.
+
+---
+
 ## Open questions (to settle, then move into a D-entry)
 
 - Further open items are listed in [SPEC.md](SPEC.md) § Open Questions.

@@ -88,7 +88,8 @@
     }
   },
   "headline": {
-    "model": null,
+    "model": "tcn",
+    "reason": "lowest mean CV MAE",
     "test_mae": null,
     "skill_vs_persistence": null
   },

@@ -7,8 +7,10 @@ validation report per source. Each value is rounded to two decimals for the page
 `sources` records each report's sha256, so a number traces to an exact file and a rebuilt report
 shows up as a changed checksum. The design counts come from the code that defines them.
 
-The test-period keys (`headline`, `test_vs`) are written only by T27's single test read (D-008)
-and the live keys by T29's snapshot (D-044); here they are always null. A schema refuses any key
+`headline.model` and `headline.reason` are D-010's choice, made by `training.selection.select`
+from each variant's own CV folds (T23, D-081). The test-period values (the rest of `headline`, and
+`test_vs`) are written only by T27's single test read (D-008) and the live keys by T29's snapshot
+(D-044); here they are always null. A schema refuses any key
 not planned, and any planned key missing.
 
 Chart 1 (D-044) is written beside it, in full precision, as two panels: the variants with
@@ -31,12 +33,14 @@ from pathlib import Path
 from typing import Any
 
 import jsonschema
+import pandas as pd
 
 from airwatch.errors import ReportableError
 from airwatch.evaluation.bootstrap import BLOCK_DAYS, LEVEL, RESAMPLES
 from airwatch.logutil import configure
 from airwatch.training.baselines import MAIN, WITH_CAMS
 from airwatch.training.run_models import MODELS
+from airwatch.training.selection import select
 from airwatch.training.split import VALIDATION_YEARS
 
 __all__ = [
@@ -122,6 +126,7 @@ def build(root: Path = REPORTS) -> Built:
     cams_years = _years(baselines["cams"]["folds"])
 
     variants: dict[str, dict[str, float]] = {}
+    yearly: dict[str, pd.Series] = {}
     variants_on_cams: dict[str, float] = {}
     for name in MODELS:
         report = reader.read(f"cv/{name}.json")
@@ -131,12 +136,15 @@ def build(root: Path = REPORTS) -> Built:
         on_cams = report["cams_rows"]
         _require_years(f"cv/{name}.json's cams_rows", on_cams["folds"], cams_years)
         variants_on_cams[name] = on_cams["means"][name]["mae"]
+        own = [fold for fold in report["folds"] if fold["forecast"] == name]
+        yearly[name] = pd.Series([f["mae"] for f in own], index=[int(f["fold"]) for f in own])
         variants[name] = {
             "mae": report["cv_mae"],
             "mae_se": report["cv_mae_se"],
             "skill": report["cv_skill"],
         }
     main_means = {name: baselines["main"]["means"][name]["mae"] for name in MAIN}
+    choice = select(yearly)
     cams_means = {name: baselines["cams"]["means"][name]["mae"] for name in WITH_CAMS}
 
     weather = reader.read("skew/weather.json")
@@ -171,7 +179,12 @@ def build(root: Path = REPORTS) -> Built:
                 "baselines": {name: {"mae": _shown(mae)} for name, mae in cams_means.items()},
             },
         },
-        "headline": {"model": None, "test_mae": None, "skill_vs_persistence": None},
+        "headline": {
+            "model": choice.model,
+            "reason": choice.reason,
+            "test_mae": None,
+            "skill_vs_persistence": None,
+        },
         "test_vs": {name: _nulls() for name in FORECASTERS},
         "skew": {
             "weather_forecast_vs_observed_mae_gap": _shown(

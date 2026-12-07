@@ -306,6 +306,8 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
   tuned over 7, 14 and 28 days by nested CV (D-075, D-076), each grid chosen before that model's
   first result, 14 included. Neither entry said so at the time (found at T21's close). The six
   variants, the selection rule and the budget are unchanged.
+  *2026-12-06:* a tie between two candidates of the same rank (XGBoost and LightGBM, LSTM and
+  TCN) goes to the lower mean CV MAE (D-081); the rule is otherwise unchanged.
 
 ---
 
@@ -2865,6 +2867,40 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   layout until #196).
   *Refined 2026-12-05 (#196):* the CAMS panel and `cv.cams_rows` now hold the six variants
   too, scored on CAMS's rows; a variant report without them is refused.
+  *Refined 2026-12-06 (#29, D-081):* `headline.model` and `headline.reason` are written from
+  the CV reports by T23's rule; the rest of `headline` stays null until T27.
+
+---
+
+## D-081 · 2026-12-06 · D-010's rule in full: same-rank ties, and where the choice is written (#29)
+
+- **Decision (owner's choices, 2026-12-06, made for T23 before its code; no CV number was looked
+  at for them):**
+  1. **The rule, step by step.** The eligible models are D-010's six (the D-007 forecasts-only
+     variant never is). B is the one with the lowest mean CV MAE over the 2019–2024 folds. Every
+     model *strictly* simpler than B (Ridge < RF < XGBoost = LightGBM < LSTM = TCN) that ties B
+     by D-073's paired standard error is a candidate. With no candidate, B wins. Otherwise the
+     candidates of the lowest rank are kept, and among them the one with the **lower mean CV
+     MAE** wins. A model of B's own rank is never simpler, so B keeps its place against it.
+     If two means are exactly equal, D-010's listed order decides (it can't otherwise matter).
+  2. **Where it's written:** `results.json`'s `headline.model` and a new `headline.reason`,
+     filled by `airwatch.evaluation.results` from the CV reports. `headline.test_mae` and
+     `headline.skill_vs_persistence` stay null until T27's single test read.
+- **Facts:** D-010 orders XGBoost and LightGBM equal, and LSTM and TCN equal, and doesn't say
+  which wins when two of the same rank both tie B. The model's name comes from CV alone, not the
+  test year, and `docs/index.md` already shows `headline.model`.
+- **Why:** the lower mean is the best guess at which of two same-rank models is better, and it
+  uses D-010's own main criterion again. The owner first chose a paired test between the two with
+  D-010's listed order as the fallback. That rule was dropped before it was recorded, when the
+  question came up of whether it also covers B and a same-rank rival: a listed order isn't a
+  preference, so a paired test that falls back to it adds no information. One home for the name
+  (`headline.model`) keeps the page and the file from disagreeing.
+- **Alternatives (offered, not chosen):** a paired test between the two same-rank models, then
+  D-010's listed order (chosen first, then dropped as above); a fixed order alone; a separate
+  `selection` key.
+- **Built:** `training/selection.py` (`select`); `evaluation/results.py` writes its result.
+- **Status:** Active. 2026-12-06. Refines D-010 (a case it didn't cover) and D-080 (the schema
+  allows `headline.model` and `headline.reason` before T27).
 
 ---
 

@@ -2,8 +2,9 @@
 
 Made-up reports in a temporary folder stand in for `data/reports/`. The written file must match
 a hand-built expected file, every value rounded to two decimals and traced to its source's
-sha256; the schema refuses any key not planned; the test-period and live keys stay null whatever
-the reports hold; and a stale or missing report is refused, saying which.
+sha256; the schema refuses any key not planned; the headline model is D-010's choice from the
+variants' own folds (D-081) while the test-period and live keys stay null whatever the reports
+hold; and a stale or missing report is refused, saying which.
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ from airwatch.errors import ReportableError
 from airwatch.evaluation import results
 from airwatch.evaluation.bootstrap import BLOCK_DAYS, RESAMPLES
 from airwatch.training.run_models import MODELS
+from airwatch.training.selection import SIMPLICITY
 
 YEARS = [2019, 2020, 2021, 2022, 2023, 2024]
 CAMS_YEARS = [2022, 2023, 2024]
@@ -41,15 +43,24 @@ MODEL_MAE = {
 }
 
 
-def _folds(years: list[int], forecasts: list[str]) -> list[dict[str, Any]]:
-    return [{"fold": y, "forecast": f, "mae": 1.0} for y in years for f in forecasts]
+def _folds(
+    years: list[int], forecasts: list[str], mae: dict[str, list[float]] | None = None
+) -> list[dict[str, Any]]:
+    by = mae or {}
+    return [
+        {"fold": y, "forecast": f, "mae": by[f][k] if f in by else 1.0}
+        for k, y in enumerate(years)
+        for f in forecasts
+    ]
 
 
 def _means(maes: dict[str, float]) -> dict[str, dict[str, float]]:
     return {name: {"mae": mae} for name, mae in maes.items()}
 
 
-def make_reports(root: Path, *, model_years: list[int] = YEARS) -> Path:
+def make_reports(
+    root: Path, *, model_years: list[int] = YEARS, yearly: dict[str, list[float]] | None = None
+) -> Path:
     cv = root / "cv"
     cv.mkdir(parents=True)
     baselines = {
@@ -66,7 +77,11 @@ def make_reports(root: Path, *, model_years: list[int] = YEARS) -> Path:
     for k, name in enumerate(MODELS):
         report = {
             "model": name,
-            "folds": _folds(model_years, [name, "persistence"]),
+            "folds": _folds(
+                model_years,
+                [name, "persistence"],
+                {name: (yearly or {}).get(name, [MODEL_MAE[name]] * len(model_years))},
+            ),
             "cv_mae": MODEL_MAE[name],
             "cv_mae_se": 0.1 + k / 100,
             "cv_skill": 0.2 + k / 100,
@@ -143,7 +158,12 @@ def expected(root: Path) -> dict[str, Any]:
                 },
             },
         },
-        "headline": {"model": None, "test_mae": None, "skill_vs_persistence": None},
+        "headline": {
+            "model": "xgboost",
+            "reason": "lowest mean CV MAE",
+            "test_mae": None,
+            "skill_vs_persistence": None,
+        },
         "test_vs": {name: dict(nulls) for name in ("persistence", "climatology", "cams")},
         "skew": {
             "weather_forecast_vs_observed_mae_gap": 0.12,
@@ -244,8 +264,10 @@ def test_the_test_period_and_live_keys_stay_null(tmp_path: Path) -> None:
             return [leaf for value in node.values() for leaf in leaves(value)]
         return [node]
 
-    for key in ("headline", "test_vs", "live"):
+    for key in ("test_vs", "live"):
         assert set(leaves(built.results[key])) == {None}
+    headline = built.results["headline"]
+    assert (headline["test_mae"], headline["skill_vs_persistence"]) == (None, None)
     assert "cv/final_test.json" not in built.results["sources"]
 
 
@@ -365,3 +387,29 @@ def test_a_variants_cams_rows_on_other_years_are_refused(tmp_path: Path) -> None
     message = r"^cv/tcn\.json's cams_rows covers 2023 to 2024, not 2022 to 2024$"
     with pytest.raises(ReportableError, match=message):
         results.build(root)
+
+
+def test_the_headline_is_d010s_choice_from_each_variants_own_folds(tmp_path: Path) -> None:
+    """Forest ties XGBoost (the lowest mean) within one paired SE, so the simpler forest wins."""
+    best = MODEL_MAE["xgboost"]
+    forest = [best + n for n in (0.3, -0.3, 0.3, -0.3, 0.3, -0.25)]
+    built = results.build(make_reports(tmp_path / "reports", yearly={"forest": forest}))
+    assert built.results["headline"] == {
+        "model": "forest",
+        "reason": "ties xgboost within one paired standard error and is simpler",
+        "test_mae": None,
+        "skill_vs_persistence": None,
+    }
+    results.check(built.results)
+
+
+def test_the_schema_refuses_a_model_d010_does_not_list(tmp_path: Path) -> None:
+    built = results.build(make_reports(tmp_path / "reports"))
+    built.results["headline"]["model"] = "forecasts_only"
+    with pytest.raises(ReportableError, match=r"^results\.json schema: refused at headline/model$"):
+        results.check(built.results)
+
+
+def test_the_schemas_headline_models_are_d010s_six() -> None:
+    allowed = results.schema()["properties"]["headline"]["properties"]["model"]["enum"]
+    assert allowed == list(SIMPLICITY)

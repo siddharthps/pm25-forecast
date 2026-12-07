@@ -10,7 +10,8 @@ target. Code blocks, inline code and HTML comments are checked
 like prose.
 
 Each macro's `results.…` path must exist in the file (a null placeholder counts), and each page
-stays under its word cap.
+stays under its word cap. A printed `results.….model` or `….forecaster` holds a code key such as
+`tcn`, so it must go through `model_name(…)` (#208).
 
 Run `python -m airwatch.devtools.docs_check` from the project folder.
 """
@@ -31,6 +32,10 @@ MAX_WORDS: dict[str, int] = {"index.md": 400}
 MACRO = re.compile(r"\{\{.*?\}\}|\{%.*?%\}|\{#.*?#\}", re.DOTALL)
 REF = re.compile(r"\bresults\.([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)")
 RESULT_PATH = re.compile(r"\bresults(?:\.[A-Za-z_]\w*|\[\d+\])+")
+PRINTED = re.compile(r"\{\{.*?\}\}", re.DOTALL)
+MODEL_KEY = re.compile(
+    r"(model_name\(\s*)?\bresults\.((?:[A-Za-z_]\w*\.)*(?:model|forecaster))\b(?!\.)"
+)
 LINK_TARGET = re.compile(r"\]\([^)\s]*\)|<https?://[^>\s]+>|https?://\S+")
 ALLOWED = re.compile(
     r"\b\d{4}-\d{2}-\d{2}\b"
@@ -82,6 +87,16 @@ def macro_refs(text: str) -> list[tuple[int, str]]:
     ]
 
 
+def bare_model_keys(text: str) -> list[tuple[int, str]]:
+    """Each printed model or forecaster field not wrapped in `model_name(…)`, with its line."""
+    return [
+        (_line(text, macro.start()), ref.group(2))
+        for macro in PRINTED.finditer(text)
+        for ref in MODEL_KEY.finditer(macro.group(0))
+        if ref.group(1) is None
+    ]
+
+
 def word_count(text: str) -> int:
     return len(WORD.findall(LINK_TARGET.sub(" ", MACRO.sub(" ", text))))
 
@@ -104,6 +119,10 @@ def check_page(name: str, text: str, results: object) -> list[str]:
         f"line {line}: '{ref}' is not in {RESULTS}"
         for line, ref in macro_refs(text)
         if not _resolves(results, ref)
+    ]
+    messages += [
+        f"line {line}: '{ref}' shows a code key (use model_name(...))"
+        for line, ref in bare_model_keys(text)
     ]
     cap = MAX_WORDS.get(name, DEFAULT_MAX_WORDS)
     words = word_count(text)

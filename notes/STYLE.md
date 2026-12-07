@@ -49,6 +49,12 @@ are for a technical reader, with each term defined at first use *(review)*.
   retry, a late run, a missing day) before keeping it *(review)*.
 - When tightening, keep a sentence that qualifies a nearby claim. Cutting it can turn a hedged
   claim into a false guarantee *(review)*.
+- **Model names:** a forecaster is never shown by its code key (`tcn`, `forest`). Each has two
+  names in `airwatch.evaluation.names`, their one home: the **prose** name in sentences ("a
+  temporal convolutional network (TCN)"), the **short** one in chart labels, table cells and
+  later mentions after the prose name ("TCN"). A macro prints one with
+  `{{ model_name(results.headline.model) }}` or `model_name(…, "short")`; the docs check fails a
+  bare `results.….model` or `….forecaster` (#208). Typed by hand, write the same names.
 
 ## Page template
 

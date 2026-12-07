@@ -413,3 +413,24 @@ def test_the_schema_refuses_a_model_d010_does_not_list(tmp_path: Path) -> None:
 def test_the_schemas_headline_models_are_d010s_six() -> None:
     allowed = results.schema()["properties"]["headline"]["properties"]["model"]["enum"]
     assert allowed == list(SIMPLICITY)
+
+
+def test_the_headline_pairs_folds_by_year_whatever_their_order_in_a_report(
+    tmp_path: Path,
+) -> None:
+    """Forest is 0.05 behind XGBoost every year: no tie. Paired by position, its reversed folds
+    would scatter that gap and call it one. Ridge is 0.5 behind every year, out of the way."""
+    xgb = [2.1, 2.4, 3.9, 2.2, 2.0, 2.6]
+    root = make_reports(
+        tmp_path / "reports",
+        yearly={
+            "xgboost": xgb,
+            "forest": [x + 0.05 for x in xgb],
+            "ridge": [x + 0.5 for x in xgb],
+        },
+    )
+    path = root / "cv" / "forest.json"
+    report = json.loads(path.read_text(encoding="utf-8"))
+    report["folds"].reverse()
+    path.write_text(json.dumps(report), encoding="utf-8")
+    assert results.build(root).results["headline"]["model"] == "xgboost"

@@ -39,7 +39,7 @@ line** (2026-12-16) · **D: Complete**.
 | T20 | [#26](https://github.com/siddharthps/pm25-forecast/issues/26) | LSTM (CV only) | C | closed (merged #182, 2026-12-04 UTC, D-075) |
 | T21 | [#27](https://github.com/siddharthps/pm25-forecast/issues/27) | TCN (CV only), first on the cut line | C | closed (merged #185, 2026-12-04 UTC, D-076) |
 | T22 | [#28](https://github.com/siddharthps/pm25-forecast/issues/28) | Skew measurements | C | closed 2026-12-05 (#189, #197; D-077) |
-| T23 | [#29](https://github.com/siddharthps/pm25-forecast/issues/29) | Select the headline and promote it | C | open |
+| T23 | [#29](https://github.com/siddharthps/pm25-forecast/issues/29) | Select the headline and promote it (selection by D-010/D-081 done, the TCN; final fit and promotion to come) | C | open |
 | T24 | [#30](https://github.com/siddharthps/pm25-forecast/issues/30) | Weekly drift and flags | C | open |
 | T25 | [#31](https://github.com/siddharthps/pm25-forecast/issues/31) | Page map and track-record charts (cut line 2) | C | open |
 | T26 | [#32](https://github.com/siddharthps/pm25-forecast/issues/32) | AQS re-scoring (cut line 3) | C | open |

@@ -2899,6 +2899,12 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   D-010's listed order (chosen first, then dropped as above); a fixed order alone; a separate
   `selection` key.
 - **Built:** `training/selection.py` (`select`); `evaluation/results.py` writes its result.
+- **Result and no override (owner, 2026-12-06):** the rule picked the TCN (lowest mean; the LSTM
+  ties it but is of the same rank; XGBoost, the nearest simpler model, is about two paired SEs
+  behind). The owner asked whether so small a gap shouldn't go to the simpler XGBoost, and chose
+  to keep the rule's choice: D-010 already prefers a simpler model when it's close, and
+  switching after the result would be an override. The lesson for later work is to set a
+  practical minimum gap or a running-cost tiebreak before the results (owner's global notes).
 - **Status:** Active. 2026-12-06. Refines D-010 (a case it didn't cover) and D-080 (the schema
   allows `headline.model` and `headline.reason` before T27).
 

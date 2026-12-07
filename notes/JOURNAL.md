@@ -3696,3 +3696,59 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
 1. Ask the owner whether to tick #79's and #81's done boxes now.
 2. Re-ask LightGBM's `bagging_freq` (plain words first), then T23 (#29): the headline by
    D-010's frozen rule, then promotion (`registry promote --apply` needs the owner's OK).
+
+## 2026-12-06 evening: T23 part 1, the headline chosen (CST, 18:30 to 20:45)
+
+- **Start:** the afternoon entry's Next. Its item 1 was already settled: #79's and #81's done
+  boxes are ticked on GitHub, and every open box waits for T27 or T29. Item 2 (`bagging_freq`)
+  was answered earlier today, so it's dropped.
+- **D-081** (owner's choices, before any CV number was looked at for them): D-010's rule in full.
+  Between two same-rank candidates (XGBoost = LightGBM, LSTM = TCN) the lower mean CV MAE wins,
+  and a model of the leader's own rank never displaces it. The owner first chose a paired test
+  with D-010's listed order as the fallback, then switched when asked whether it also covers the
+  leader against a same-rank rival. The choice goes in `headline.model` and `headline.reason`;
+  the rest of `headline` stays null until T27.
+- **#29 part 1** (branch `29-select-headline`): `training.selection.select`, wired into
+  `evaluation.results`. Ten unit tests, three property tests on exact (1/64) scores, and five
+  planted mistakes caught. On the real reports the rule picks the **TCN** ("lowest mean CV
+  MAE"), recomputed independently with the standard library. The LSTM ties the TCN but is of
+  the same rank, the case D-081 settled blind. mutmut on `selection.py` and `results.py` (WSL,
+  528 mutants, 5 min): none survive in `selection.py`. Two in `results.py` were real: the yearly
+  scores without their year index, paired by position. They're killed by a new test that
+  reverses one report's folds; both were planted and caught. The other ten are the equivalents
+  explained at #79 (`0b47c42`), in code this branch doesn't change; `main()` is untested by
+  design.
+- **The owner's question after the result:** with XGBoost only about 2% behind, wouldn't
+  everyone take the simpler model? It's about two paired SEs behind (the TCN won 5 of 6 years),
+  and D-010 already prefers a simpler model only when it's that close. The owner kept the TCN:
+  switching now would be an override. The lesson (price in a practical gap or running cost
+  before the results) went into the owner's global notes and D-081.
+
+### Traps found
+
+- **A frozen rule can have a branch nobody walked:** D-010 ranked two pairs as equals without
+  saying who wins between them, and that exact case (LSTM against TCN) came up in the real
+  numbers. Walk every branch of a rule when it's written.
+- **"Promote it" hid a missing path:** the daily run has no sequence-model path (nothing under
+  `forecast/` loads torch), so box 2 of #29 is new work, not a command.
+- **A property can be false in a corner:** "a winner that improves stays the winner" fails for
+  a model that won by a tie: once it leads, a simpler one can tie it afresh. The property now
+  covers only a lowest-mean winner.
+- **#195's teardown check breaks mutmut's clean run:** mutmut runs every test in one process,
+  so an `lstm` test has loaded the real torch. `test_lstm_guard.py`'s `no_torch` fixture sets it
+  aside, and at teardown `monkeypatch` puts it back. The guard sees torch absent at the start of
+  teardown and present at the end, and fails the unmarked self-test. Reproduced on this PC (a
+  marked test importing torch, then the self-test, `-n 0`). The core suite never loads torch,
+  so it passes there. For #29's run the clone alone skipped that file; the fix needs its own
+  issue (judge "loaded" from the state before the item's setup, not each phase).
+- **WSL's uv lags the floor again** (0.11.28 against `>=0.13.9`): the `uvx --from uv==<floor>`
+  prefix from DEVELOPMENT.md works.
+
+### Next
+
+1. Ask the owner to file issues for (a) the TCN's final fit on 2019–2024 (which settings,
+   since nested CV chose them per fold) and a TCN path in the daily run; (b) a readable name
+   for the model on the page (it shows `tcn`); (c) the LSTM guard's teardown check against a
+   torch put back by `monkeypatch` (above). (c) blocks every full mutmut run, so it goes first.
+2. Then #29's box 2: the final fit, then `registry promote` as a dry run; `--apply` only on
+   the owner's OK (D-066).

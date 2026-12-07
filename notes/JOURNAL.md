@@ -3854,6 +3854,8 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
 - **The backfill** (owner's OK): the dry run built 280 rows for 2026-11-10 to 2026-12-07;
   `--apply` kept 28 days. S3 now holds 29 files, 11-10 to 12-08, no gap; the days opened carry
   `backfilled` true and the previous day's 06:00 CST as issue time. D-083's Status notes it.
+  #211's four boxes ticked on the owner's OK, with this evidence as a comment (the merge had
+  closed it with none ticked).
 - **Blanks in the backfill:** 11 of 7,000 values, all at `040210001`, on 11-10 to 11-13, one
   column fewer each day (`pm_mean_d1` … `pm_mean_7d`, `pm_max_d1`): that monitor has no AirNow
   hours before about 11-08, and the gap leaves the window as the days move. The data, not a

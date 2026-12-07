@@ -8,27 +8,37 @@ import json
 import logging
 import traceback
 from collections.abc import Iterator
+from contextlib import nullcontext
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
 import boto3
+import pandas as pd
 import pytest
 from moto import mock_aws
 
 from airwatch.config import Settings
 from airwatch.features.build import FEATURES_VERSION
-from airwatch.features.daily import rows_key
+from airwatch.features.daily import daily_rows, decode_rows, rows_key
 from airwatch.forecast.job import JobFailedError, daily_job
 from airwatch.forecast.pointer import POINTER_KEY, PointerError
 from airwatch.forecast.publish import HISTORY_KEY, LATEST_KEY
 from airwatch.forecast.record import record_key, score_key
 from airwatch.forecast.run import NoForecastError
-from airwatch.monitoring.compute import MONTHLY_ALERT_MIN, PREFIX, TEARDOWN_PAD_MIN, record_run
+from airwatch.monitoring.compute import (
+    MONTHLY_ALERT_MIN,
+    MONTHLY_FREE_MIN,
+    PREFIX,
+    TEARDOWN_PAD_MIN,
+    record_run,
+)
 from airwatch.monitoring.score import ScoringError
+from airwatch.observations.schema import concat_hourly
 from airwatch.storage import S3Store
 from airwatch.timeutil import local_day_window_utc
 from airwatch.weather.cams_save import cams_key
+from tests.process_zone import process_zone
 from tests.unit.forecast.fakes import (
     ISSUE_AT,
     PHOENIX,
@@ -452,3 +462,87 @@ def test_the_rows_are_built_before_the_forecast_fetches(s3: Any) -> None:
 
     _job(s3, publish=True, fetch=logged_forecast, history=logged_history)
     assert order.index("forecast") > max(i for i, step in enumerate(order) if step == "rows")
+
+
+@pytest.mark.parametrize("zone", [None, "Pacific/Kiritimati"])
+def test_the_kept_rows_are_the_days_rows_in_the_city_zone(s3: Any, zone: str | None) -> None:
+    """The rows the job keeps equal `daily_rows` built from the same fetches, in Phoenix time.
+
+    A dropped zone falls back to the process's own; this PC's is an hour from Phoenix, so the
+    second case moves it 21 hours away (#88), where a dropped zone moves every day window.
+    """
+    history, gfs = HistoryFetcher(), GfsFetcher()
+    with process_zone(zone) if zone else nullcontext():
+        outcome = _job(s3, publish=True, history=history, gfs=gfs)
+    pm = concat_hourly(HistoryFetcher()(d)[0] for d in history.days)
+    weather = pd.concat([GfsFetcher()(site, TARGET) for site in SITES], ignore_index=True)
+    expected = daily_rows(pm, weather, TARGET, sites=SITES, tz=PHOENIX, backfilled=False)
+    assert expected["pm_mean_d1"].notna().all()
+    assert outcome.rows is not None
+    pd.testing.assert_frame_equal(outcome.rows.rows, expected)
+    pd.testing.assert_frame_equal(
+        decode_rows(S3Store(s3, PRIVATE).get(rows_key(TARGET)) or b""), expected
+    )
+
+
+def test_without_its_own_fetch_the_rows_step_reads_the_forecasts_airnow(s3: Any) -> None:
+    airnow = HistoryFetcher()
+    outcome = daily_job(
+        Settings(_env_file=None, data_bucket=PRIVATE, public_bucket=PUBLIC),
+        run_id=RUN,
+        scheduled_start=ISSUE_AT,
+        publish=True,
+        s3=s3,
+        fetch_day=airnow,
+        fetch_cams=CamsFetcher(),
+        fetch_weather=GfsFetcher(),
+        now=lambda: NOW,
+        sites=SITES,
+    )
+    assert outcome.rows is not None
+    assert outcome.rows.status == "kept"
+    issue_day = TARGET - timedelta(days=1)
+    assert airnow.days[:7] == [issue_day - timedelta(days=k) for k in range(7, 0, -1)]
+
+
+def _messages(caplog: pytest.LogCaptureFixture) -> list[str]:
+    return [r.getMessage() for r in caplog.records]
+
+
+def test_each_step_logs_its_day_and_status(s3: Any, caplog: pytest.LogCaptureFixture) -> None:
+    with caplog.at_level(logging.INFO, logger="airwatch"):
+        outcome = _job(s3, publish=True)
+    usage = outcome.usage
+    assert {
+        f"{TARGET}: feature rows kept",
+        f"{TARGET}: CAMS saved",
+        f"{TARGET}: {outcome.run.status}",
+        f"compute: this run about {usage.minutes} min; this month {usage.month_total} of "
+        f"{MONTHLY_FREE_MIN} free min (alert line {MONTHLY_ALERT_MIN})",
+    } <= set(_messages(caplog))
+
+
+def test_a_month_over_the_alert_line_logs_the_whole_line(
+    s3: Any, caplog: pytest.LogCaptureFixture
+) -> None:
+    earlier = "11111111-2222-4333-8444-555555555555"
+    record_run(
+        S3Store(s3, PRIVATE), earlier, ISSUE_AT, ISSUE_AT + timedelta(minutes=MONTHLY_ALERT_MIN)
+    )
+    with caplog.at_level(logging.INFO, logger="airwatch"):
+        usage = _job(s3, publish=False).usage
+    assert (
+        f"compute: this run about {usage.minutes} min; this month {usage.month_total} of "
+        f"{MONTHLY_FREE_MIN} free min (alert line {MONTHLY_ALERT_MIN}): OVER THE ALERT LINE"
+    ) in _messages(caplog)
+
+
+def test_failed_steps_log_their_day_and_the_errors_type(
+    s3: Any, caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level(logging.ERROR, logger="airwatch"), pytest.raises(JobFailedError):
+        _job(s3, publish=True, gfs=GfsFetcher(fail=True), cams=CamsFetcher(fail=True))
+    assert {
+        f"{TARGET}: feature rows failed (ConnectionError)",
+        f"{TARGET}: CAMS save failed (ConnectionError)",
+    } <= set(_messages(caplog))

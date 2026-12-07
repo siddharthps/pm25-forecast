@@ -80,6 +80,7 @@ def test_a_dry_run_builds_the_28_days_before_and_writes_nothing() -> None:
     out = run(store, sources, apply=False)
     assert backfill.BACKFILL_DAYS == 28
     assert (out.first_daily, out.days, out.kept, out.already) == (FIRST, SPAN, 0, 0)
+    assert out.rows == backfill.BACKFILL_DAYS * len(SITES)
     assert store.objects == before
 
 

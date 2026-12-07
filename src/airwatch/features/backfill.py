@@ -46,6 +46,7 @@ class Outcome:
     days: list[date]
     kept: int
     already: int
+    rows: int
 
 
 def _key_day(key: str) -> date:
@@ -80,14 +81,15 @@ def backfill(  # noqa: PLR0913  (each injected edge and the run's context)
     )
     stand_in = daily.as_measured(pm)
     weather = pd.concat([fetch_archive(site, days[0], first) for site in sites], ignore_index=True)
-    kept = already = 0
+    kept = already = built = 0
     for target in days:
         rows = daily.daily_rows(stand_in, weather, target, sites=sites, tz=tz, backfilled=True)
+        built += len(rows)
         if not apply:
             continue
         created, _ = daily.keep_rows(store, target, rows)
         kept, already = (kept + 1, already) if created else (kept, already + 1)
-    return Outcome(first, days, kept, already)
+    return Outcome(first, days, kept, already, built)
 
 
 def main(argv: Sequence[str] | None = None) -> int:  # pragma: no cover  (real edges only)
@@ -124,10 +126,11 @@ def main(argv: Sequence[str] | None = None) -> int:  # pragma: no cover  (real e
         )
     mode = "kept" if args.apply else "dry run, nothing kept"
     log.info(
-        "backfill %s to %s before %s: %d kept, %d already (%s)",
+        "backfill %s to %s before %s: %d rows built, %d days kept, %d already (%s)",
         out.days[0],
         out.days[-1],
         out.first_daily,
+        out.rows,
         out.kept,
         out.already,
         mode,

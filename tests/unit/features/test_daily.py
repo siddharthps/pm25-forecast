@@ -176,3 +176,67 @@ def test_a_run_before_the_issue_time_is_refused_before_any_fetch() -> None:
     ):
         keep(MemoryStore(), fetches, write=True, at=ISSUE_AT - timedelta(seconds=1))
     assert (fetches.days, fetches.sites) == ([], [])
+
+
+def test_a_kept_file_holds_no_pandas_index() -> None:
+    rows = rows_for().iloc[::-1]
+    back = daily.decode_rows(daily.encode_rows(rows))
+    pd.testing.assert_index_equal(back.index, pd.RangeIndex(len(rows)))
+    pd.testing.assert_frame_equal(back, rows.reset_index(drop=True))
+
+
+def test_rows_for_several_days_are_refused_naming_each() -> None:
+    both = pd.concat([rows_for(TARGET - timedelta(days=1)), rows_for()], ignore_index=True)
+    with pytest.raises(
+        ValueError, match=r"^rows for 2026-01-14, 2026-01-15 can't be kept as 2026-01-15$"
+    ):
+        daily.keep_rows(MemoryStore(), TARGET, both)
+
+
+class GoneStore(MemoryStore):
+    """A key that exists but reads as missing (deleted between the two calls)."""
+
+    def create_if_absent(self, key: str, data: bytes) -> bool:
+        del key, data
+        return False
+
+
+def test_a_kept_day_that_cant_be_read_is_an_error_naming_its_key() -> None:
+    with pytest.raises(
+        RuntimeError, match=r"^features/daily/2026-01-15\.parquet exists but can't be read$"
+    ):
+        daily.keep_rows(GoneStore(), TARGET, rows_for())
+
+
+class RacingStore(MemoryStore):
+    """Another run keeps the day between this run's check and its write."""
+
+    def __init__(self, rival: pd.DataFrame) -> None:
+        super().__init__()
+        self.rival = rival
+
+    def create_if_absent(self, key: str, data: bytes) -> bool:
+        self.objects.setdefault(key, daily.encode_rows(self.rival))
+        return super().create_if_absent(key, data)
+
+
+def test_a_run_that_loses_the_race_returns_the_winners_rows() -> None:
+    rival = rows_for().assign(pm_mean_d1=99.0)
+    out = keep(RacingStore(rival), Fetches(), write=True)
+    assert out.status == "already_kept"
+    pd.testing.assert_frame_equal(out.rows, rival)
+
+
+def test_the_window_is_exactly_its_days_in_order() -> None:
+    store = MemoryStore()
+    for k in range(-1, 4):
+        d = TARGET - timedelta(days=k)
+        daily.keep_rows(store, d, rows_for(d))
+    window = daily.load_rows(store, TARGET, days=3)
+    expected = [TARGET - timedelta(days=k) for k in (2, 2, 1, 1, 0, 0)]
+    assert window["target_day"].tolist() == expected
+    pd.testing.assert_index_equal(window.index, pd.RangeIndex(len(expected)))
+
+
+def test_an_empty_window_is_an_empty_frame() -> None:
+    assert daily.load_rows(MemoryStore(), TARGET, days=3).empty

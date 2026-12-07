@@ -3813,6 +3813,8 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
   D-040); `ignore_index` on the weather concats (`build_features` never reads the index);
   `daily_job`'s first `target` (with `target_day` given, nothing can raise before it is set);
   `backfill.main` (`no tests`, real edges only).
+  After the key move a rerun (11 min) left only those, plus `_key_day`'s split limits and
+  directions, equivalent because a key holds one `forecast_date=` and one `/` after it.
 - **D-083's addendum:** the skew note the issue asked for (the archive's 18 h rule picks an
   older GFS run than live GFS would have, so backfilled weather is a little staler), and
   "refused" settled as "reused".

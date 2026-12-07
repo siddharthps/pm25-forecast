@@ -32,9 +32,9 @@ NAMES: Mapping[str, Name] = MappingProxyType(
         "lightgbm": Name("LightGBM (gradient-boosted trees)", "LightGBM"),
         "lstm": Name("a long short-term memory network (LSTM)", "LSTM"),
         "tcn": Name("a temporal convolutional network (TCN)", "TCN"),
-        "persistence": Name("persistence (tomorrow like today)", "Persistence"),
-        "climatology": Name("climatology (the usual level for the date)", "Climatology"),
-        "cams": Name("CAMS, Europe's air-quality forecast", "CAMS"),
+        "persistence": Name("persistence (tomorrow like the last full day)", "Persistence"),
+        "climatology": Name("climatology (the usual level for that date)", "Climatology"),
+        "cams": Name("CAMS, a global physics forecast", "CAMS"),
     }
 )
 

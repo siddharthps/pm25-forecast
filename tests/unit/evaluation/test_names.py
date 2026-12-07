@@ -43,6 +43,10 @@ def test_the_headline_reads_as_the_issue_asked() -> None:
     assert display("tcn", "short") == "TCN"
 
 
+def test_persistence_is_named_for_the_last_full_day() -> None:
+    assert display("persistence") == "persistence (tomorrow like the last full day)"
+
+
 def test_an_unknown_forecaster_is_refused_by_name() -> None:
     with pytest.raises(ValueError, match=r"^unknown_forecaster: gru$"):
         display("gru")

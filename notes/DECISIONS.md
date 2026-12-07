@@ -1424,7 +1424,9 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
   forecaster by its prose or short name from `airwatch.evaluation.names` (a pending value stays
   *(pending)*, an unknown key fails the build), and the number check also fails a printed
   `results.….model` or `….forecaster` not wrapped in it. The owner chose two names per
-  forecaster and that chart 1 (#80) labels its bars from the same map.
+  forecaster, that chart 1 (#80) labels its bars from the same map, and that the baselines'
+  prose names take the index page's settled wording ("tomorrow like the last full day": the
+  forecast is issued at 06:00, before the day is over), now printed there by `model_name`.
 
 ---
 

@@ -19,9 +19,9 @@ tomorrow:
 
 | Compared with | Its error (µg/m³) | AirWatch better by | Likely range ({{ results.design.ci_level }}%) | Verdict |
 | --- | --- | --- | --- | --- |
-| Tomorrow like the last full day | {{ results.test_vs.persistence.mae }} | {{ results.test_vs.persistence.gap }} | {{ results.test_vs.persistence.ci_low }} to {{ results.test_vs.persistence.ci_high }} | {{ results.test_vs.persistence.verdict }} |
-| The usual level for that date | {{ results.test_vs.climatology.mae }} | {{ results.test_vs.climatology.gap }} | {{ results.test_vs.climatology.ci_low }} to {{ results.test_vs.climatology.ci_high }} | {{ results.test_vs.climatology.verdict }} |
-| A global physics forecast (CAMS) | {{ results.test_vs.cams.mae }} | {{ results.test_vs.cams.gap }} | {{ results.test_vs.cams.ci_low }} to {{ results.test_vs.cams.ci_high }} | {{ results.test_vs.cams.verdict }} |
+| {{ model_name("persistence") }} | {{ results.test_vs.persistence.mae }} | {{ results.test_vs.persistence.gap }} | {{ results.test_vs.persistence.ci_low }} to {{ results.test_vs.persistence.ci_high }} | {{ results.test_vs.persistence.verdict }} |
+| {{ model_name("climatology") }} | {{ results.test_vs.climatology.mae }} | {{ results.test_vs.climatology.gap }} | {{ results.test_vs.climatology.ci_low }} to {{ results.test_vs.climatology.ci_high }} | {{ results.test_vs.climatology.verdict }} |
+| {{ model_name("cams") }} | {{ results.test_vs.cams.mae }} | {{ results.test_vs.cams.gap }} | {{ results.test_vs.cams.ci_low }} to {{ results.test_vs.cams.ci_high }} | {{ results.test_vs.cams.verdict }} |
 
 "No clear difference" means the likely range includes no gain at all.
 
@@ -29,7 +29,8 @@ tomorrow:
 
 Since it took over on {{ results.live.model.first_day }}, the model has been scored on
 {{ results.live.model.days_scored }} days, off by {{ results.live.model.mae }} µg/m³ on a
-typical day. Against tomorrow-like-today: **{{ results.live.model_vs.persistence.verdict }}**.
+typical day. Against {{ model_name("persistence", "short") }}:
+**{{ results.live.model_vs.persistence.verdict }}**.
 Before that, from {{ results.live.launch_period.first_day }}, the page published the simple
 guess, scored apart. [The live page](https://siddharthps.github.io/pm25-forecast/) shows
 today's numbers.

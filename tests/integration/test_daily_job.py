@@ -18,6 +18,7 @@ from moto import mock_aws
 
 from airwatch.config import Settings
 from airwatch.features.build import FEATURES_VERSION
+from airwatch.features.daily import rows_key
 from airwatch.forecast.job import JobFailedError, daily_job
 from airwatch.forecast.pointer import POINTER_KEY, PointerError
 from airwatch.forecast.publish import HISTORY_KEY, LATEST_KEY
@@ -36,6 +37,8 @@ from tests.unit.forecast.fakes import (
     SITES,
     TARGET,
     CamsFetcher,
+    GfsFetcher,
+    HistoryFetcher,
     fetcher,
     object_versions,
     observed_day,
@@ -65,6 +68,8 @@ def _job(  # noqa: PLR0913  (each argument is one injected edge or a setting)
     run_id: str = RUN,
     cams: CamsFetcher | None = None,
     model_required: bool = False,
+    history: Any = None,
+    gfs: GfsFetcher | None = None,
 ) -> Any:
     return daily_job(
         Settings(
@@ -79,6 +84,8 @@ def _job(  # noqa: PLR0913  (each argument is one injected edge or a setting)
         s3=s3,
         fetch_day=fetch or fetcher(observed_day()),
         fetch_cams=cams or CamsFetcher(),
+        fetch_history=history or HistoryFetcher(),
+        fetch_weather=gfs or GfsFetcher(),
         now=lambda: NOW,
         sites=SITES,
     )
@@ -202,6 +209,8 @@ def _later_job(
         s3=s3,
         fetch_day=_fetch_days(fail),
         fetch_cams=cams or CamsFetcher(),
+        fetch_history=HistoryFetcher(),
+        fetch_weather=GfsFetcher(),
         now=lambda: LATER,
         sites=SITES,
     )
@@ -351,6 +360,8 @@ def test_a_failure_before_the_target_day_is_known_names_no_day(s3: Any) -> None:
             s3=s3,
             fetch_day=fetcher(observed_day()),
             fetch_cams=CamsFetcher(),
+            fetch_history=HistoryFetcher(),
+            fetch_weather=GfsFetcher(),
             now=broken_clock,
             sites=SITES,
         )
@@ -378,3 +389,66 @@ def test_a_failed_score_is_logged_and_raised_by_type_only(
     )
     assert not any("AirNow unreachable" in r.getMessage() for r in caplog.records)
     assert not any(r.exc_info for r in caplog.records), "no traceback quotes the message"
+
+
+def test_a_scheduled_run_keeps_the_days_feature_rows_before_its_forecast(s3: Any) -> None:
+    history, gfs = HistoryFetcher(), GfsFetcher()
+    outcome = _job(s3, publish=True, history=history, gfs=gfs)
+    assert outcome.rows is not None
+    assert outcome.rows.status == "kept"
+    assert len(history.days) == 7
+    assert sorted(gfs.calls) == [(site, TARGET) for site in SITES]
+    assert object_versions(s3, PRIVATE, rows_key(TARGET)) == 1
+    assert S3Store(s3, PUBLIC).get(rows_key(TARGET)) is None
+
+
+def test_a_dry_run_keeps_no_feature_rows(s3: Any) -> None:
+    outcome = _job(s3, publish=False)
+    assert outcome.rows is not None
+    assert outcome.rows.status == "dry_run"
+    assert object_versions(s3, PRIVATE, rows_key(TARGET)) == 0
+
+
+def test_a_rows_failure_fails_the_run_but_never_its_forecast_scores_or_cams(
+    s3: Any, caplog: pytest.LogCaptureFixture
+) -> None:
+    with (
+        caplog.at_level(logging.ERROR, logger="airwatch"),
+        pytest.raises(JobFailedError, match="daily job failed: ConnectionError"),
+    ):
+        _job(s3, publish=True, gfs=GfsFetcher(fail=True))
+    assert object_versions(s3, PRIVATE, record_key(TARGET)) == 1
+    assert object_versions(s3, PUBLIC, LATEST_KEY) == 1
+    assert object_versions(s3, PRIVATE, cams_key(TARGET)) == 1
+    assert object_versions(s3, PRIVATE, rows_key(TARGET)) == 0
+    assert len(_ledger(s3)) == 1
+    assert any("feature rows failed (ConnectionError)" in r.getMessage() for r in caplog.records)
+    assert not any("Open-Meteo unreachable" in r.getMessage() for r in caplog.records)
+
+
+def test_a_retry_keeps_the_rows_once_and_fetches_nothing(s3: Any) -> None:
+    _job(s3, publish=True)
+    history, gfs = HistoryFetcher(), GfsFetcher()
+    outcome = _job(s3, publish=True, history=history, gfs=gfs)
+    assert outcome.rows is not None
+    assert outcome.rows.status == "already_kept"
+    assert (history.days, gfs.calls) == ([], [])
+    assert object_versions(s3, PRIVATE, rows_key(TARGET)) == 1
+
+
+def test_the_rows_are_built_before_the_forecast_fetches(s3: Any) -> None:
+    """D-083: the rows step comes first, so #212's model can read them."""
+    order: list[str] = []
+    forecast_fetch = fetcher(observed_day())
+    history = HistoryFetcher()
+
+    def logged_forecast(day: date) -> Any:
+        order.append("forecast")
+        return forecast_fetch(day)
+
+    def logged_history(day: date) -> Any:
+        order.append("rows")
+        return history(day)
+
+    _job(s3, publish=True, fetch=logged_forecast, history=logged_history)
+    assert order.index("forecast") > max(i for i, step in enumerate(order) if step == "rows")

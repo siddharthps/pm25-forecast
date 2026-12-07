@@ -13,6 +13,9 @@ from airwatch.observations.schema import POC_NOT_GIVEN, concat_hourly
 from airwatch.timeutil import local_day_window_utc
 from airwatch.weather import cams
 from airwatch.weather.cams import CamsSource, issued_run_start
+from airwatch.weather.leads import target_hours_utc
+from airwatch.weather.openmeteo import COLUMNS, VARIABLES
+from tests.unit.features.helpers import CALM
 from tests.unit.validation.helpers import frame, varying
 
 PHOENIX = ZoneInfo("America/Phoenix")
@@ -92,6 +95,45 @@ class CamsFetcher:
                 "available_at_utc": pd.Timestamp(run + timedelta(hours=9, minutes=48)),
             },
             columns=list(cams.COLUMNS),
+        )
+
+
+class HistoryFetcher:
+    """AirNow for any local day: 24 hours a site, each published an hour after it. Counts days."""
+
+    def __init__(self, value: float = 8.0) -> None:
+        self.value = value
+        self.days: list[date] = []
+
+    def __call__(self, day: date) -> tuple[pd.DataFrame, dict[str, int]]:
+        self.days.append(day)
+        after = local_day_window_utc(day, PHOENIX)[1] + timedelta(hours=1)
+        rows = observed_day(base=dict.fromkeys(SITES, self.value), day=day, available_at=after)
+        return rows.assign(available_at_utc=rows["time_utc"] + pd.Timedelta(hours=1)), {}
+
+
+class GfsFetcher:
+    """Live GFS for the target day, every variable calm, from a run published before the issue
+    time. `fail` raises like an unreachable Open-Meteo. Calls are counted."""
+
+    def __init__(self, *, fail: bool = False) -> None:
+        self.fail = fail
+        self.calls: list[tuple[str, date]] = []
+
+    def __call__(self, site: str, target: date) -> pd.DataFrame:
+        self.calls.append((site, target))
+        if self.fail:
+            raise ConnectionError("Open-Meteo unreachable")
+        stamps = target_hours_utc(target, PHOENIX)
+        run = datetime.combine(target - timedelta(days=1), datetime.min.time(), tzinfo=UTC)
+        cols: dict[str, object] = {"site_id": site, "valid_utc": pd.to_datetime(stamps, utc=True)}
+        for var in VARIABLES:
+            cols[var] = [CALM[var]] * len(stamps)
+        cols["source"] = "gfs_live"
+        cols["run_start_utc"] = pd.Timestamp(run)
+        cols["available_at_utc"] = pd.Timestamp(run + timedelta(hours=4))
+        return pd.DataFrame(cols, columns=list(COLUMNS)).astype(
+            {"site_id": "string", "source": "string"}
         )
 
 

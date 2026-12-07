@@ -3751,3 +3751,11 @@ Start: after #73 merged. The first scheduled run is due 2026-11-21 06:00.
    fit and daily-run path), #208 (readable model names).
 2. #206, then #207 (its settings rule is a D-entry before any fit), then #29's box 2:
    `registry promote` as a dry run; `--apply` only on the owner's OK (D-066).
+
+**Later the same evening:** #209 (records) merged and #29's first box ticked on the owner's go.
+**#206** (branch `206-guard-item-state`): the guard now judges every phase against the state
+before the item's setup, kept in the item's stash, and reports a load once. The new test (a
+marked test loads a stand-in torch, an unmarked one sets it aside and has it restored) failed
+before with mutmut's exact error. Planted mistakes: per-phase judging fails it; dropping
+"report once" fails #195's setup test with two errors. In WSL, mutmut's clean run passes with
+`test_lstm_guard.py` included (73 of 73 `selection.py` mutants killed). Next: #207.

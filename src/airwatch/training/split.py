@@ -28,6 +28,7 @@ __all__ = [
     "TestYearError",
     "fold_masks",
     "folds",
+    "outer_fold",
     "require_dev",
 ]
 
@@ -52,21 +53,21 @@ class Fold:
     valid_last: date
 
 
+def outer_fold(year: int) -> Fold:
+    """The outer fold for `year`: every day from DEV_FIRST to the gap day before it trains."""
+    valid_first = date(year, 1, 1)
+    return Fold(
+        year=year,
+        train_first=DEV_FIRST,
+        train_last=valid_first - timedelta(days=GAP_DAYS + 1),
+        valid_first=valid_first,
+        valid_last=date(year, 12, 31),
+    )
+
+
 def folds() -> list[Fold]:
     """The six folds, 2019 to 2024, in order."""
-    out = []
-    for year in VALIDATION_YEARS:
-        valid_first = date(year, 1, 1)
-        out.append(
-            Fold(
-                year=year,
-                train_first=DEV_FIRST,
-                train_last=valid_first - timedelta(days=GAP_DAYS + 1),
-                valid_first=valid_first,
-                valid_last=date(year, 12, 31),
-            )
-        )
-    return out
+    return [outer_fold(year) for year in VALIDATION_YEARS]
 
 
 def _as_days(days: Iterable[object]) -> pd.Series:

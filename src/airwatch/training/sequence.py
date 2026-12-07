@@ -19,12 +19,22 @@ Both share one harness; only the network differs.
   block (kernel 3, ReLU, a shortcut), dilations 1, 2, 4, … until the reach covers the window
   (D-076): a position reads only itself and earlier days.
 
+- **The model file (#207, D-082):** `model_file` writes a fitted model as a zip: the network's
+  weights (read back by torch's weights-only loader), the fitted preparation, and `meta.json`
+  with the model, its setting, the features and the label's scale. `load_model_file` refuses a
+  file made for other features; its `forecast` reads each row's window from the inputs given,
+  so the daily run needs only each monitor's last `window` days (#211).
+
 torch is imported only inside the functions that train or forecast: it costs 4.6 s per import,
 paid by every test worker that loads it (#178).
 """
 
 from __future__ import annotations
 
+import io
+import json
+import pickle
+import zipfile
 from abc import ABC, abstractmethod
 from dataclasses import KW_ONLY, dataclass, field
 from typing import TYPE_CHECKING, Any, ClassVar
@@ -47,14 +57,18 @@ __all__ = [
     "RATE",
     "THREADS",
     "EarlyStop",
+    "Fitted",
     "LSTMForecaster",
     "NoFiniteErrorError",
     "SequenceForecaster",
+    "Served",
     "TCNForecaster",
     "TooLittleHistoryError",
     "dilations",
     "inputs_from",
     "key_index",
+    "load_model_file",
+    "model_file",
     "windows",
 ]
 
@@ -168,7 +182,16 @@ class SequenceForecaster(ABC):
     def _network(self, width: int) -> Any:
         """A fresh network reading windows `width` values wide."""
 
+    @property
+    @abstractmethod
+    def setting(self) -> dict[str, int]:
+        """The tuned setting, as the grid names it."""
+
     def __call__(self, train: pd.DataFrame, valid: pd.DataFrame) -> pd.Series:
+        return pd.Series(self.forecast(self.fit(train), valid), index=valid.index, dtype=float)
+
+    def fit(self, train: pd.DataFrame) -> Fitted:
+        """Fit on `train`: find the pass count on its last year, then refit on all of it."""
         import torch  # noqa: PLC0415
 
         torch.set_num_threads(THREADS)
@@ -192,7 +215,7 @@ class SequenceForecaster(ABC):
                 "refit_epochs": model.passes,
             }
         )
-        return pd.Series(self._predict(model, valid), index=valid.index, dtype=float)
+        return model
 
     def _windows(self, x: np.ndarray, rows: pd.DataFrame) -> Any:
         import torch  # noqa: PLC0415
@@ -201,7 +224,7 @@ class SequenceForecaster(ABC):
 
     def _train(
         self, rows: pd.DataFrame, *, stop: pd.DataFrame | None, epochs: int
-    ) -> tuple[_Fitted, int, int]:
+    ) -> tuple[Fitted, int, int]:
         """Fit on `rows` for up to `epochs` passes. With `stop`, end after `patience` passes
         without a lower MAE on it. Returns the fitted model, the best pass (0 without `stop`,
         or if no pass gave a finite error) and the pass it ended after. The label is trained on
@@ -240,16 +263,11 @@ class SequenceForecaster(ABC):
                 mae = float(nn.functional.l1_loss(net(w_stop), y_stop))
             if watch.stop(epoch, mae):
                 break
-        return _Fitted(net, x, mean, spread, len(rows), epoch), watch.best, epoch
+        return Fitted(net, prep, x, mean, spread, len(rows), epoch), watch.best, epoch
 
-    def _predict(self, model: _Fitted, valid: pd.DataFrame) -> np.ndarray:
-        import torch  # noqa: PLC0415
-
-        model.net.eval()
-        w = self._windows(model.x, valid)
-        with torch.no_grad():
-            parts = [model.net(chunk).numpy() for chunk in w.split(PREDICT_CHUNK)]
-        return np.concatenate(parts).astype(float) * model.spread + model.mean
+    def forecast(self, model: Fitted, rows: pd.DataFrame) -> np.ndarray:
+        """The fitted model's forecasts for `rows`, in their order."""
+        return _run_net(model.net, self._windows(model.x, rows), model.mean, model.spread)
 
 
 @dataclass(eq=False, kw_only=True)
@@ -262,6 +280,10 @@ class LSTMForecaster(SequenceForecaster):
     def _network(self, width: int) -> Any:
         return _net(width, self.hidden)
 
+    @property
+    def setting(self) -> dict[str, int]:
+        return {"window": self.window, "hidden": self.hidden}
+
 
 @dataclass(eq=False, kw_only=True)
 class TCNForecaster(SequenceForecaster):
@@ -273,13 +295,18 @@ class TCNForecaster(SequenceForecaster):
     def _network(self, width: int) -> Any:
         return _tcn(width, self.channels, self.window)
 
+    @property
+    def setting(self) -> dict[str, int]:
+        return {"window": self.window, "channels": self.channels}
+
 
 @dataclass(frozen=True)
-class _Fitted:
-    """A trained net with what forecasting needs (the prepared inputs, the label's scale) and
-    what it was trained on (rows, passes)."""
+class Fitted:
+    """A trained net with what forecasting needs (the fitted preparation, the prepared inputs,
+    the label's scale) and what it was trained on (rows, passes)."""
 
     net: Any
+    prep: ColumnTransformer
     x: np.ndarray
     mean: float
     spread: float
@@ -337,3 +364,84 @@ def _tcn(width: int, channels: int, window: int) -> Any:
             return self.head(self.drop(out[:, :, -1])).squeeze(-1)
 
     return Net()
+
+
+def _run_net(net: Any, w: Any, mean: float, spread: float) -> np.ndarray:
+    import torch  # noqa: PLC0415
+
+    net.eval()
+    with torch.no_grad():
+        parts = [net(chunk).numpy() for chunk in w.split(PREDICT_CHUNK)]
+    return np.concatenate(parts).astype(float) * spread + mean
+
+
+NETWORKS: dict[str, Any] = {
+    "LSTM": lambda width, s: _net(width, s["hidden"]),
+    "TCN": lambda width, s: _tcn(width, s["channels"], s["window"]),
+}
+
+
+@dataclass(frozen=True)
+class Served:
+    """A model read from its file: forecasts rows from the inputs it is given."""
+
+    model: str
+    setting: dict[str, int]
+    net: Any
+    prep: ColumnTransformer
+    mean: float
+    spread: float
+
+    def forecast(self, inputs: pd.DataFrame, rows: pd.DataFrame) -> np.ndarray:
+        """Forecasts for `rows`, in their order, each from its window of days in `inputs`."""
+        import torch  # noqa: PLC0415
+
+        torch.set_num_threads(THREADS)
+        w = windows(_dense(self.prep, inputs), key_index(inputs), rows, self.setting["window"])
+        return _run_net(self.net, torch.from_numpy(w), self.mean, self.spread)
+
+
+def model_file(model: SequenceForecaster, fitted: Fitted) -> bytes:
+    """The fitted model as one zip: weights, preparation and `meta.json`."""
+    import torch  # noqa: PLC0415
+
+    weights = io.BytesIO()
+    torch.save(fitted.net.state_dict(), weights)
+    meta = {
+        "model": model.NAME,
+        "setting": model.setting,
+        "features": list(FEATURES),
+        "width": int(fitted.x.shape[1]) + 1,
+        "mean": fitted.mean,
+        "spread": fitted.spread,
+        "rows": fitted.rows,
+        "passes": fitted.passes,
+    }
+    parts = {
+        "meta.json": json.dumps(meta, indent=1, sort_keys=True).encode(),
+        "prep.pkl": pickle.dumps(fitted.prep),
+        "weights.pt": weights.getvalue(),
+    }
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, data in parts.items():
+            z.writestr(zipfile.ZipInfo(name), data)
+    return out.getvalue()
+
+
+def load_model_file(data: bytes) -> Served:
+    """A model file read back; refused if made for other features or an unknown model. The
+    bytes are checked against the pointer's sha256 before this runs (D-066)."""
+    import torch  # noqa: PLC0415
+
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        meta = json.loads(z.read("meta.json"))
+        if meta["features"] != list(FEATURES):
+            raise ValueError("the model file's features differ from this code's")
+        if meta["model"] not in NETWORKS:
+            raise ValueError(f"the model file's model is unknown: {meta['model']}")
+        prep = pickle.loads(z.read("prep.pkl"))  # noqa: S301  (our own file, sha256-checked, D-066)
+        state = torch.load(io.BytesIO(z.read("weights.pt")), weights_only=True)
+    net = NETWORKS[meta["model"]](meta["width"], meta["setting"])
+    net.load_state_dict(state)
+    return Served(meta["model"], meta["setting"], net, prep, meta["mean"], meta["spread"])

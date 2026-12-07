@@ -60,6 +60,8 @@ T21's same four (1,150 mutants, the TCN added) about 32 min. On 2026-12-05 UTC, 
 `observations/airnow.py`, `observations/airnow_bulk.py`, `training/skew.py`,
 `training/airnow_gap.py`; 1,630 mutants) 16 to 19 min. On 2026-12-06 UTC, #196's three
 (`evaluation/results.py`, `training/cv.py`, `training/run_models.py`; 1,120 mutants) 8 min.
+On 2026-12-07 UTC, #207's four (`tuning.py`, `sequence.py`, `split.py`, `final_fit.py`; 1,182
+mutants) 18 min, alongside a final-fit run.
 A fixture shared by several tests
 (`scope="module"`) credits only the first test using it, so mutmut runs no other test on its
 mutants: keep fixtures per test in mutated modules' tests. To run only the modules a change touched,
@@ -93,6 +95,8 @@ AWS_PROFILE=pm25 uv run python -m airwatch.training.run_cv   # the baselines in 
 AWS_PROFILE=pm25 uv run python -m airwatch.training.run_models --model ridge   # one model in nested CV, 2019–2024 (D-072; --model forest 45 min to 1.5 h), and on CAMS's rows beside CAMS (D-065, #196; reads the CAMS history too); report in data/reports/cv/, one MLflow run
 AWS_PROFILE=pm25 uv run python -m airwatch.training.run_models --model lstm    # the LSTM, six single-thread fits at a time (D-075), about 41 min; also logs CPU seconds
 AWS_PROFILE=pm25 uv run python -m airwatch.training.run_models --model tcn     # the TCN, run as the LSTM (D-076), about 30 min
+AWS_PROFILE=pm25 uv run python -m airwatch.training.final_fit --reproduce 2024   # the final fit's known-number check: fold 2024's setting and MAE as in CV (D-082), about 8 min
+AWS_PROFILE=pm25 uv run python -m airwatch.training.final_fit   # the headline (results.json) fitted for 2025 by D-082, about 10 min; data/models/<name>_final.bin, one MLflow run
 AWS_PROFILE=pm25 uv run python -m airwatch.training.skew      # T22's weather skew, six monthly folds (D-077), about 30 s; reproduces T19's 2024 MAE first; data/reports/skew/weather.*, one MLflow run
 uv run python -m airwatch.evaluation.results   # results/results.json and chart 1's data from data/reports/ (D-080; reads only the reports, refuses a missing or stale one)
 AWS_PROFILE=pm25 uv run python -m airwatch.training.airnow_gap  # T22's AirNow-vs-AQS gap (D-077; reads only; refuses an unfinished download); data/reports/skew/airnow.*

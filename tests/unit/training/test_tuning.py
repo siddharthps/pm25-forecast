@@ -117,6 +117,26 @@ def test_only_the_three_inner_years_are_scored() -> None:
     assert sorted(scored["inner_year"].unique()) == [2016, 2017, 2018]
 
 
+def test_choose_picks_a_year_with_none_of_its_rows() -> None:
+    """D-082: the final fit chooses for 2025 with no 2025 row; the same choice and scores as a
+    CV call for that year."""
+    labels = dict.fromkeys(range(2009, 2016), 100.0) | {2016: 50.0, 2017: 50.0, 2018: 50.0}
+    train = days_table(2009, 2018, labels)
+    train = train[train["target_day"] <= "2018-12-30"]
+    alone = Tuned(GRID, constant)
+    assert alone.choose(train, 2019) == {"c": 50.0}
+    assert alone.chosen == {2019: {"c": 50.0}}
+    called = Tuned(GRID, constant)
+    called(train, days_table(2019, 2019, {2019: 0.0}))
+    pd.testing.assert_frame_equal(alone.inner, called.inner)
+
+
+def test_choose_refuses_training_rows_from_the_year_or_after() -> None:
+    train = days_table(2009, 2019, dict.fromkeys(range(2009, 2020), 50.0))
+    with pytest.raises(ValueError, match=r"^training rows reach 2019, the year being chosen for$"):
+        Tuned(GRID, constant).choose(train, 2019)
+
+
 def test_an_exact_tie_goes_to_the_first_setting_in_the_grid() -> None:
     """Labels of 30 are 20 from both 10 and 50: the first wins (most regularised first)."""
     labels = dict.fromkeys(range(2009, 2019), 30.0)

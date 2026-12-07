@@ -173,7 +173,13 @@ class Tuned:
         return pd.DataFrame(self._inner, columns=list(INNER_COLUMNS))
 
     def __call__(self, train: pd.DataFrame, valid: pd.DataFrame) -> pd.Series:
-        year = _outer_year(valid)
+        return self.make(self.choose(train, _outer_year(valid)))(train, valid)
+
+    def choose(self, train: pd.DataFrame, year: int) -> Setting:
+        """The setting for `year`, scored on its three inner years inside `train`; needs no row
+        of `year` itself, so the final fit chooses for the year after the data (D-082)."""
+        if (pd.to_datetime(train["target_day"]).dt.year >= year).any():
+            raise ValueError(f"training rows reach {year}, the year being chosen for")
         exam = exam_mask(train)
         splits = []
         for fold in inner_folds(year):
@@ -206,7 +212,7 @@ class Tuned:
             means.append(float(np.mean(maes)))
         best = self.grid[int(np.argmin(means))]
         self.chosen[year] = best
-        return self.make(best)(train, valid)
+        return best
 
     def _run(
         self, jobs: list[tuple[Forecaster, pd.DataFrame, pd.DataFrame]]

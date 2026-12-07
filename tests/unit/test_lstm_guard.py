@@ -83,3 +83,27 @@ def test_torch_loaded_by_a_fixture_fails_the_unmarked_test(
 def test_a_marked_test_may_load_torch_in_a_fixture(pytester: pytest.Pytester, setup: bool) -> None:
     result = _run_fixture(pytester, setup=setup, mark="@pytest.mark.lstm\n")
     assert result.ret == pytest.ExitCode.OK
+
+
+SET_ASIDE = (
+    "import sys, types\n\n"
+    "import pytest\n\n\n"
+    "@pytest.mark.lstm\n"
+    "def test_a_loads():\n"
+    "    sys.modules['torch'] = types.ModuleType('torch')\n\n\n"
+    "@pytest.fixture\n"
+    "def no_torch(monkeypatch):\n"
+    "    monkeypatch.delitem(sys.modules, 'torch')\n"
+    "    yield\n\n\n"
+    "def test_b_sets_it_aside(no_torch):\n"
+    "    assert 'torch' not in sys.modules\n"
+)
+
+
+@pytest.mark.usefixtures("no_torch")
+def test_torch_put_back_at_teardown_is_not_a_load(pytester: pytest.Pytester) -> None:
+    """#206: mutmut runs every test in one process, so torch is often there before a test;
+    setting it aside and putting it back is not loading it."""
+    pytester.makepyfile(SET_ASIDE)
+    result = pytester.runpytest_inprocess("-p", "tests.lstm_guard", "-p", "no:cacheprovider")
+    result.assert_outcomes(passed=2)

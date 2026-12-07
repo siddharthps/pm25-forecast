@@ -5,6 +5,9 @@ LSTM's and the TCN's tests run outside the core suite, in their own CI job, as M
 (D-068). A test
 without the marker that loads torch fails, saying why, so none slips back into the core suite.
 Each phase is checked, so torch loaded by a fixture's setup or teardown fails it too (#195).
+Each is judged against the state before the test's setup: torch already there then (mutmut runs
+every test in one process) and set aside and put back is not a load (#206). A load is reported
+once, at the phase that made it.
 """
 
 import sys
@@ -14,6 +17,7 @@ import pytest
 
 GUARDED = "torch"
 MARKER = "lstm"
+ACCOUNTED = pytest.StashKey[bool]()
 
 
 def pytest_configure(config: pytest.Config) -> None:
@@ -24,9 +28,10 @@ def pytest_configure(config: pytest.Config) -> None:
 
 
 def _guarded(item: pytest.Item) -> Generator[None, object, object]:
-    loaded_before = GUARDED in sys.modules
+    accounted = item.stash.setdefault(ACCOUNTED, GUARDED in sys.modules)
     result = yield
-    if not loaded_before and GUARDED in sys.modules and item.get_closest_marker(MARKER) is None:
+    if not accounted and GUARDED in sys.modules and item.get_closest_marker(MARKER) is None:
+        item.stash[ACCOUNTED] = True
         pytest.fail(f"{item.nodeid} loaded {GUARDED}: mark it {MARKER} (D-075)", pytrace=False)
     return result
 

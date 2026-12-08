@@ -14,6 +14,12 @@ from tests.repo_config import PREFECT_EXPORT, ROOT, load_yaml, uv_export
 
 PREFECT_YAML = ROOT / "prefect.yaml"
 REQUIREMENTS = ROOT / "requirements" / "prefect-run.txt"
+INDEXES = [
+    "--index-url",
+    "https://pypi.org/simple",
+    "--extra-index-url",
+    "https://download.pytorch.org/whl/cpu",
+]
 HOBBY_DEPLOYMENTS = 5
 
 
@@ -102,9 +108,11 @@ def test_the_requirements_file_matches_uv_lock() -> None:
 def test_every_requirement_is_pinned_and_hashed() -> None:
     text = REQUIREMENTS.read_text(encoding="utf-8")
     pins = re.findall(r"^([A-Za-z0-9_.-]+)==\S+", text, flags=re.MULTILINE)
-    assert "prefect" in pins and "pandas" in pins
+    assert "prefect" in pins and "pandas" in pins and "torch" in pins
     assert "airwatch" not in pins
-    blocks = re.split(r"\n(?=[A-Za-z0-9_.-]+==)", text.strip())
+    header, *blocks = re.split(r"\n(?=[A-Za-z0-9_.-]+==)", text.strip())
+    assert header.split() == INDEXES, "PyPI, then PyTorch's CPU wheels; no other pip option"
+    assert blocks
     assert all("--hash=sha256:" in b for b in blocks)
 
 

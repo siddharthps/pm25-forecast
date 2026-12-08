@@ -396,7 +396,8 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
 - **Status:** Active. *2026-11-20 (T10, D-042):* daily scoring is built. Each day is scored on
   the T+2 morning against settled AirNow data, and its score goes public in `history.json`. *2026-12-08
   (#232, D-086):* the weekly drift rule and its thresholds are set (any one of 17 columns over
-  a threshold calibrated on 2009–2024); the weekly job is #234.
+  a threshold calibrated on 2009–2024); the weekly job is #234. *2026-12-08 (#233, D-087):* the
+  retrain rule is set, with persistence scored beside the model on the same monitor-days.
 
 ---
 
@@ -1382,7 +1383,8 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
   hours); score on T+1 with the files at run time (the answer depends on the time of the run);
   keep the scores private until T25.
 - **Status:** Active. Owner's choices, 2026-11-20. First real score: the 2026-11-22 run scores
-  2026-11-20.
+  2026-11-20. *2026-12-08 (#233, D-087):* a failed scoring writes a note the watchdog emails, and
+  the day's failure fails the run after its last step.
 
 ---
 
@@ -3172,6 +3174,62 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 - **Status:** Active. 2026-12-08. Refines D-013 (the weekly drift check) and D-067 (the
   ignored warnings). The weekly job,
   the flag file and the relay are #234 and #235.
+
+---
+
+## D-087 · 2026-12-08 · The retrain rule, persistence scored beside the model, flag files (#233)
+
+- **Decision (owner's choices, 2026-12-08, each the recommended option):**
+  1. **Persistence is scored beside the model.** `score.json` names the record's `method` and,
+     for a version-2 record (D-084), scores persistence's forecast against the same actuals
+     (`persistence.monitors`). A version-1 record scores as before. Neither field goes
+     public: `history.json` builds its score field by field (a test proves it unchanged).
+  2. **The retrain rule** (`monitoring/retrain.py`), refining D-013's "rolling 30-day MAE
+     worse than persistence's for 14 days in a row":
+     - a day is judged only if the promoted model issued it (not persistence, as on a
+       fallback day);
+     - its comparison pools the absolute errors of every monitor-day scored for both forecasts
+       over the 30 days ending that day, counting only model-issued days, as CV pools them;
+     - with fewer than 20 such days, the day has no comparison;
+     - worse means strictly greater (a tie isn't worse);
+     - the rule flags on the 14th compared day in a row that is worse, once per streak;
+     - a day without a comparison neither adds to nor breaks the streak, and a compared day
+       that isn't worse ends it.
+  3. **A day is judged only once every earlier due day is settled:** scored, with nothing to
+     score, or past the 7-day catch-up. A day that failed to score holds back every later
+     day until it is scored or leaves the week (`settled_through`), so a late score can never
+     contradict a flag already sent.
+  4. **Flag files, written once** (`monitoring/flags.py`, under `reports/flags/`, inside the
+     pipeline role's `reports/`): a retrain flag per flagged day
+     (`retrain/day=<D>/flag.json`), and for a failed scoring one note per run day
+     (`scoring/forecast_date=<run day>/note.json`) naming the failed days and their error
+     types. Both hold dates, counts, rule names and type names, never a measurement. The
+     watchdog relays them (#235): an email for each, a GitHub issue for a retrain flag only.
+     This keeps D-042's promise of an email for a failed scoring.
+  5. **In the daily job:** the check runs after scoring and `history.json`, before CAMS. A
+     failure while judging or writing is logged by type and held; the run finishes its other
+     steps, files its minutes, then fails, as a rows failure does (D-083). A day that failed
+     to score still fails the run, now after the last step. A dry run judges and writes
+     nothing.
+- **Why:** D-013's one line left the windows, the pairing and the streak's edge cases open, and
+  each changes when a flag fires. Pairing the same monitor-days keeps a monitor missing from one
+  forecast from tilting the comparison. Pooling matches how CV scored the models. Counting only
+  model days keeps the launch period and fallback days out of the model's record. Judging only
+  settled days and writing each file once means a flag is sent at most once and never
+  withdrawn.
+- **Facts (2026-12-08):** no model-issued day is scored yet (the TCN issues from 2026-12-09, D-084,
+  so its first comparison is due about 20 days later). 15 planted mistakes were caught by the
+  new tests: a tie counted as worse, 19 days enough, a 31-day window, a flag every day past the
+  14th, a streak that a not-worse day doesn't end, a gap that breaks it, a fallback day judged,
+  a pending failure ignored, unpaired monitors counted, persistence's error sign, a version-1
+  score treated as the model's, a dry run that writes, an overwrite, and a swallowed failure
+  of either kind.
+- **Alternatives (offered, not chosen):** judge a day as soon as it is scored (a late score can
+  make an earlier flag wrong and send a second one); judge only days past the catch-up week
+  (every flag a week late); a mean of daily MAEs (weights a day with 3 monitors like one with
+  10); a scoring failure that also opens an issue.
+- **Status:** Active. 2026-12-08. Refines D-013 (the retrain trigger) and D-042 (the email
+  for a failed scoring). The relay is #235.
 
 ---
 

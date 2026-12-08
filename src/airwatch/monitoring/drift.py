@@ -20,7 +20,6 @@ import json
 import math
 from collections.abc import Mapping
 from datetime import date, timedelta
-from functools import cache
 from pathlib import Path
 from typing import Any
 
@@ -94,7 +93,6 @@ def _anniversary(middle: date, year: int) -> date:
         return date(year, 2, 28)
 
 
-@cache
 def _season_gap(day: date, middle: date) -> int:
     years = (day.year - 1, day.year, day.year + 1)
     return min(abs((day - _anniversary(middle, y)).days) for y in years)
@@ -104,8 +102,9 @@ def season_reference(reference: pd.DataFrame, end: date) -> pd.DataFrame:
     """The reference rows within the season of the window ending on `end`, in any year."""
     middle = _middle(end)
     reach = SEASON_DAYS + WINDOW_DAYS // 2
-    gaps = _days(reference).map(lambda d: _season_gap(d, middle))
-    return reference[gaps <= reach]
+    days = _days(reference)
+    gaps = {day: _season_gap(day, middle) for day in days.unique()}
+    return reference[days.map(gaps) <= reach]
 
 
 def drifted(distances: Mapping[str, float], thresholds: Mapping[str, float]) -> tuple[str, ...]:
@@ -149,12 +148,10 @@ def load_thresholds(path: Path = THRESHOLDS_FILE) -> dict[str, float]:
 
 def _dataset(rows: pd.DataFrame) -> Any:
     evidently = load_evidently()
-    frame = rows[list(DRIFT_COLUMNS)].reset_index(drop=True)
-    frame = frame.astype(dict.fromkeys(DRIFT_NUMERIC, "float64") | {"monitor": "string"})
     definition = evidently.DataDefinition(
         numerical_columns=list(DRIFT_NUMERIC), categorical_columns=list(DRIFT_CATEGORICAL)
     )
-    return evidently.Dataset.from_pandas(frame, data_definition=definition)
+    return evidently.Dataset.from_pandas(rows[list(DRIFT_COLUMNS)], data_definition=definition)
 
 
 def report(reference: pd.DataFrame, current: pd.DataFrame, thresholds: Mapping[str, float]) -> Any:

@@ -72,9 +72,14 @@ def test_the_report_and_the_rule_count_the_same_drifted_columns_ties_included() 
 
 
 def test_the_report_names_the_frozen_methods_and_thresholds() -> None:
+    """`pm_hours_d1` holds a few whole numbers, as live: Evidently would guess it categorical
+    without the explicit definition."""
     rng = np.random.default_rng(7)
     thresholds = {c: 0.25 + i / 100 for i, c in enumerate(drift.DRIFT_COLUMNS)}
-    snapshot = drift.report(_table(rng, 60), _table(rng, 28), thresholds)
+    reference, current = _table(rng, 60), _table(rng, 28)
+    for table in (reference, current):
+        table["pm_hours_d1"] = rng.integers(20, 25, size=len(table))
+    snapshot = drift.report(reference, current, thresholds)
     names = [m["metric_name"] for m in snapshot.dict()["metrics"]]
     for column, threshold in thresholds.items():
         method = "jensenshannon" if column == "monitor" else "wasserstein"

@@ -142,3 +142,44 @@ def test_a_wrong_thresholds_file_is_refused_and_says_why(
     change(thresholds)
     with pytest.raises(DriftRuleError, match=reason):
         drift.load_thresholds(_write(tmp_path, thresholds))
+
+
+def test_a_shuffled_index_selects_the_same_rows() -> None:
+    rows = _rows(_span(date(2018, 9, 1), date(2019, 12, 20)))
+    shuffled = rows.set_axis([7 * i + 3 for i in range(len(rows))][::-1])
+    end = date(2019, 12, 14)
+    for select in (drift.current_window, drift.season_reference):
+        plain = select(rows, end)
+        moved = select(shuffled, end)
+        assert list(moved["target_day"]) == list(plain["target_day"])
+        assert list(moved.index) == list(shuffled.index[rows.index.isin(plain.index)])
+
+
+def test_every_missing_distance_is_named() -> None:
+    distances = _thresholds(0.5)
+    del distances["monitor"], distances["rh_mean"]
+    with pytest.raises(DriftRuleError, match=r"no distance for rh_mean, monitor$"):
+        drift.drifted(distances, _thresholds())
+
+
+def test_every_missing_or_extra_threshold_is_named(tmp_path: Path) -> None:
+    thresholds: dict[str, object] = dict(_thresholds())
+    del thresholds["temp_mean"], thresholds["pm_max_d1"]
+    with pytest.raises(DriftRuleError, match=r"missing: pm_max_d1, temp_mean$"):
+        drift.load_thresholds(_write(tmp_path, thresholds))
+    thresholds = {**_thresholds(), "year": 1.0, "doy_sin": 1.0}
+    with pytest.raises(DriftRuleError, match=r"not drift columns: doy_sin, year$"):
+        drift.load_thresholds(_write(tmp_path, thresholds))
+
+
+class _Snapshot:
+    def __init__(self, metrics: list[dict[str, object]]) -> None:
+        self.metrics = metrics
+
+    def dict(self) -> dict[str, object]:
+        return {"metrics": self.metrics}
+
+
+def test_a_report_without_its_drifted_column_count_is_refused() -> None:
+    with pytest.raises(DriftRuleError, match=r"^the report holds 0 drifted-column counts, not 1$"):
+        drift.report_drift_count(_Snapshot([]))

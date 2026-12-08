@@ -87,12 +87,24 @@ class Break:
 PM_VALUES = ("pm_mean_d1", "pm_mean_d2", "pm_mean_d3", "pm_mean_7d", "pm_max_d1")
 
 
-def _times(columns: tuple[str, ...], factor: float) -> Break:
-    return Break(columns, lambda r: {c: r[c] * factor for c in columns})
+def _pm_x2(rows: pd.DataFrame) -> dict[str, Any]:
+    return {c: rows[c] * 2.0 for c in PM_VALUES}
 
 
-def _shift_sd(columns: tuple[str, ...]) -> Break:
-    return Break(columns, lambda r: {c: r[c] + r[c].std() for c in columns})
+def _pm_x1_3(rows: pd.DataFrame) -> dict[str, Any]:
+    return {c: rows[c] * 1.3 for c in PM_VALUES}
+
+
+def _pressure_x100(rows: pd.DataFrame) -> dict[str, Any]:
+    return {"pressure_mean": rows["pressure_mean"] * 100.0}
+
+
+def _rh_fraction(rows: pd.DataFrame) -> dict[str, Any]:
+    return {"rh_mean": rows["rh_mean"] * 0.01}
+
+
+def _weather_plus_1sd(rows: pd.DataFrame) -> dict[str, Any]:
+    return {c: rows[c] + rows[c].std() for c in WEATHER_FEATURES}
 
 
 def _fahrenheit(rows: pd.DataFrame) -> dict[str, Any]:
@@ -106,11 +118,11 @@ def _one_monitor_zero(rows: pd.DataFrame) -> dict[str, Any]:
 
 BREAKS: dict[str, Break] = {
     "temp_fahrenheit": Break(("temp_mean", "temp_max"), _fahrenheit),
-    "pm_x2": _times(PM_VALUES, 2.0),
-    "pm_x1.3": _times(PM_VALUES, 1.3),
-    "pressure_x100": _times(("pressure_mean",), 100.0),
-    "rh_fraction": _times(("rh_mean",), 0.01),
-    "weather_plus_1sd": _shift_sd(WEATHER_FEATURES),
+    "pm_x2": Break(PM_VALUES, _pm_x2),
+    "pm_x1.3": Break(PM_VALUES, _pm_x1_3),
+    "pressure_x100": Break(("pressure_mean",), _pressure_x100),
+    "rh_fraction": Break(("rh_mean",), _rh_fraction),
+    "weather_plus_1sd": Break(WEATHER_FEATURES, _weather_plus_1sd),
     "one_monitor_pm_zero": Break(PM_VALUES, _one_monitor_zero),
 }
 

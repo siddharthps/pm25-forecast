@@ -3951,3 +3951,71 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
    `registry promote --apply` and the first `--publish`, each on the owner's OK, and #29's
    second box. T29's 14 days count from the TCN's first live forecast; the cut line is
    2026-12-16.
+
+## 2026-12-07 night: #212 merged, the TCN dry run, #221 #222 #224 filed (CST, 19:35 to 21:05)
+
+- **Start:** the afternoon's Next 2 (#212's remaining boxes); Next 1 (the 12-08 06:00 run)
+  wasn't due yet.
+- **D-084** (owner's choices, the recommended options): record version 2 issues the promoted
+  model's forecast under `forecasts`, names its file (key, sha256, method, setting, MLflow run),
+  and keeps persistence's own forecast, as issued, under `persistence` on every record. A
+  morning the model can't forecast at all issues persistence (recorded, published) and the job
+  fails the run after scoring and CAMS (`ModelFallbackError`). D-066's and D-040's Status lines
+  updated.
+- **#212** (PR #223, `94a5f0a`, owner's go): `forecast/model.py` (serve the promoted file,
+  refusing one that won't load or holds another model than the pointer's `method`; each window
+  from this morning's rows and the kept days before, never a later day; padded days per
+  forecast); `run.py` and `job.py` wired, `serve` injectable so the core suite never imports
+  torch; `latest.json` allows `tcn` and `lstm`. torch and scikit-learn became the package's own
+  dependencies (no version moved); the export gained `--emit-index-url`, and the hash test now
+  pins the header to PyPI then the CPU index. Train/serve through kept Parquet rows equals the
+  training code exactly, with and without blanks (`lstm` job); a leakage property; planted
+  mistakes caught. Boxes 2 and 3 ticked (owner's OK), the dry-run table on box 4.
+- **The dry run on a real day:** `scripts/model_dry_run.py` runs `run_daily` itself on
+  2026-12-08 through a read-only view of the private bucket, the pointer to `tcn_final.bin` in
+  memory only and the day's record hidden. 10 of 10 monitors, all finite, no padding, TCN 3.56
+  to 12.55 µg/m³ beside persistence 1.84 to 12.81; nothing written.
+- **mutmut** (WSL, `model`, `run`, `record`, `job`; 1,092 mutants, about 17 to 18 min a run,
+  two runs): every survivor in the new code killed by new tests (the file's bytes reach
+  `serve`; several wrong days named; a two-day window; the no-rows list; a dry run's fallback;
+  a lost race reports none; the exact log lines; `generated_at_utc`), eight replayed by hand.
+  Explained, 22 equivalents in `model.py`: `window_rows`' window-1 branch (`window > 1`, `>= 1`,
+  `or True`: zero past days either way) and `ignore_index` (the index is never read);
+  `padded_days`' `dtype` (float zeros give the same `int`); `model_forecasts`' `reset_index(drop)`
+  (`inputs_from` drops the column), the bool arrays' `dtype` (already bools; the empty case
+  returns earlier), the sort's `kind` and `astype(None)` (one row per monitor, categories always
+  sorted), `np.asarray`'s `dtype` (`Served` returns floats), `zip`'s `strict` (equal lengths by
+  construction). `record.encode`'s and `run._encode`'s `"UTF-8"` and `day_means`'
+  `index=None` are equivalent; `job.py`'s 25 are #211's explained fake-or-real edges. The 7
+  older real survivors in `run.py` (and `tz`) are #221.
+- **Files checked:** SPEC's tree gained `model.py`. The page's "How this forecast is made" is
+  fixed persistence text and `app.js` never reads `method`, so a promoted TCN would publish
+  under persistence's description: #224 filed, and the promotion waits for it (owner's choice).
+- **Filed** (owner's OK): #221 (`run.py`'s older survivors), #222 (the core suite over D-079's
+  43 s on `main`: 51.4 s median against this branch's 52.3 s, the PC quiet and runs
+  alternated), #224 (the page names the forecaster).
+
+### Traps found
+
+- **A truncated list read as the whole:** the run script printed `head -60` of mutmut's
+  results, and the first run's `job.py` survivors fell past it; the second run "found" them.
+  Read the full results file, never a capped printout.
+- **`--match-head-commit` needs the full hash:** a short one is refused (GraphQL), and the PR
+  stayed open; checked before retrying.
+- **A first timing on a busy PC exaggerates:** branch then main, three runs each, showed a 5 s
+  gap; alternated on a quiet PC, about 1 s.
+- **WSL's uv is below the floor:** prefix `uvx --from uv==0.13.9` (DEVELOPMENT.md), and copy
+  run scripts into the WSL home (a Windows short-name path wasn't found).
+- **Fixed page text is a claim too:** the method paragraph was true only while persistence was
+  the only forecaster. A change to who forecasts checks every reader-facing sentence about it.
+
+### Next
+
+1. Check the 12-08 06:00 run, the first on #223's code: a version-2 record for 2026-12-09 with
+   `method: persistence`, `model: null` and `persistence` beside it; `features.parquet` kept;
+   torch installed (about 42 s more); no watchdog alert.
+2. #224 (the page names the forecaster), then the promotion (`registry promote --apply`, the
+   dry run's pointer: `models/promoted/f2d6c1f09e2d…bin`, run `e3270f9e…`) on the owner's OK;
+   the next 06:00 run is the TCN's first live forecast and #212's first `--publish`, then
+   #29's second box. T29's 14 days count from it.
+3. #221 and #222 as fill-ins. The cut line is 2026-12-16.

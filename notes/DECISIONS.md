@@ -3087,6 +3087,13 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   - With the backfill frames once: the backfill file alone 9.5 to 6.5 s; the suite by file
     44.2 / 44.3 / 44.8 s, median **44.3 s**.
   - pytest-xdist 3.8.0 (2025-07-01) is still the latest release: groups still don't apply.
+- **Facts (2026-12-08, 09:57 to 10:08 CST, owner's PC up 31 min, WSL stopped; the same
+  measure, three rounds after a cold run each, the order turned each round):**
+  - The branch `d45b62c`: 48.8 / 50.2 / 49.6 s, median **49.6 s**, under the goal. `main`
+    `7915fd2`: 52.4 / 53.8 / 54.7 s, median **53.8 s**; the branch was faster in each round.
+  - The drift check `75a1201`: 44.8 / 45.8 / 45.9 s, median **45.8 s** against 40.4 s the
+    night before, so the PC ran about 13 % slower; `main` moved by the same 13 %. At the
+    night's speed the branch is about 43.7 s, near the 44.3 s above.
 - **Why:** the repeated imports were waste, paid twelve times for nothing, and removing them
   changes no check. What's left is the new features' own tests and the property tests that
   guard the "must never" rules (validation 19 s, forecast leakage 14.5 s, feature leakage

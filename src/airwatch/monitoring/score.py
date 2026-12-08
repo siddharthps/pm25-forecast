@@ -10,6 +10,9 @@ would miss its last hours.
 - **Score:** per monitor, forecast minus actual (positive = forecast too high) and its absolute
   value; for the city, the mean absolute error (MAE) and the mean error (bias) over the scored
   monitors. Values are kept unrounded; rounding is for the public file.
+- **Persistence beside the model** (#233, D-087): the score names the record's `method`, and a
+  version-2 record's persistence forecast is scored against the same actuals, so the retrain rule
+  compares both on the same monitor-days. Neither goes public: `history.json` lists its fields.
 - **Once per day:** a score is written create-only under `reports/scores/` and then reused, so a
   retry or a second run never changes it. A dry run computes and writes nothing.
 - Each run looks back a week, so a day missed by a failed run is scored by the next one. A failing
@@ -41,6 +44,7 @@ __all__ = [
     "due_days",
     "score_day",
     "score_due",
+    "score_due_collect",
     "score_key",
     "score_ready_at",
 ]
@@ -62,6 +66,11 @@ class ScoringError(ReportableError):
 
     The message names each day and its error's type, never the error's own message (#86).
     """
+
+    @classmethod
+    def of(cls, failures: Iterable[tuple[date, str]]) -> "ScoringError":
+        named = ", ".join(f"{day.isoformat()} ({kind})" for day, kind in failures)
+        return cls(f"couldn't score {named}")
 
 
 @dataclass(frozen=True)
@@ -88,6 +97,25 @@ def _encode(data: dict[str, Any]) -> bytes:
 
 def _mean(values: list[float]) -> float | None:
     return sum(values) / len(values) if values else None
+
+
+def _persistence(
+    kept: dict[str, Any], actuals: dict[str, tuple[float, int]]
+) -> dict[str, list[dict[str, Any]]]:
+    monitors = []
+    for f in sorted(kept["forecasts"], key=lambda f: f["site_id"]):
+        if f["site_id"] in actuals:
+            forecast = float(f["forecast_ug_m3"])
+            error = forecast - actuals[f["site_id"]][0]
+            monitors.append(
+                {
+                    "site_id": f["site_id"],
+                    "forecast_ug_m3": forecast,
+                    "error_ug_m3": error,
+                    "abs_error_ug_m3": abs(error),
+                }
+            )
+    return {"monitors": monitors}
 
 
 def build_score(
@@ -117,11 +145,12 @@ def build_score(
         else:
             no_actual.append({"site_id": site, "n_hours": hours_without.get(site, 0)})
     errors = [m["error_ug_m3"] for m in monitors]
-    return {
+    score = {
         "forecast_date": record["forecast_date"],
         "scored_at_utc": ensure_utc(scored_at).isoformat(),
         "actual_source": "airnow",
         "city_tz": record["city_tz"],
+        "method": record.get("method", "persistence"),
         "monitors": monitors,
         "no_actual": no_actual,
         "city": {
@@ -130,6 +159,9 @@ def build_score(
             "bias_ug_m3": _mean(errors),
         },
     }
+    if "persistence" in record:
+        score["persistence"] = _persistence(record["persistence"], actuals)
+    return score
 
 
 def score_day(  # noqa: PLR0913  (each argument is one injected edge or the run's context)
@@ -173,26 +205,26 @@ def score_day(  # noqa: PLR0913  (each argument is one injected edge or the run'
     return ScoreOutcome(day, "already_scored", json.loads(stored) if stored else score)
 
 
-def score_due(
+def score_due_collect(
     *,
     fetch_day: FetchDay,
     private: Store,
     sites: Iterable[str],
     now: Callable[[], datetime],
     write: bool,
-) -> list[ScoreOutcome]:
-    """Score every due day not yet scored; raise ScoringError at the end if any day failed."""
+) -> tuple[list[ScoreOutcome], tuple[tuple[date, str], ...]]:
+    """Score every due day not yet scored; return the outcomes and each failed day's error type."""
     at = now()
     wanted = tuple(sites)
     outcomes: list[ScoreOutcome] = []
-    failed: list[str] = []
+    failed: list[tuple[date, str]] = []
     for day in due_days(at):
         try:
             outcome = score_day(
                 day, fetch_day=fetch_day, private=private, sites=wanted, now=at, write=write
             )
         except Exception as exc:
-            failed.append(f"{day.isoformat()} ({type(exc).__name__})")
+            failed.append((day, type(exc).__name__))
             log.error("%s: scoring failed (%s)", day, type(exc).__name__)
             continue
         outcomes.append(outcome)
@@ -205,6 +237,21 @@ def score_due(
                 city["n_scored"],
                 "n/a" if city["mae_ug_m3"] is None else f"{city['mae_ug_m3']:.2f}",
             )
+    return outcomes, tuple(failed)
+
+
+def score_due(
+    *,
+    fetch_day: FetchDay,
+    private: Store,
+    sites: Iterable[str],
+    now: Callable[[], datetime],
+    write: bool,
+) -> list[ScoreOutcome]:
+    """Score every due day not yet scored; raise ScoringError at the end if any day failed."""
+    outcomes, failed = score_due_collect(
+        fetch_day=fetch_day, private=private, sites=sites, now=now, write=write
+    )
     if failed:
-        raise ScoringError("couldn't score " + ", ".join(failed))
+        raise ScoringError.of(failed)
     return outcomes

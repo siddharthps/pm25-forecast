@@ -397,3 +397,13 @@ def test_a_refusal_names_where_the_schema_failed(change: Any, where: str) -> Non
         PublishRefusedError, match=f"^latest schema: refused at {re.escape(where)}$"
     ):
         check_public(payload, "latest")
+
+
+def test_persistences_score_and_the_method_never_go_public() -> None:
+    """#233: the private score gains `method` and `persistence`; history.json is unchanged."""
+    kept = {"monitors": [{"site_id": A, "forecast_ug_m3": 9.0, "abs_error_ug_m3": 1.3}]}
+    plain = history_payload([record()], {"2026-11-21": _score()})
+    richer = history_payload(
+        [record()], {"2026-11-21": _score() | {"method": "tcn", "persistence": kept}}
+    )
+    assert richer == plain

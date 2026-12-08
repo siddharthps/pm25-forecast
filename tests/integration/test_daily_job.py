@@ -29,6 +29,7 @@ from airwatch.forecast.pointer import POINTER_KEY, PointerError
 from airwatch.forecast.publish import HISTORY_KEY, LATEST_KEY
 from airwatch.forecast.record import record_key, score_key
 from airwatch.forecast.run import NoForecastError
+from airwatch.monitoring import flags as monitoring_flags
 from airwatch.monitoring.compute import (
     MONTHLY_ALERT_MIN,
     MONTHLY_FREE_MIN,
@@ -659,3 +660,76 @@ def test_a_failing_model_issues_persistence_then_fails_after_scores_and_cams(
     assert object_versions(s3, PRIVATE, rows_key(TARGET)) == 1
     assert len(_ledger(s3)) == 1
     assert f"{TARGET}: model forecast failed (ModelForecastError)" in _messages(caplog)
+
+
+NOTE_KEY = "reports/flags/scoring/forecast_date=2026-11-24/note.json"
+
+
+def test_a_failed_score_writes_one_note_for_the_watchdog(s3: Any) -> None:
+    """#233: D-042's email for a failed scoring is a note the watchdog relays (D-087)."""
+    _job(s3, publish=True)
+    for _ in range(2):
+        with pytest.raises(ScoringError, match="2026-11-21"):
+            _later_job(s3, publish=True, fail={SCORED_DAY})
+    note = json.loads(S3Store(s3, PRIVATE).get(NOTE_KEY) or b"")
+    assert note["failed"] == [{"day": "2026-11-21", "error": "ConnectionError"}]
+    assert object_versions(s3, PRIVATE, NOTE_KEY) == 1
+    assert object_versions(s3, PRIVATE, cams_key(date(2026, 11, 24))) == 1
+    assert object_versions(s3, PRIVATE, record_key(date(2026, 11, 24))) == 1
+
+
+def test_a_dry_run_with_a_failed_score_writes_no_note(s3: Any) -> None:
+    _job(s3, publish=True)
+    with pytest.raises(ScoringError):
+        _later_job(s3, publish=False, fail={SCORED_DAY})
+    assert object_versions(s3, PRIVATE, NOTE_KEY) == 0
+
+
+def test_a_scored_run_judges_the_rule_and_writes_no_note(s3: Any) -> None:
+    _job(s3, publish=True)
+    outcome = _later_job(s3, publish=True)
+    assert outcome.flags is not None
+    assert outcome.flags.settled_through == SCORED_DAY
+    assert (outcome.flags.retrain, outcome.flags.note, outcome.flags.written) == ((), None, ())
+
+
+def _failing_flags(*_: Any, **__: Any) -> Any:
+    raise ConnectionError("S3 unreachable at s3://private/reports/flags")
+
+
+def test_a_flags_failure_fails_the_run_last_never_its_forecast_scores_or_cams(
+    s3: Any, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    _job(s3, publish=True)
+    monkeypatch.setattr(monitoring_flags, "check", _failing_flags)
+    with (
+        caplog.at_level(logging.ERROR, logger="airwatch"),
+        pytest.raises(JobFailedError, match="daily job failed: ConnectionError"),
+    ):
+        _later_job(s3, publish=True)
+    assert object_versions(s3, PRIVATE, score_key(SCORED_DAY)) == 1
+    assert object_versions(s3, PRIVATE, cams_key(date(2026, 11, 24))) == 1
+    history = json.loads(S3Store(s3, PUBLIC).get(HISTORY_KEY) or b"")
+    assert any("score" in d for d in history["days"])
+    assert len(_ledger(s3)) == 2
+    assert "2026-11-24: flags failed (ConnectionError)" in _messages(caplog)
+    assert not any("s3://" in r.getMessage() for r in caplog.records)
+
+
+def test_a_failed_score_and_a_flags_failure_raise_the_scoring_error(
+    s3: Any, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    _job(s3, publish=True)
+    monkeypatch.setattr(monitoring_flags, "check", _failing_flags)
+    with caplog.at_level(logging.ERROR, logger="airwatch"), pytest.raises(ScoringError):
+        _later_job(s3, publish=True, fail={SCORED_DAY})
+    assert "2026-11-24: flags failed (ConnectionError)" in _messages(caplog)
+    assert len(_ledger(s3)) == 2
+
+
+def test_the_note_is_a_key_the_role_may_write(s3: Any) -> None:
+    _job(s3, publish=True)
+    with pytest.raises(ScoringError):
+        _later_job(s3, publish=True, fail={SCORED_DAY})
+    assert NOTE_KEY.startswith(tuple(_infra_private_prefixes()))
+    assert object_versions(s3, PRIVATE, NOTE_KEY) == 1

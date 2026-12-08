@@ -4179,5 +4179,5 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
    the run time with the model loaded, no alert. Then #29's second box on the owner's OK; T29's
    14 days count from it.
 2. #230: merge on green CI with the owner's go; then this records PR.
-3. LEARNING.md Step 90 (#222 and the timing method), then T24 (#30, weekly drift and flags).
-   The cut line is 2026-12-16.
+3. T24 (#30, weekly drift and flags). LEARNING.md's Steps 90 (#222) and 91 (the promotion)
+   are written. The cut line is 2026-12-16.

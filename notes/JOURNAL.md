@@ -4105,3 +4105,32 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
 1. Check the 12-08 06:00 run, as the late entry's Next 1.
 2. If it's clean, the promotion on the owner's OK, as the late entry's Next 2.
 3. #222 (the core suite's speed) as the last fill-in. The cut line is 2026-12-16.
+
+## 2026-12-07 close: #229 merged, #222 measured and built, its PR waits (CST, 22:10 to 22:50)
+
+- **#229** (the later records) merged on the owner's go, CI green.
+- **#222** (branch `222-core-suite-speed`, `d45b62c`, pushed; no PR yet): measured, two owner
+  choices (both the recommended options), built. The facts are D-085's: `75a1201` 40.4 s
+  against `main` 47.5 s on the same night; the growth is #211's and #212's new tests plus
+  about 180 others; each of the 12 workers paid moto's and boto's first-use imports (about
+  3 s each, watchdog and daily-job tests, already so at D-079). **D-085:** `--dist loadfile`
+  (45.6 against 47.7 s), the backfill tests' fake frames built once per worker, and a 50 s
+  goal (D-079's rule over 44.3 s). The config test failed first on the old mode.
+- **Not done:** the last box, three quiet runs under 50 s. At about 22:38 the whole PC slowed
+  by about 20 % under load (`loadgroup` 47.7 s became 57 to 58 s; the branch 53 to 55 s), the
+  clock normal at idle (108 % of base). Side by side the branch stayed about 3.5 s faster, but
+  no absolute number from then counts. The worktree `../pm25-timing-75a1201` stays for the
+  re-timing.
+
+### Traps found
+
+- **A PC can slow 20 % within a quarter-hour:** a run alone at 22:39 read as the change being
+  slower. Time A against B in turns, in the same minutes, before reading any absolute number.
+
+### Next
+
+1. Check the 12-08 06:00 run (the late entry's Next 1), then the promotion on the owner's OK.
+2. #222: on a quiet PC, more than 30 min after boot, three rounds of the branch alternating
+   with `main` (`75a1201` too, for D-085's drift check). Median under 50 s: the PR with those
+   numbers in D-085's Facts; otherwise the numbers go to the owner first.
+3. LEARNING.md Step 90 once #222 settles. The cut line is 2026-12-16.

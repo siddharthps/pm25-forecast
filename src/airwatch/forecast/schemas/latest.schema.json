@@ -1,13 +1,62 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "latest.json: the public forecast for one day (T7, D-036)",
+  "$comment": "allOf pins each method's forecaster to names.py's words (#224); test_publish keeps them equal",
   "type": "object",
+  "allOf": [
+    {
+      "if": { "properties": { "method": { "const": "lstm" } } },
+      "then": {
+        "properties": {
+          "forecaster": {
+            "properties": {
+              "name": { "const": "a long short-term memory network (LSTM)" },
+              "description": {
+                "const": "a recurrent neural network, trained on past years of EPA monitor data and weather, that reads each monitor's recent days of PM2.5, weather forecasts and the time of year one day after another"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "method": { "const": "persistence" } } },
+      "then": {
+        "properties": {
+          "forecaster": {
+            "properties": {
+              "name": { "const": "persistence (tomorrow like the last full day)" },
+              "description": {
+                "const": "each monitor's forecast is its average PM2.5 over the last complete day, the standard baseline that better models must beat"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "method": { "const": "tcn" } } },
+      "then": {
+        "properties": {
+          "forecaster": {
+            "properties": {
+              "name": { "const": "a temporal convolutional network (TCN)" },
+              "description": {
+                "const": "a convolutional neural network, trained on past years of EPA monitor data and weather, that reads each monitor's recent days of PM2.5, weather forecasts and the time of year through filters that never look ahead in time"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
   "additionalProperties": false,
   "required": [
     "version",
     "forecast_date",
     "issued_at_utc",
     "method",
+    "forecaster",
     "preliminary",
     "aqi_source",
     "aqi_scale",
@@ -19,7 +68,16 @@
     "version": { "const": 2 },
     "forecast_date": { "$ref": "#/$defs/date" },
     "issued_at_utc": { "$ref": "#/$defs/utc" },
-    "method": { "enum": ["persistence", "lstm", "tcn"] },
+    "method": { "enum": ["lstm", "persistence", "tcn"] },
+    "forecaster": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "description"],
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" }
+      }
+    },
     "preliminary": { "const": true },
     "aqi_source": { "type": "string", "maxLength": 80 },
     "aqi_scale": {

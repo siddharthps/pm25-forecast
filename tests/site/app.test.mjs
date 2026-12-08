@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import {
   colorFor,
   DATA_BASE,
   dataBase,
+  forecasterText,
   forecastHeading,
   formatDate,
   formatIssued,
@@ -129,6 +131,30 @@ test("monitors sharing an AQI are listed by concentration, then site ID, as the 
 test("a category's colours come from the scale table", () => {
   assert.deepEqual(colorFor("Moderate", SCALE), { color: "#ffff00", textColor: "#000000" });
   assert.equal(colorFor("Not a category", SCALE), null);
+});
+
+test("the method paragraph names the forecaster the day's data names", () => {
+  assert.equal(
+    forecasterText({
+      name: "persistence (tomorrow like the last full day)",
+      description: "each monitor's forecast is its average PM2.5 over the last complete day",
+    }),
+    "The forecaster is persistence (tomorrow like the last full day): each monitor's forecast is its average PM2.5 over the last complete day.",
+  );
+  assert.equal(
+    forecasterText({ name: "a temporal convolutional network (TCN)", description: "a network" }),
+    "The forecaster is a temporal convolutional network (TCN): a network.",
+  );
+});
+
+test("a day without a named forecaster names none, never a guessed one", () => {
+  assert.equal(forecasterText(undefined), "");
+});
+
+test("the page holds no fixed description of any forecaster", () => {
+  const html = readFileSync(new URL("../../site/index.html", import.meta.url), "utf8");
+  assert.match(html, /<span id="forecaster"><\/span>/);
+  assert.doesNotMatch(html, /last complete day|persistence/i);
 });
 
 test("a failed load says what happened and what to do", () => {

@@ -9,11 +9,13 @@
 import json
 import re
 from datetime import date, timedelta
+from pathlib import Path
 from typing import Any
 
 import pytest
 
 from airwatch.aqi import aqi_scale
+from airwatch.evaluation.names import DESCRIPTIONS, describe, display
 from airwatch.forecast.publish import (
     HISTORY_KEY,
     LATEST_KEY,
@@ -58,6 +60,13 @@ def test_the_latest_payload() -> None:
         "forecast_date": "2026-11-21",
         "issued_at_utc": "2026-11-20T12:00:00+00:00",
         "method": "persistence",
+        "forecaster": {
+            "name": "persistence (tomorrow like the last full day)",
+            "description": (
+                "each monitor's forecast is its average PM2.5 over the last complete day, "
+                "the standard baseline that better models must beat"
+            ),
+        },
         "preliminary": True,
         "aqi_source": "EPA-403/B-26-003 (May 2026)",
         "city": {
@@ -163,6 +172,65 @@ def test_a_model_record_publishes_its_forecast_and_keeps_the_rest_private(method
     assert payload["method"] == method
     assert payload["forecasts"] == public_payload(record())["forecasts"]
     assert {"model", "persistence"}.isdisjoint(payload)
+
+
+@pytest.mark.parametrize("method", sorted(DESCRIPTIONS))
+def test_the_payload_names_the_forecaster_that_issued_the_day(method: str) -> None:
+    """#224: the page reads who spoke from the payload, from names.py, never fixed text."""
+    payload = public_payload(record() | {"method": method})
+    assert payload["forecaster"] == {"name": display(method), "description": describe(method)}
+    check_public(payload, "latest")
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        pytest.param(lambda p: p.pop("forecaster"), id="no forecaster"),
+        pytest.param(
+            lambda p: p["forecaster"].update(name="a gradient-boosted model"), id="a name off it"
+        ),
+        pytest.param(
+            lambda p: p["forecaster"].update(name=display("tcn")),
+            id="another forecaster's name",
+        ),
+        pytest.param(
+            lambda p: p["forecaster"].update(description=describe("tcn")),
+            id="another forecaster's description",
+        ),
+        pytest.param(lambda p: p["forecaster"].update(key="tcn"), id="a field off the list"),
+    ],
+)
+def test_the_schema_refuses_a_forecaster_that_did_not_issue_the_day(change: Any) -> None:
+    payload = public_payload(record())
+    change(payload)
+    with pytest.raises(PublishRefusedError, match="schema"):
+        check_public(payload, "latest")
+
+
+def test_the_schema_lists_each_daily_forecaster_as_names_py_has_it() -> None:
+    """The schema can't import names.py, so this keeps its copy equal to the one home."""
+    schema = _latest_schema()
+    assert schema["properties"]["method"]["enum"] == sorted(DESCRIPTIONS)
+    pinned = {
+        rule["if"]["properties"]["method"]["const"]: rule["then"]["properties"]["forecaster"]
+        for rule in schema["allOf"]
+    }
+    assert pinned == {
+        key: {
+            "properties": {
+                "name": {"const": display(key)},
+                "description": {"const": describe(key)},
+            }
+        }
+        for key in DESCRIPTIONS
+    }
+
+
+def _latest_schema() -> dict[str, Any]:
+    root = Path(__file__).resolve().parents[3]
+    path = root / "src" / "airwatch" / "forecast" / "schemas" / "latest.schema.json"
+    schema: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    return schema
 
 
 def test_publish_refuses_before_writing_anything() -> None:

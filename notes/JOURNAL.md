@@ -4188,3 +4188,85 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
 2. This records PR (`records-12-07-close`, three sessions' entries) on the owner's go.
 3. T24 (#30, weekly drift and flags). LEARNING.md's Steps 90 (#222) and 91 (the promotion)
    are written. The cut line is 2026-12-16.
+
+## 2026-12-08 midday: T24 scoped and split, #232 merged (CST, 10:30 to 12:30)
+
+- **Start:** the morning entry's Next 3, T24 (#30). Scoped with the owner one decision at a
+  time, each the recommended option:
+  1. Evidently through a compatibility stub, for pandas 3.1 (D-086).
+  2. The watchdog Lambda relays flags: the pipeline only writes flag files to S3 `reports/`;
+     the watchdog writes a "sent" marker first, then emails (SNS) and opens a GitHub issue.
+  3. Drift runs as its own weekly Prefect deployment, Mondays before the watchdog's 08:00
+     check, with its own requirements file; the daily run never installs Evidently.
+  4. The drift rule: any one column at or over its calibrated threshold flags (D-086).
+  5. The retrain rule: model and persistence scored on the same monitor-days; a 30-day pooled
+     MAE over model-issued days only, at least 20 of them; "worse" is strictly greater; a flag
+     on the 14th compared day in a row that is worse, once per streak; a day without a
+     comparison neither adds to nor breaks the streak.
+  6. The weekly report goes public now: a private dated copy first, then `drift/latest.html`
+     in the public bucket with D-025's "preliminary, not validated" banner and the secret
+     scan; the page links it only after go-live.
+  7. A scoring failure is an email only, no issue, through the same relay.
+  8. Five sub-issues, opened as #232 to #236; a comment on #30 links them.
+
+  Points 2, 3 and 5 to 7 get their D-entries in #233 to #236.
+- **#232** (PR #237, `b17f24e`, merged on the owner's go 18:24 UTC):
+  - Evidently 0.7.23 in a `drift` group, its own CI job **Evidently tests**, the marker guard
+    extended to it;
+  - `monitoring/drift.py` (the rule), `drift_calibrate.py` (about 9 min on 12 CPUs) and the
+    frozen `drift_thresholds.json`;
+  - six module-scoped warning filters (D-067) and D-086.
+- **Checks:**
+  - core suite 1690 passed, median of 3 runs 43.7 s;
+  - a 5.8 s slowdown from collection-time imports was found and removed first;
+  - mutmut: 111 survivors down to 9 equivalents. They are listed in PR #237 with why each
+    changes nothing.
+
+### Traps found
+
+- **Evidently 0.7.23 fails at import on pandas 3.1**: pandas removed
+  `infer_dtype_from_object`. The stub restores only the name, and a test fails once a release
+  no longer needs it.
+- **A leakage property that can't fail:** with test periods ending before 2025, removing the
+  date guard changed nothing. The periods now reach into 2025 on purpose, and a test asserts
+  windows are skipped.
+- **A result compared only with itself pins nothing:** `calibrate`'s summary was checked only
+  by the property test, so 53 mutants of its keys and counts survived. Pin outputs to known
+  values.
+- **Evidently guesses column types:** with 40 numeric monitor codes and no explicit
+  definition, it drops the monitor from the report; with few distinct whole numbers, it calls
+  a numeric column categorical. Always pass the `DataDefinition`.
+- **Every xdist worker imports every test file** (`loadfile`), so an import at the top of a test
+  file costs once per worker: scipy moved into a fixture.
+- **Generated files on Windows:** `write_text` wrote the thresholds JSON with CRLF and the
+  hook failed. Write bytes.
+- **The Write tool on a path that already exists replaces it:** a "new"
+  `test_warning_filters.py` overwrote D-067's tests. `git status` showed `M`, and they were
+  restored.
+- **A Bash heredoc halves backslashes in TOML regexes:** edit such lines with the Edit tool.
+- **mutmut in WSL:** WSL's uv is below the pyproject floor (use
+  `uvx --from uv==0.13.9 uv`), and a rerun must restore `pyproject.toml` before narrowing
+  `only_mutate`.
+- **Evidently warns on a dry month:** when `precip_total` is zero on all 28 days (196 of the
+  calibration's 2134 windows), the legacy dataset-drift code's `np.corrcoef` divides by a zero
+  spread: numpy warns twice ("invalid value encountered in divide", 760 lines in all). The
+  correlation matrix feeds only Evidently's display, never the column distances: a fresh rerun
+  after the merge matched the committed thresholds byte for byte (501 s). Phoenix's dry season
+  will show it in #234's weekly log.
+- **The ruleset is named `protect-main`** in the API, not "Protect main". Main's enforced
+  checks come from `gh api repos/<repo>/rules/branches/main`.
+
+### Next
+
+1. Check the 12-09 06:00 run, the TCN's first live forecast and #212's first `--publish`:
+   - `method: tcn`, `model` named, persistence beside it;
+   - `latest.json`'s `forecaster` is the TCN's;
+   - the run time with the model loaded;
+   - no alert.
+
+   Then #29's second box on the owner's OK; T29's 14 days count from it.
+2. Owner: add **Evidently tests** to `protect-main`'s required checks. It was not there at the
+   merge.
+3. This records PR (`records-12-08-midday`), on the owner's go.
+4. #233: persistence scored beside the model, the retrain rule and the scoring-failure note.
+   LEARNING.md's Step 92 (#232) is written. The cut line is 2026-12-16.

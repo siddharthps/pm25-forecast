@@ -149,6 +149,7 @@ T14 weather → T12b validation (rest) → T15 features → T16 CV harness + bas
   (both measured 2026-12-05 UTC, D-077, #189; in `results.json` by #197; closed 2026-12-05)
 - [ ] T23: Select the headline by the frozen rule, then promote it into the daily forecast
 - [ ] T24: Weekly Evidently drift + flags (email + GitHub issue)
+  (split 2026-12-08: #232 to #236; #232 merged #237, D-086)
 - [ ] T25: Page: per-monitor map + track-record charts, **second on the cut line**
 - [ ] T26: AQS re-scoring of past forecasts, **third on the cut line**
 

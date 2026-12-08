@@ -8,6 +8,7 @@
 """
 
 import json
+import logging
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -207,7 +208,9 @@ def test_a_failed_validation_leaves_the_day_unscored_for_a_later_run() -> None:
 
 
 def test_a_day_not_yet_settled_is_refused() -> None:
-    with pytest.raises(sc.NotSettledError):
+    with pytest.raises(
+        sc.NotSettledError, match=r"^2026-11-21: scored from 2026-11-23T12:00:00\+00:00$"
+    ):
         sc.score_day(
             DAY,
             fetch_day=Fetch({DAY: _actuals()}),
@@ -270,3 +273,112 @@ def test_the_score_file_is_byte_stable() -> None:
     _score(store, Fetch({DAY: _actuals()}))
     raw = store.get(sc.score_key(DAY)) or b""
     assert raw == (json.dumps(json.loads(raw), indent=2, sort_keys=True) + "\n").encode()
+
+
+PERSISTED = {SITES[0]: 11.0, SITES[1]: 4.0}
+
+
+def _v2_record(method: str = "tcn", persisted: dict[str, float] | None = None) -> dict[str, Any]:
+    kept = PERSISTED if persisted is None else persisted
+    return _record() | {
+        "version": 2,
+        "method": method,
+        "persistence": {
+            "forecasts": [
+                {"site_id": s, "forecast_ug_m3": v, "n_hours": 24} for s, v in sorted(kept.items())
+            ],
+            "no_forecast": [],
+        },
+    }
+
+
+def test_persistence_is_scored_beside_the_issued_forecast_on_the_same_actuals() -> None:
+    actuals = {SITES[0]: (10.0, 24), SITES[1]: (5.5, 20)}
+    score = sc.build_score(_v2_record(), actuals, {}, READY)
+    assert score["method"] == "tcn"
+    assert score["persistence"] == {
+        "monitors": [
+            {
+                "site_id": SITES[0],
+                "forecast_ug_m3": 11.0,
+                "error_ug_m3": 1.0,
+                "abs_error_ug_m3": 1.0,
+            },
+            {
+                "site_id": SITES[1],
+                "forecast_ug_m3": 4.0,
+                "error_ug_m3": -1.5,
+                "abs_error_ug_m3": 1.5,
+            },
+        ]
+    }
+    assert [m["abs_error_ug_m3"] for m in score["monitors"]] == [1.0, 2.0]
+
+
+def test_a_persistence_forecast_without_an_actual_is_left_out() -> None:
+    score = sc.build_score(_v2_record(), {SITES[1]: (5.5, 20)}, {SITES[0]: 9}, READY)
+    assert [m["site_id"] for m in score["persistence"]["monitors"]] == [SITES[1]]
+
+
+def test_a_version_1_record_scores_as_before() -> None:
+    actuals = {SITES[0]: (10.0, 24), SITES[1]: (5.5, 20)}
+    before = sc.build_score(_record(), actuals, {}, READY)
+    assert "persistence" not in before
+    assert before["method"] == "persistence"
+    assert {k: v for k, v in before.items() if k != "method"} == {
+        "forecast_date": DAY.isoformat(),
+        "scored_at_utc": READY.isoformat(),
+        "actual_source": "airnow",
+        "city_tz": str(PHOENIX),
+        "monitors": [
+            {
+                "site_id": SITES[0],
+                "forecast_ug_m3": 9.0,
+                "actual_ug_m3": 10.0,
+                "error_ug_m3": -1.0,
+                "abs_error_ug_m3": 1.0,
+                "n_hours": 24,
+            },
+            {
+                "site_id": SITES[1],
+                "forecast_ug_m3": 7.5,
+                "actual_ug_m3": 5.5,
+                "error_ug_m3": 2.0,
+                "abs_error_ug_m3": 2.0,
+                "n_hours": 20,
+            },
+        ],
+        "no_actual": [],
+        "city": {"n_scored": 2, "mae_ug_m3": 1.5, "bias_ug_m3": 0.5},
+    }
+
+
+def test_collecting_returns_each_failed_day_and_its_error_type() -> None:
+    earlier = DAY - timedelta(days=1)
+    store = _store(DAY, earlier)
+    fetch = Fetch({earlier: _actuals(day=earlier)}, fail={DAY})
+    outcomes, failures = sc.score_due_collect(
+        fetch_day=fetch, private=store, sites=SITES, now=lambda: READY, write=True
+    )
+    assert failures == ((DAY, "ConnectionError"),)
+    assert [o.day for o in outcomes if o.status == "scored"] == [earlier]
+    assert store.get(sc.score_key(DAY)) is None
+
+
+def test_the_scoring_error_names_days_and_types_only() -> None:
+    error = sc.ScoringError.of(((DAY, "ConnectionError"), (DAY - timedelta(days=2), "KeyError")))
+    assert str(error) == "couldn't score 2026-11-21 (ConnectionError), 2026-11-19 (KeyError)"
+
+
+def test_each_new_score_logs_its_day_status_count_and_mae(caplog: pytest.LogCaptureFixture) -> None:
+    earlier = DAY - timedelta(days=1)
+    store = _store(DAY, earlier)
+    fetch = Fetch({DAY: _actuals(), earlier: _actuals({SITES[0]: 3, SITES[1]: 0}, day=earlier)})
+    with caplog.at_level(logging.INFO, logger="airwatch"):
+        _score(store, fetch)
+        _score(store, fetch)
+    mae = json.loads(store.get(sc.score_key(DAY)) or b"")["city"]["mae_ug_m3"]
+    assert [r.getMessage() for r in caplog.records if r.name == sc.__name__] == [
+        f"2026-11-21: scored, 2 monitor(s), MAE {mae:.2f} µg/m³",
+        "2026-11-20: scored, 0 monitor(s), MAE n/a µg/m³",
+    ]

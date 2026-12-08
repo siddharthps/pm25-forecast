@@ -8,17 +8,14 @@ import json
 import logging
 import re
 import traceback
-from collections.abc import Iterator
 from contextlib import nullcontext
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
-import boto3
 import pandas as pd
 import pytest
-from moto import mock_aws
 
 from airwatch.config import Settings
 from airwatch.features.build import FEATURES_VERSION
@@ -60,18 +57,6 @@ from tests.unit.forecast.fakes import (
 
 RUN = "0f8c2a5e-6a3b-4b9e-9a51-3d2f0c7e1b44"
 NOW = ISSUE_AT + timedelta(minutes=4)
-
-
-@pytest.fixture
-def s3() -> Iterator[Any]:
-    with mock_aws():
-        client = boto3.client("s3", region_name="us-east-1")
-        for bucket in (PRIVATE, PUBLIC):
-            client.create_bucket(Bucket=bucket)
-            client.put_bucket_versioning(
-                Bucket=bucket, VersioningConfiguration={"Status": "Enabled"}
-            )
-        yield client
 
 
 def _job(  # noqa: PLR0913  (each argument is one injected edge or a setting)

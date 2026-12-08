@@ -159,8 +159,8 @@ pm25-forecast/                 new public repo (D-002, D-017); package name `air
 │   │                          (the promoted model's forecast, D-084), schemas/ (D-036)
 │   ├── monitoring/            compute.py (Prefect minutes ledger), score.py (daily scoring, D-042),
 │   │                          drift.py (the weekly drift rule), drift_calibrate.py (its frozen
-│   │                          thresholds), evidently_compat.py (Evidently on pandas 3.1; D-086);
-│   │                          flags.py is a target
+│   │                          thresholds), evidently_compat.py (Evidently on pandas 3.1; D-086),
+│   │                          retrain.py (the retrain rule), flags.py (create-once flag files; D-087)
 │   ├── flows/                 Prefect flows (thin wrappers that call the modules above)
 │   ├── watchdog/              handler.py (the backup-trigger Lambda; stdlib + boto3 only), build.py (its zip; D-041)
 │   ├── devtools/              comments.py (the comment ban, D-037), docs_check.py (the docs rules, D-043)

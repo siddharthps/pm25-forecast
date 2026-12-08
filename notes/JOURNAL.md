@@ -4070,3 +4070,38 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
    on the owner's OK; the 12-09 06:00 run is the TCN's first live forecast and #212's first
    `--publish`, then #29's second box and #224's last. T29's 14 days count from it.
 3. #221 and #222 as fill-ins. The cut line is 2026-12-16.
+
+## 2026-12-07 later: #227 and #221 merged (CST, 21:35 to 22:10)
+
+- **Start:** the late entry's Next 3 (owner's choice: #221 over #222; Next 1 and 2 wait for the
+  12-08 run).
+- **#227** (the late records, with #224's other files) merged on the owner's go, CI green.
+- **#221** (PR #228, `ece9fdc`, owner's go: merge on clean mutmut and CI), tests only in
+  `tests/unit/forecast/test_run_mutants.py`:
+  - `run_daily` 7 (`TooEarlyError(None)`): the exact too-early message.
+  - 23, 24, 28 (the reuse log line's day, `published`, text): the exact line, publishing and
+    dry.
+  - 76, 77 (the `published_after_issue` key): the saved report's `airnow_rows_dropped` item
+    under that name.
+  - 66 (`tz=None` to `run_checks`): **not equivalent.** In `run_daily` the zone reaches only
+    `_coverage`'s month bounds (no `reference` is passed), and `None` falls back to the process
+    zone, so a month-end day splits at the wrong midnight and its gap is dated the wrong month.
+    Killed with 30 Nov, a 17-hour monitor and the process zone in Kiritimati (POSIX).
+  - Each planted by hand in WSL fails exactly its own test; all pass unplanted.
+  - mutmut on `run.py` (631 s each): `main` 9 survivors, the branch 2. **The equivalents:**
+    `day_means`' `itertuples(index=None)` (pandas reads it as falsy, like `False`: no index
+    column) and `_encode`'s `"UTF-8"` (codec names ignore case). The other 111 are `main()`'s
+    `no tests`, as before.
+
+### Traps found
+
+- **A test that fails unplanted kills every mutant:** the first zone test failed on `main`'s
+  code too (its fake rows were published on 11-20, before 30 Nov's hours, which the schema
+  refuses), so it "killed" all seven. Run a new mutant test unplanted, where it runs (WSL for
+  a POSIX-only one), before trusting its kills.
+
+### Next
+
+1. Check the 12-08 06:00 run, as the late entry's Next 1.
+2. If it's clean, the promotion on the owner's OK, as the late entry's Next 2.
+3. #222 (the core suite's speed) as the last fill-in. The cut line is 2026-12-16.

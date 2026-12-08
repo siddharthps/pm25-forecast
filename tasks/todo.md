@@ -100,10 +100,10 @@ line** (2026-12-16) · **D: Complete**.
 | [#201](https://github.com/siddharthps/pm25-forecast/issues/201) | Save each variant's per-row CV forecasts, so a row subset is a re-score (fill-in, D-050; at the next rerun of the six) | #196's reruns, 2026-12-06 | C |
 | [#206](https://github.com/siddharthps/pm25-forecast/issues/206) | The LSTM guard's teardown check fails mutmut's clean run (#195 follow-up; merged #210, 2026-12-06) | #29's mutmut run, 2026-12-06 | C |
 | [#207](https://github.com/siddharthps/pm25-forecast/issues/207) | The headline's final fit by D-082, as a promotable file (split 2026-12-06: #211, #212; merged #213, 2026-12-06: `data/models/tcn_final.bin`) | #29 (T23), 2026-12-06 | C |
-| [#208](https://github.com/siddharthps/pm25-forecast/issues/208) | Readable model names on the page and chart (the headline shows `tcn`) | #29 (T23), 2026-12-06 | C |
+| [#208](https://github.com/siddharthps/pm25-forecast/issues/208) | Readable model names on the page and chart (the headline shows `tcn`; merged #219, 2026-12-07: `evaluation/names.py`, the `model_name` macro) | #29 (T23), 2026-12-06 | C |
 | [#211](https://github.com/siddharthps/pm25-forecast/issues/211) | Keep each day's feature rows, with a 28-day backfill (D-083; kept beside the records; merged #214, 2026-12-07 UTC; first daily-kept day 2026-12-08, backfill applied 2026-12-07) | #207's scoping, 2026-12-06 | C |
-| [#212](https://github.com/siddharthps/pm25-forecast/issues/212) | Forecast with the promoted model in the daily run (the TCN on Prefect Managed; torch timed first) | #207's scoping, 2026-12-06 | C |
-| [#216](https://github.com/siddharthps/pm25-forecast/issues/216) | Backfill dry run reports 0 days already kept (fill-in, D-050) | #211's backfill check, 2026-12-07 | C |
+| [#212](https://github.com/siddharthps/pm25-forecast/issues/212) | Forecast with the promoted model in the daily run (the TCN on Prefect Managed; torch timed 2026-12-07: about +42 s a run, it fits D-011; branch `212-promoted-model-daily-run`) | #207's scoping, 2026-12-06 | C |
+| [#216](https://github.com/siddharthps/pm25-forecast/issues/216) | Backfill dry run reports 0 days already kept (fill-in, D-050; merged #218, 2026-12-07) | #211's backfill check, 2026-12-07 | C |
 
 The **State** column is a snapshot. GitHub is the source of truth, and this column is not kept in
 sync.

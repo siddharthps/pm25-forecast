@@ -4,7 +4,8 @@ The window the sequence models read (D-075) needs days the daily job never built
 them: each AirNow local day is fetched again once and counted by measurement time
 (`daily.as_measured`, the stand-in), the GFS archive is fetched once a site for the whole span,
 and each day goes through `daily.daily_rows` flagged `backfilled`. A day already kept is never
-rewritten. A dry run (the default) writes nothing; `--apply` acts.
+rewritten. A dry run (the default) writes nothing; `--apply` acts. A dry run still reads which
+days are kept, so it counts what `--apply` would keep and what it would find already kept (#216).
 """
 
 from __future__ import annotations
@@ -27,7 +28,7 @@ if TYPE_CHECKING:
 
     from airwatch.forecast.record import Store
 
-__all__ = ["BACKFILL_DAYS", "BackfillError", "Outcome", "backfill", "first_daily_day"]
+__all__ = ["BACKFILL_DAYS", "BackfillError", "Outcome", "backfill", "first_daily_day", "summary"]
 
 log = logging.getLogger(__name__)
 
@@ -42,6 +43,9 @@ class BackfillError(ReportableError):
 
 @dataclass(frozen=True)
 class Outcome:
+    """A run's days and rows; `kept` is the days kept, or in a dry run the days `--apply`
+    would keep, and `already` the days found kept before the run."""
+
     first_daily: date
     days: list[date]
     kept: int
@@ -89,11 +93,22 @@ def backfill(  # noqa: PLR0913  (each injected edge and the run's context)
     for target in days:
         rows = daily.daily_rows(stand_in, weather, target, sites=sites, tz=tz, backfilled=True)
         built += len(rows)
-        if not apply:
-            continue
-        created, _ = daily.keep_rows(store, target, rows)
+        if apply:
+            created, _ = daily.keep_rows(store, target, rows)
+        else:
+            created = store.get(daily.rows_key(target)) is None
         kept, already = (kept + 1, already) if created else (kept, already + 1)
     return Outcome(first, days, kept, already, built)
+
+
+def summary(out: Outcome, *, apply: bool) -> str:
+    """The run's one log line: what it kept, or in a dry run what `--apply` would keep."""
+    head = (
+        f"backfill {out.days[0]} to {out.days[-1]} before {out.first_daily}: {out.rows} rows built"
+    )
+    if apply:
+        return f"{head}, {out.kept} days kept, {out.already} already kept"
+    return f"{head}, {out.kept} days to keep, {out.already} already kept (dry run, nothing written)"
 
 
 def main(argv: Sequence[str] | None = None) -> int:  # pragma: no cover  (real edges only)
@@ -128,17 +143,7 @@ def main(argv: Sequence[str] | None = None) -> int:  # pragma: no cover  (real e
             tz=settings.city_tz,
             apply=args.apply,
         )
-    mode = "kept" if args.apply else "dry run, nothing kept"
-    log.info(
-        "backfill %s to %s before %s: %d rows built, %d days kept, %d already (%s)",
-        out.days[0],
-        out.days[-1],
-        out.first_daily,
-        out.rows,
-        out.kept,
-        out.already,
-        mode,
-    )
+    log.info("%s", summary(out, apply=args.apply))
     return 0
 
 

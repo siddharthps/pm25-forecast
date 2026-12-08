@@ -5,6 +5,7 @@ shown as a visible placeholder, so pages need no filter (filters clash with tabl
 """
 
 import json
+from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -23,8 +24,45 @@ JSON = st.recursive(
 )
 
 
-def _env(project_dir: Path) -> SimpleNamespace:
-    return SimpleNamespace(variables={}, filters={}, project_dir=str(project_dir))
+class _Env(SimpleNamespace):
+    """Zensical's env as `define_env` uses it: variables, filters, macros and `macro()`."""
+
+    def macro(self, fn: Callable[..., object], name: str | None = None) -> None:
+        self.macros[name or fn.__name__] = fn
+
+
+def _env(project_dir: Path) -> _Env:
+    return _Env(variables={}, filters={}, macros={}, project_dir=str(project_dir))
+
+
+def _model_name(tmp_path: Path) -> Callable[..., object]:
+    (tmp_path / "results").mkdir()
+    (tmp_path / "results" / "results.json").write_text("{}", "utf-8")
+    env = _env(tmp_path)
+    define_env(env)
+    fn: Callable[..., object] = env.macros["model_name"]
+    return fn
+
+
+@pytest.mark.parametrize(
+    ("args", "shown"),
+    [
+        (("tcn",), "a temporal convolutional network (TCN)"),
+        (("tcn", "short"), "TCN"),
+        (("persistence", "short"), "Persistence"),
+        ((PENDING,), PENDING),
+        ((PENDING, "short"), PENDING),
+    ],
+)
+def test_model_name_shows_a_forecaster_by_name_or_the_placeholder(
+    tmp_path: Path, args: tuple[str, ...], shown: str
+) -> None:
+    assert _model_name(tmp_path)(*args) == shown
+
+
+def test_model_name_fails_the_build_on_an_unknown_forecaster(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match=r"^unknown_forecaster: gru$"):
+        _model_name(tmp_path)("gru")
 
 
 def test_results_file_becomes_the_results_variable(tmp_path: Path) -> None:

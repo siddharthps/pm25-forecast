@@ -118,6 +118,28 @@ jobs:
       - name: LSTM tests
         run: uv run --frozen pytest -m lstm -n 0
 
+  evidently:
+    # The drift report's tests: Evidently costs about 5 s to import, so they run outside the
+    # core suite (D-086), as the MLflow and LSTM tests do (D-068, D-075).
+    name: Evidently tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        with:
+          version: "0.13.9"
+          enable-cache: true
+
+      - name: Install exactly what uv.lock says
+        run: uv sync --frozen
+
+      - name: Evidently tests
+        run: uv run --frozen pytest -m evidently -n 0
+
   docs:
     name: Docs build and links
     runs-on: ubuntu-latest

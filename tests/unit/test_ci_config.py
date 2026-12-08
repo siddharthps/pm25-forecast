@@ -302,3 +302,21 @@ def test_the_lstm_tests_run_in_their_own_ci_job() -> None:
     runs = [s.get("run", "") for s in jobs[0]["steps"]]
     assert "uv sync --frozen" in runs
     assert "uv run --frozen pytest -m lstm -n 0" in runs
+
+
+def test_the_evidently_tests_run_in_their_own_ci_job() -> None:
+    """D-086: the drift report's tests import Evidently (about 5 s) and run on every PR,
+    outside the core suite."""
+    jobs = [j for j in load_yaml(CI)["jobs"].values() if j.get("name") == "Evidently tests"]
+    assert len(jobs) == 1, "ci.yml needs exactly one job named 'Evidently tests' (D-086)"
+    runs = [s.get("run", "") for s in jobs[0]["steps"]]
+    assert "uv sync --frozen" in runs
+    assert "uv run --frozen pytest -m evidently -n 0" in runs
+
+
+def test_the_daily_run_never_installs_evidently() -> None:
+    """D-086: Evidently is the `drift` group, which `--no-dev` leaves out of the daily export."""
+    text = (ROOT / "requirements" / "prefect-run.txt").read_text(encoding="utf-8")
+    names = {m.group(1).lower() for m in re.finditer(r"^([A-Za-z0-9_.-]+)==", text, re.M)}
+    assert "prefect" in names, "the export's package lines no longer parse"
+    assert "evidently" not in names

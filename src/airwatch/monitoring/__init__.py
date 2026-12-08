@@ -1,1 +1,1 @@
-"""Monitoring: the compute ledger now; scoring, drift and flags later (SPEC § Structure)."""
+"""Monitoring: the compute ledger, daily scoring, the drift rule; flags later (SPEC § Structure)."""

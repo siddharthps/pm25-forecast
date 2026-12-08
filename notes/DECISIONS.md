@@ -394,7 +394,9 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
   - Automatic retraining: needs a safe promotion rule and uses up the free quota. Deferred to V2.
   - Daily scoring only: rejected because it skips Evidently, a learning goal.
 - **Status:** Active. *2026-11-20 (T10, D-042):* daily scoring is built. Each day is scored on
-  the T+2 morning against settled AirNow data, and its score goes public in `history.json`.
+  the T+2 morning against settled AirNow data, and its score goes public in `history.json`. *2026-12-08
+  (#232, D-086):* the weekly drift rule and its thresholds are set (any one of 17 columns over
+  a threshold calibrated on 2009–2024); the weekly job is #234.
 
 ---
 
@@ -2355,6 +2357,8 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 - **Alternatives (offered, not chosen):** cap SQLAlchemy below 2.1 for the whole project (it
   would also move the daily job's Prefect from 2.1.9 to 2.0.58); an older MLflow.
 - **Status:** Active, temporary. 2026-12-01. Ends when an MLflow release includes #27467.
+  *2026-12-08 (#232, D-086):* six more test-only filters, for Evidently's dependencies, follow
+  the same rule (each scoped to the third-party module raising it); the test lists all seven.
 
 ---
 
@@ -3102,6 +3106,72 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 - **Alternatives (offered, not chosen):** keep `loadgroup`; keep 43 s and hunt more seconds
   (likely in the property tests); 46 s (about 4 % headroom: one task's tests break it).
 - **Status:** Active. 2026-12-08. Refines D-071 (the mode) and D-079 (the goal's number).
+
+---
+
+## D-086 · 2026-12-08 · The weekly drift rule: Evidently with a stub, thresholds from our history (#232)
+
+- **Decision (owner's choices, 2026-12-08, each the recommended option):**
+  1. **Evidently through a compatibility stub.** Evidently 0.7.23, the newest release, fails at
+     import on pandas 3.1 (the lock has 3.1.1): pandas removed
+     `pandas.core.dtypes.common.infer_dtype_from_object`, which Evidently's legacy column-type
+     test imports. `monitoring/evidently_compat.py` puts the name back as a function that raises
+     `NotImplementedError`, never over a real one, and turns Evidently's telemetry off for the
+     process (`DO_NOT_TRACK` and `ITERATIVE_DO_NOT_TRACK`, read at send time) before it loads.
+     A test fails once an Evidently release imports without the stub: remove it then.
+  2. **Evidently stays out of the daily run.** It is the `drift` dependency group, which `dev`
+     includes; the daily export (`--no-dev`) is unchanged. Its tests carry the `evidently`
+     marker (about 5 s to import) and run in their own CI job, *Evidently tests*, as MLflow's
+     and the LSTM's do (D-068, D-075); `tests/lstm_guard.py` fails an unmarked test that loads it.
+  3. **The drift rule** (`monitoring/drift.py`): each week, the last 28 days of live inputs
+     against the same season (within 44 days of the window's middle, across the turn of the
+     year; a 29 February middle falls on 28 February in other years) of the training years.
+     The columns are the 6 PM and 10 weather inputs and the monitor mix (calendar excluded,
+     D-013), by Evidently's normed Wasserstein distance (numbers) and Jensen-Shannon distance
+     (the monitor). A column drifts at or over its own threshold (`>=`, Evidently's
+     comparison); **any one drifted column is a flag**. A window short of 20 days isn't scored.
+  4. **The thresholds** (`monitoring/drift_thresholds.json`, written by
+     `monitoring/drift_calibrate.py` from 2009–2024 only): each column's 99th percentile of the
+     ERA5 windows ending 2016–2020, against the same season of the years before each window.
+     A weather column is raised to the GFS-archive windows' own 99th percentile (February to
+     July 2024) when that is higher, because the live run feeds GFS forecasts where training
+     had ERA5 (D-077); PM and the monitor never are. **Frozen:** never re-tuned after a live
+     result; a change is a new D-entry.
+  5. **Test-only warning filters, scoped to the third-party modules raising them** (D-029's
+     one exception): six warnings from Evidently, plotly and litestar on pandas 3.1, each by
+     message, category and module, so the same warning from our code still fails
+     (`tests/unit/test_warning_filters.py`). One is raised while Python compiles Evidently's
+     `text_match.py`, so its module is the file's path; it shows only on a fresh install.
+- **Facts (2026-12-08, development data only, no 2025 row):**
+  - Evidently's import on pandas 3.1.1 fails with the name above (upstream issue 1974, fix PR
+    1978 unreviewed for six weeks; no upstream commit since 2026-09-10). Stubbed on 3.1.1
+    against unpatched on 3.0.6, three 28-day windows: 51 of 54 values identical, the other 3
+    (the monitor's distance) within 1e-16.
+  - Evidently's defaults (threshold 0.1, half the columns): **100 % of 469 normal weeks
+    flagged** (2016–2024, either window, either reference), yet °F temperatures caught 0 %
+    of the time. All 10 monitors share one city's weather, so a window holds about one
+    independent sample a day.
+  - The calibration (`drift_thresholds.json`; Evidently 0.7.23; 8 min 40 s on 12 CPUs): 260
+    ERA5 and 25 GFS windows (1 GFS window short); raised for GFS: wind speed, u, v and
+    pressure. Flag rates on held-apart windows, ERA5 2021–2024 (209) and GFS August to
+    December 2024 (22): no change **4.3 % and 9.1 %**; °F, pressure ×100, RH as a fraction and
+    weather +1 SD 100 %; PM ×2 77 % and 91 %; PM ×1.3 13 % and 14 %; one monitor's PM at zero
+    4.3 % and 9.1 %, no better than chance: that fault is value validation's, not drift's.
+  - The same study in scipy (reproducing Evidently's distance to 3 decimals) gave ≥ 2 columns:
+    2 % and 0 % false alarms but single-column breaks caught 5–18 %; the 7-day window: 23 %
+    false alarms on GFS weeks.
+- **Why:** v1's drift check fired almost every time and was ignored (D-013); measured here,
+  the defaults would do the same. A threshold means something only against the noise of the
+  sample it's applied to, so each comes from our own normal windows, and the rule is judged by
+  both its false alarms and the breaks it catches. One column is enough because a unit slip
+  usually hits one source; a false alarm every few months costs a review, and D-013 already
+  has a drift flag confirmed on review before any retraining.
+- **Alternatives (offered, not chosen):** hold pandas below 3.1 project-wide (it moves pandas
+  under the TCN's first live days); drop Evidently for scipy (drops a learning goal); ≥ 2
+  columns over; Evidently's defaults.
+- **Status:** Active. 2026-12-08. Refines D-013 (the weekly drift check) and D-067 (the
+  ignored warnings). The weekly job,
+  the flag file and the relay are #234 and #235.
 
 ---
 

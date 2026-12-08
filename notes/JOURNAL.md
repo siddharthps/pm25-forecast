@@ -4270,3 +4270,56 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
 3. This records PR (`records-12-08-midday`), on the owner's go.
 4. #233: persistence scored beside the model, the retrain rule and the scoring-failure note.
    LEARNING.md's Step 92 (#232) is written. The cut line is 2026-12-16.
+
+## 2026-12-08 afternoon: #233 merged, #239 and #240 opened (CST, 12:30 to 14:35)
+
+- **Start:** the midday entry's Next 2 to 4. The owner added **Evidently tests** to
+  `protect-main` (now 7 required checks). The midday records PR #238 merged (`295c541`).
+- **#232's boxes** ticked with an evidence comment (owner's OK). A fresh calibration rerun
+  after the merge (501 s) matched the committed thresholds byte for byte.
+- **#239** (fill-in, owner's choice): the calibration's 760 numpy warnings come from Evidently's
+  legacy `np.corrcoef` when `precip_total` is zero all 28 days (196 of 2134 windows). While
+  tracing it, a gap: a `NaN` distance never flags (`NaN >= t` is false).
+- **#233** (PR #241, `26a300d`, merged on the owner's go): persistence scored beside the
+  model, the retrain rule, create-once flag files and the scoring note (D-087). Settled with
+  the owner along the way: a day is judged only once every earlier due day is settled. A
+  fallback day isn't judged at all (recorded in D-087).
+  - 24 planted mistakes caught.
+  - mutmut: 53 survivors, 21 killed. The 32 left are equivalent, listed in PR #241.
+  - Suite: medians of 3 alternating with `main`, 49.85 s against 48.76 s.
+- **#240** (fill-in, owner's choice): offline tests for the job's four real-edge builders
+  (`_real_s3`, `_real_fetch`, `_real_cams`, `_real_gfs`). Correction to an earlier claim:
+  bucket names are passed in `_run` and are covered by the moto tests.
+
+### Traps found
+
+- **One big test file sets the suite's time** under `loadfile`. `test_daily_job.py` alone
+  takes 47.5 s, so seven moto tests added there cost 5.8 s. In their own file they cost 1.1 s.
+  Put new slow tests in a new file.
+- **`-x` under xdist exits 2 (interrupted), not 1,** on the first failure. A plant script
+  that reads exit 1 as "caught" reported every catch as a miss.
+- **The Bash heredoc halved backslashes twice more,** in a Python plant script and in a test
+  line (`\n`). Write such files with the Write tool.
+- **The same mutant can be real in one module and equivalent in another:** `tz=None` to
+  `run_checks` was real in `run.py` (#221, the report is saved). It is equivalent in
+  `score.py`, where only hard failures matter and the zone feeds WARN and INFO findings.
+- **Scores written before #233 have no `method`:** they count as persistence days, and a test
+  pins it.
+
+### Next
+
+1. Check the 12-09 06:00 run, the TCN's first live forecast and #212's first `--publish`:
+   - `method: tcn`, `model` named, persistence beside it;
+   - `latest.json`'s `forecaster` is the TCN's;
+   - the new score, if any, has `method` and `persistence`;
+   - the run logs "retrain rule judged through";
+   - the run time with the model loaded;
+   - no alert.
+
+   Then #29's second box on the owner's OK; T29's 14 days count from it. Log in to AWS fresh
+   first (the 09:30 login ended about 17:30).
+2. #234: the weekly drift deployment and its report (the owner OKs the reference upload and
+   runs `prefect deploy --all`).
+3. Then #235 (the relay; the owner makes the token and runs Terraform) and #236 (the drill).
+   #239 and #240 are fill-ins after the cut line's work. LEARNING.md's Steps 92 and 93 are
+   written. The cut line is 2026-12-16.

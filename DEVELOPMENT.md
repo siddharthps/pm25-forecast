@@ -69,6 +69,9 @@ On 2026-12-08 UTC, #212's four (`forecast/model.py`, `run.py`, `record.py`, `job
 mutants, the TCN's train/serve tests included) about 17 to 18 min. On 2026-12-08 UTC, #224's
 one (`forecast/publish.py`; 329 mutants) about 7 min. On 2026-12-08 UTC, #221's one
 (`forecast/run.py`; 538 mutants, 111 of them `main()`'s `no tests`) about 10.5 min.
+On 2026-12-08 UTC, #232's three (`evidently_compat.py`, `drift.py`, `drift_calibrate.py`; 542
+mutants) about 8 min; #233's four (`score.py`, `retrain.py`, `flags.py`, `job.py`; 932 mutants, 62
+of them `job.py`'s real edges' `no tests`) 15 to 17 min.
 A fixture shared by several tests
 (`scope="module"`) credits only the first test using it, so mutmut runs no other test on its
 mutants: keep fixtures per test in mutated modules' tests. To run only the modules a change touched,

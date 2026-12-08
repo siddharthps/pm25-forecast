@@ -4,18 +4,41 @@
   Chicago at the issue time, so a dropped zone shows (POSIX only: WSL, CI and mutmut).
 - A day's mean uses its local day's hours only: the next day's first hour is excluded.
 - The record and the run's files are byte-stable: sorted keys, two-space indent, one newline.
+
+#221 (#212's run left them): a too-early run's exact message, the reuse log line, the saved
+report's `published_after_issue` count under that name, and the coverage check's months on
+Phoenix's calendar (the run's `tz`). `day_means`' `itertuples(index=None)` and `_encode`'s
+`"UTF-8"` are equivalent (falsy as `False`; the same codec), noted in the journal.
 """
 
+import json
+import logging
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 import pytest
 
 from airwatch.forecast import record as rec
-from airwatch.forecast.run import _encode, day_means, latest_target_day, plan_for
+from airwatch.forecast.run import (
+    TooEarlyError,
+    _encode,
+    day_means,
+    latest_target_day,
+    plan_for,
+    run_daily,
+)
+from airwatch.observations.schema import concat_hourly
 from airwatch.validation.checks import Window, run_checks
 from tests.process_zone import CAN_MOVE_ZONE, SKIP_REASON, process_zone
-from tests.unit.forecast.fakes import ISSUE_AT, PHOENIX, SITES, TARGET
+from tests.unit.forecast.fakes import (
+    ISSUE_AT,
+    PHOENIX,
+    SITES,
+    TARGET,
+    MemoryStore,
+    fetcher,
+    observed_day,
+)
 from tests.unit.validation.helpers import concat, frame, varying
 
 EAST = "Pacific/Kiritimati"
@@ -82,6 +105,75 @@ def test_the_next_days_first_hour_never_joins_a_days_mean_or_its_hour_count() ->
     assert valid[full][0] == pytest.approx(sum(varying(24)) / 24)
     assert valid[full][1] == 24
     assert missing == {short: 17}
+
+
+def _run(private: MemoryStore, *, now: datetime, publish: bool = True, late: int = 0) -> Any:
+    rows = observed_day()
+    if late:
+        rows = concat_hourly([rows, observed_day(available_at=ISSUE_AT).iloc[:late]])
+    return run_daily(
+        TARGET,
+        fetch_day=fetcher(rows),
+        private=private,
+        public=MemoryStore(),
+        now=lambda: now,
+        tz=PHOENIX,
+        sites=SITES,
+        publish=publish,
+    )
+
+
+def test_a_run_before_the_issue_time_names_the_day_and_the_time_it_waits_for() -> None:
+    with pytest.raises(TooEarlyError) as caught:
+        _run(MemoryStore(), now=ISSUE_AT - timedelta(seconds=1))
+    assert str(caught.value) == "2026-11-21: issue time 2026-11-20T12:00:00+00:00 not reached"
+
+
+@pytest.mark.parametrize("publish", [True, False], ids=["publishing", "dry"])
+def test_a_reused_record_logs_its_day_and_whether_it_was_published(
+    publish: bool, caplog: pytest.LogCaptureFixture
+) -> None:
+    private = MemoryStore()
+    _run(private, now=ISSUE_AT)
+    with caplog.at_level(logging.INFO, logger="airwatch.forecast.run"):
+        _run(private, now=ISSUE_AT, publish=publish)
+    assert caplog.messages[-1] == f"2026-11-21: record exists; reused (published: {publish})"
+
+
+def test_the_saved_report_counts_hours_published_after_the_issue_under_their_name() -> None:
+    private = MemoryStore()
+    _run(private, now=ISSUE_AT, late=3)
+    report = json.loads(private.objects[rec.report_key(TARGET)])
+    dropped = next(f for f in report["findings"] if f["rule"] == "airnow_rows_dropped")
+    assert dropped["items"] == [{"reason": "published_after_issue", "rows": 3}]
+    assert dropped["count"] == 3
+
+
+@zone_moves
+def test_the_saved_coverage_gap_is_counted_on_phoenixs_month_never_the_process_zones() -> None:
+    """30 Nov is one Phoenix day in one month, 24 hours expected. In Kiritimati's zone the
+    month turns 3 hours into it, so a dropped zone splits it and dates the gap December."""
+    target = date(2026, 12, 2)
+    last_of_month = date(2026, 11, 30)
+    issue_at = plan_for(target).issue_at_utc
+    rows = observed_day(
+        {SITES[1]: 17}, day=last_of_month, available_at=issue_at - timedelta(hours=3)
+    )
+    with process_zone(EAST):
+        private = MemoryStore()
+        run_daily(
+            target,
+            fetch_day=fetcher(rows, day=last_of_month),
+            private=private,
+            public=MemoryStore(),
+            now=lambda: issue_at,
+            tz=PHOENIX,
+            sites=SITES,
+            publish=True,
+        )
+    report = json.loads(private.objects[rec.report_key(target)])
+    gap = next(f for f in report["findings"] if f["rule"] == "coverage_gap")
+    assert gap["items"] == [{"site_id": SITES[1], "month": "2026-11", "hours": 17, "expected": 24}]
 
 
 @pytest.mark.parametrize("encode", [_encode, rec.encode], ids=["run", "record"])

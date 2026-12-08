@@ -24,6 +24,7 @@ from airwatch.config import Settings
 from airwatch.features.build import FEATURES_VERSION
 from airwatch.features.daily import daily_rows, decode_rows, rows_key
 from airwatch.forecast.job import JobFailedError, daily_job
+from airwatch.forecast.model import ModelFallbackError
 from airwatch.forecast.pointer import POINTER_KEY, PointerError
 from airwatch.forecast.publish import HISTORY_KEY, LATEST_KEY
 from airwatch.forecast.record import record_key, score_key
@@ -49,6 +50,7 @@ from tests.unit.forecast.fakes import (
     SITES,
     TARGET,
     CamsFetcher,
+    FakeServed,
     GfsFetcher,
     HistoryFetcher,
     fetcher,
@@ -82,6 +84,7 @@ def _job(  # noqa: PLR0913  (each argument is one injected edge or a setting)
     model_required: bool = False,
     history: Any = None,
     gfs: GfsFetcher | None = None,
+    served: FakeServed | None = None,
 ) -> Any:
     return daily_job(
         Settings(
@@ -100,6 +103,7 @@ def _job(  # noqa: PLR0913  (each argument is one injected edge or a setting)
         fetch_weather=gfs or GfsFetcher(),
         now=lambda: NOW,
         sites=SITES,
+        serve=lambda _: served or FakeServed(),
     )
 
 
@@ -573,3 +577,85 @@ def test_every_key_the_job_writes_is_one_its_role_may_write(s3: Any) -> None:
     assert public
     assert [k for k in private if not k.startswith(tuple(prefixes))] == []
     assert [k for k in public if not k.endswith(".json")] == []
+
+
+MODEL_FILE = b"a promoted model file"
+
+
+def _promote(s3: Any) -> None:
+    sha = hashlib.sha256(MODEL_FILE).hexdigest()
+    key = f"models/promoted/{sha}.bin"
+    private = S3Store(s3, PRIVATE)
+    private.put(key, MODEL_FILE)
+    body = {
+        "version": 1,
+        "model_key": key,
+        "sha256": sha,
+        "features_version": FEATURES_VERSION,
+        "method": "tcn",
+        "mlflow_run_id": "run",
+        "promoted_at_utc": "2026-12-08T18:00:00Z",
+    }
+    private.put(POINTER_KEY, json.dumps(body).encode())
+
+
+def _stored_record(s3: Any) -> Any:
+    return json.loads(S3Store(s3, PRIVATE).get(record_key(TARGET)) or b"null")
+
+
+def test_a_promoted_model_forecasts_from_the_rows_kept_this_morning(s3: Any) -> None:
+    """D-084: the model reads the rows the job built; persistence is kept beside it."""
+    _promote(s3)
+    outcome = _job(s3, publish=True)
+    record = _stored_record(s3)
+    assert outcome.run.fallback is None
+    assert record["method"] == "tcn"
+    assert [f["site_id"] for f in record["forecasts"]] == sorted(SITES)
+    assert {f["padded_days"] for f in record["forecasts"]} == {2}
+    assert len(record["persistence"]["forecasts"]) == len(SITES)
+    latest = json.loads(S3Store(s3, PUBLIC).get(LATEST_KEY) or b"null")
+    assert latest["method"] == "tcn"
+
+
+def test_a_dry_run_forecasts_with_the_model_from_rows_it_never_kept(s3: Any) -> None:
+    _promote(s3)
+    outcome = _job(s3, publish=False)
+    assert outcome.run.record["method"] == "tcn"
+    assert object_versions(s3, PRIVATE, rows_key(TARGET)) == 0
+    assert object_versions(s3, PRIVATE, record_key(TARGET)) == 0
+
+
+def test_a_rows_failure_with_a_model_issues_persistence_then_fails_the_run(s3: Any) -> None:
+    """D-084: the page still gets a forecast; the run still fails (the rows' own error)."""
+    _promote(s3)
+    with pytest.raises(JobFailedError, match="daily job failed: ConnectionError"):
+        _job(s3, publish=True, gfs=GfsFetcher(fail=True))
+    record = _stored_record(s3)
+    assert record["method"] == "persistence"
+    assert record["model"]["fallback"] == "no_feature_rows"
+    assert object_versions(s3, PUBLIC, LATEST_KEY) == 1
+    assert object_versions(s3, PRIVATE, cams_key(TARGET)) == 1
+    assert len(_ledger(s3)) == 1
+
+
+def test_a_failing_model_issues_persistence_then_fails_after_scores_and_cams(
+    s3: Any, caplog: pytest.LogCaptureFixture
+) -> None:
+    _promote(s3)
+    with (
+        caplog.at_level(logging.ERROR, logger="airwatch"),
+        pytest.raises(
+            ModelFallbackError,
+            match=(
+                f"^{TARGET}: the model's forecast fell back to persistence "
+                r"\(model_failed: ModelForecastError\)$"
+            ),
+        ),
+    ):
+        _job(s3, publish=True, served=FakeServed(bad=True))
+    assert _stored_record(s3)["method"] == "persistence"
+    assert object_versions(s3, PUBLIC, LATEST_KEY) == 1
+    assert object_versions(s3, PRIVATE, cams_key(TARGET)) == 1
+    assert object_versions(s3, PRIVATE, rows_key(TARGET)) == 1
+    assert len(_ledger(s3)) == 1
+    assert f"{TARGET}: model forecast failed (ModelForecastError)" in _messages(caplog)

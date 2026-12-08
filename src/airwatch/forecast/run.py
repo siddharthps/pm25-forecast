@@ -1,4 +1,4 @@
-"""The daily persistence forecast (#13, T6): issue, validate, record once, then publish.
+"""The daily forecast (#13, T6; #212): issue, validate, record once, then publish.
 
     cd ~/code/pm25-forecast
     uv run python -m airwatch.forecast.run                         # dry run: writes nothing
@@ -12,6 +12,12 @@ Rules (D-009 clarification, D-019, D-033, D-034):
 - Only AirNow rows published before the issue time are used (D-064). AirNow rewrites each
   hourly file for about 7.7 hours, so a late run drops the rewritten hours and counts them.
 - A monitor without a valid D-1 is listed with its hour count. No monitor at all: no record.
+- **The promoted model** (D-066, D-084): checked before any fetch (pointer, sha256, the file
+  loads and holds the pointer's model), else the run refuses. It forecasts from the target
+  day's feature rows (`feature_rows`, built this morning; else their kept copy) and the kept
+  days before. The record issues its forecast with persistence's kept beside it. If it can't
+  forecast at all, the record issues persistence and the outcome names the fallback, so the
+  job fails the run after its other steps. No pointer: persistence, as before.
 - Order: validation report, then the hard-failure stop, then the **record (at most once)**, then
   the public file. An existing record is reused, never recomputed, so a retry after any failure
   publishes the recorded forecast.
@@ -34,13 +40,21 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 
 from airwatch.errors import ReportableError
-from airwatch.forecast.pointer import PointerError, load_model
+from airwatch.forecast.model import (
+    Serve,
+    ServedModel,
+    model_forecasts,
+    serve_promoted,
+    window_rows,
+)
+from airwatch.forecast.pointer import Pointer, load_model
 from airwatch.forecast.publish import publish as publish_latest
 from airwatch.forecast.publish import publish_history
 from airwatch.forecast.record import Store, build_record, record_key, report_key, write_once
 from airwatch.logutil import configure
 from airwatch.observations.aqs import daily_means
 from airwatch.timeutil import ISSUE_TZ, ensure_utc, issue_time_utc, local_day_window_utc
+from airwatch.training.sequence import load_model_file
 from airwatch.validation.checks import Window, run_checks
 from airwatch.validation.report import build_report
 
@@ -85,6 +99,7 @@ class RunOutcome:
     status: Status
     record: dict[str, Any]
     published: bool
+    fallback: str | None = None
 
 
 def plan_for(target_day: date) -> Plan:
@@ -150,6 +165,38 @@ def _publish_all(public: Store, private: Store, record: dict[str, Any]) -> bool:
     return latest
 
 
+def _model_day(
+    served: ServedModel,
+    private: Store,
+    target_day: date,
+    feature_rows: pd.DataFrame | None,
+    sites: Sequence[str],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], str | None]:
+    """The model's forecasts and the monitors it missed, or why it couldn't forecast at all."""
+    try:
+        rows = window_rows(private, target_day, feature_rows, window=served.setting["window"])
+        forecasts, missing = model_forecasts(served, rows, target_day, sites)
+    except Exception as exc:
+        log.error("%s: model forecast failed (%s)", target_day, type(exc).__name__)
+        return [], [], f"model_failed: {type(exc).__name__}"
+    if not forecasts:
+        log.error("%s: no feature rows for the model", target_day)
+        return [], missing, "no_feature_rows"
+    return forecasts, missing, None
+
+
+def _model_block(pointer: Pointer, served: ServedModel, fallback: str | None) -> dict[str, Any]:
+    return {
+        "model_key": pointer.model_key,
+        "sha256": pointer.sha256,
+        "method": pointer.method,
+        "features_version": pointer.features_version,
+        "mlflow_run_id": pointer.mlflow_run_id,
+        "setting": dict(served.setting),
+        "fallback": fallback,
+    }
+
+
 def run_daily(  # noqa: PLR0913  (each argument is one injected edge or the run's context)
     target_day: date,
     *,
@@ -161,10 +208,13 @@ def run_daily(  # noqa: PLR0913  (each argument is one injected edge or the run'
     sites: Sequence[str],
     publish: bool,
     model_required: bool = False,
+    feature_rows: pd.DataFrame | None = None,
+    serve: Serve = load_model_file,
 ) -> RunOutcome:
     """One daily run. `publish=False` is a dry run: it computes, and writes nothing anywhere.
 
-    After an existing record's reuse and before any fetch, the model pointer is checked (D-066).
+    After an existing record's reuse and before any fetch, the promoted model is checked and
+    loaded (D-066, D-084).
     """
     plan = plan_for(target_day)
     started = ensure_utc(now())
@@ -179,11 +229,7 @@ def run_daily(  # noqa: PLR0913  (each argument is one injected edge or the run'
         return RunOutcome("already_recorded", record, published)
 
     loaded = load_model(private, required=model_required)
-    if loaded is not None:
-        raise PointerError(
-            f"model_forecast_not_wired: {loaded[0].method} is promoted; "
-            "model forecasts start in T23"
-        )
+    promoted = (loaded[0], serve_promoted(*loaded, serve)) if loaded is not None else None
 
     hourly, drops = fetch_day(plan.observed_day)
     hourly, late = drop_after_issue(hourly, plan.issue_at_utc)
@@ -201,7 +247,18 @@ def run_daily(  # noqa: PLR0913  (each argument is one injected edge or the run'
         private.put(report_key(target_day), _encode(report))
     result.raise_if_failed()
 
-    forecasts, missing = persistence(result.clean, plan.observed_day, tz, sites)
+    persisted, persisted_missing = persistence(result.clean, plan.observed_day, tz, sites)
+    method, forecasts, missing = "persistence", persisted, persisted_missing
+    model: dict[str, Any] | None = None
+    fallback: str | None = None
+    if promoted is not None:
+        pointer, served = promoted
+        model_forecast, model_missing, fallback = _model_day(
+            served, private, target_day, feature_rows, sites
+        )
+        model = _model_block(pointer, served, fallback)
+        if fallback is None:
+            method, forecasts, missing = pointer.method, model_forecast, model_missing
     if not forecasts:
         raise NoForecastError(f"{target_day}: no monitor has a valid {plan.observed_day}")
     record = build_record(
@@ -214,22 +271,32 @@ def run_daily(  # noqa: PLR0913  (each argument is one injected edge or the run'
         no_forecast=missing,
         validation=result,
         inputs={"rows": result.rows_in, "dropped_published_after_issue": late, "drops": drops},
+        method=method,
+        model=model,
+        persistence={"forecasts": persisted, "no_forecast": persisted_missing},
     )
     if not publish:
-        log.info("%s: dry run, %d monitor(s) forecast; nothing written", target_day, len(forecasts))
-        return RunOutcome("dry_run", record, published=False)
+        log.info(
+            "%s: dry run, %s, %d monitor(s) forecast; nothing written",
+            target_day,
+            method,
+            len(forecasts),
+        )
+        return RunOutcome("dry_run", record, published=False, fallback=fallback)
 
     created, record = write_once(private, record)
     published = _publish_all(public, private, record)
     log.info(
-        "%s: %s, %d monitor(s), %d without a valid day (published: %s)",
+        "%s: %s, %s, %d monitor(s), %d without a forecast (published: %s)",
         target_day,
         "recorded" if created else "another run's record reused",
+        record["method"],
         len(record["forecasts"]),
         len(record["no_forecast"]),
         published,
     )
-    return RunOutcome("recorded" if created else "already_recorded", record, published)
+    status: Status = "recorded" if created else "already_recorded"
+    return RunOutcome(status, record, published, fallback if created else None)
 
 
 def failure_line(target: date, exc: BaseException) -> str:
@@ -274,6 +341,9 @@ def main(argv: Sequence[str] | None = None) -> int:  # pragma: no cover  (real e
         except Exception as exc:
             log.error(failure_line(target, exc))
             return 1
+    if outcome.fallback is not None:
+        log.error("%s: %s, fell back to persistence (%s)", target, outcome.status, outcome.fallback)
+        return 1
     log.info("%s: %s", target, outcome.status)
     return 0
 

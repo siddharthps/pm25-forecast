@@ -3,7 +3,7 @@
 `models/production.json` names the promoted model file, its SHA-256 and the feature version it
 was trained on. No pointer: the run keeps persistence, unless a model is required (from T23).
 A pointer with a bad format, another feature version, a missing model file or a file whose
-SHA-256 differs refuses the run, and so does a valid one until T23 wires model forecasts in.
+SHA-256 differs refuses the run. A valid one forecasts (#212, D-084: `test_run_model.py`).
 """
 
 import hashlib
@@ -171,16 +171,6 @@ def test_a_hash_mismatch_stops_the_daily_run_before_anything_is_written() -> Non
     assert fetch.calls == 0  # type: ignore[attr-defined]
     assert sorted(private.objects) == sorted([KEY, POINTER_KEY])
     assert public.objects == {}
-
-
-def test_a_valid_pointer_is_refused_until_model_forecasts_are_wired_in() -> None:
-    private = store_with(pointer())
-    with pytest.raises(
-        PointerError,
-        match=r"^model_forecast_not_wired: ridge is promoted; model forecasts start in T23$",
-    ):
-        run(private)
-    assert sorted(private.objects) == sorted([KEY, POINTER_KEY])
 
 
 def test_a_required_model_without_a_pointer_stops_the_daily_run() -> None:

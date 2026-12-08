@@ -19,7 +19,7 @@
     "version": { "const": 2 },
     "forecast_date": { "$ref": "#/$defs/date" },
     "issued_at_utc": { "$ref": "#/$defs/utc" },
-    "method": { "enum": ["persistence"] },
+    "method": { "enum": ["persistence", "lstm", "tcn"] },
     "preliminary": { "const": true },
     "aqi_source": { "type": "string", "maxLength": 80 },
     "aqi_scale": {

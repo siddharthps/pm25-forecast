@@ -3,10 +3,11 @@
 This is what the Prefect flow calls. It builds the real edges (S3 through the run's federated AWS
 credentials, AirNow's public hourly files, live GFS) unless a test hands in fakes, and then:
 
-0. keeps the target day's feature rows, built at issue time (D-083, #211). Until a model reads
-   them (#212), a failure here is logged by type and held: the run goes on, and fails after its
-   last step, so the forecast is never held up by it;
-1. runs the forecast (recorded and published once);
+0. keeps the target day's feature rows, built at issue time (D-083, #211). A failure here is
+   logged by type and held: the run goes on, and fails after its last step;
+1. runs the forecast (recorded and published once). A promoted model reads this morning's rows;
+   without them, or if its forecast fails, the day issues persistence (D-084) and the run fails
+   after its last step (`ModelFallbackError`), so the page still gets a forecast;
 2. scores every settled day not yet scored, and rebuilds `history.json` so the new scores go
    public. That happens even if a day failed to score, so the others still appear. Scoring comes
    after the forecast, so a scoring failure can never stop or undo that morning's forecast;
@@ -32,12 +33,14 @@ import pandas as pd
 from airwatch.config import Settings
 from airwatch.errors import ReportableError
 from airwatch.features.daily import DayOutcome, FetchWeather, keep_day
+from airwatch.forecast.model import ModelFallbackError, Serve
 from airwatch.forecast.publish import publish_history
 from airwatch.forecast.run import RunOutcome, latest_target_day, run_daily
 from airwatch.monitoring.compute import MONTHLY_ALERT_MIN, MONTHLY_FREE_MIN, Usage, record_run
 from airwatch.monitoring.score import ScoreOutcome, score_due
 from airwatch.observations.sites import TRAINING_SITES
 from airwatch.storage import S3Store
+from airwatch.training.sequence import load_model_file
 from airwatch.weather.cams_save import FetchCams, SaveOutcome, save_cams
 
 __all__ = ["JobFailedError", "JobOutcome", "daily_job"]
@@ -151,6 +154,7 @@ def daily_job(  # noqa: PLR0913  (each argument is one injected edge or the run'
     fetch_weather: FetchWeather | None = None,
     now: Callable[[], datetime] = lambda: datetime.now(UTC),
     sites: Iterable[str] = TRAINING_SITES,
+    serve: Serve = load_model_file,
 ) -> JobOutcome:
     """Forecast, score, save CAMS (dry runs unless `publish`), then file this run's minutes."""
     target: date | None = target_day
@@ -169,6 +173,7 @@ def daily_job(  # noqa: PLR0913  (each argument is one injected edge or the run'
             fetch_weather=fetch_weather,
             now=now,
             sites=sites,
+            serve=serve,
         )
     except ReportableError:
         raise
@@ -191,6 +196,7 @@ def _run(  # noqa: PLR0913  (daily_job's arguments, with the target day settled)
     fetch_weather: FetchWeather | None,
     now: Callable[[], datetime],
     sites: Iterable[str],
+    serve: Serve,
 ) -> JobOutcome:
     client = s3 if s3 is not None else _real_s3(settings)
     private = S3Store(client, settings.data_bucket)
@@ -222,6 +228,8 @@ def _run(  # noqa: PLR0913  (daily_job's arguments, with the target day settled)
                 sites=wanted,
                 publish=publish,
                 model_required=settings.model_required,
+                feature_rows=rows.rows if rows is not None else None,
+                serve=serve,
             )
             try:
                 try:
@@ -243,6 +251,10 @@ def _run(  # noqa: PLR0913  (daily_job's arguments, with the target day settled)
                 )
             if rows_failed is not None:
                 raise rows_failed
+            if run.fallback is not None:
+                raise ModelFallbackError(
+                    f"{target}: the model's forecast fell back to persistence ({run.fallback})"
+                )
         finally:
             usage = record_run(private, run_id, scheduled_start, now())
             _log_usage(usage)

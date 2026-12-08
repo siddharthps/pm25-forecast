@@ -145,6 +145,26 @@ def test_the_secret_scan_refuses_secret_shapes(secret: str) -> None:
         check_public(payload, "latest")
 
 
+@pytest.mark.parametrize("method", ["tcn", "lstm"])
+def test_a_model_record_publishes_its_forecast_and_keeps_the_rest_private(method: str) -> None:
+    """D-084: the model a daily run can serve; persistence and the model block stay private."""
+    model = record() | {
+        "version": 2,
+        "method": method,
+        "model": {"sha256": "0" * 64, "fallback": None},
+        "persistence": {"forecasts": record()["forecasts"], "no_forecast": []},
+    }
+    model["forecasts"] = [
+        {"site_id": f["site_id"], "forecast_ug_m3": f["forecast_ug_m3"], "padded_days": 1}
+        for f in model["forecasts"]
+    ]
+    payload = public_payload(model)
+    check_public(payload, "latest")
+    assert payload["method"] == method
+    assert payload["forecasts"] == public_payload(record())["forecasts"]
+    assert {"model", "persistence"}.isdisjoint(payload)
+
+
 def test_publish_refuses_before_writing_anything() -> None:
     bad = record() | {"method": "ensemble"}
     store = MemoryStore()

@@ -156,11 +156,14 @@ def test_the_saved_coverage_gap_is_counted_on_phoenixs_month_never_the_process_z
     target = date(2026, 12, 2)
     last_of_month = date(2026, 11, 30)
     issue_at = plan_for(target).issue_at_utc
+    rows = observed_day(
+        {SITES[1]: 17}, day=last_of_month, available_at=issue_at - timedelta(hours=3)
+    )
     with process_zone(EAST):
         private = MemoryStore()
         run_daily(
             target,
-            fetch_day=fetcher(observed_day({SITES[1]: 17}, day=last_of_month), day=last_of_month),
+            fetch_day=fetcher(rows, day=last_of_month),
             private=private,
             public=MemoryStore(),
             now=lambda: issue_at,

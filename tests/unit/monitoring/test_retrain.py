@@ -197,3 +197,19 @@ def test_a_day_is_settled_once_every_earlier_due_day_is(
     due = [START - timedelta(days=i) for i in range(7)]
     settled = retrain.settled_through(due, [due[i] for i in failed])
     assert settled == START - timedelta(days=expected)
+
+
+def test_a_score_without_a_method_is_persistences() -> None:
+    """Scores written before #233 name no method: they are the persistence launch period's."""
+    scores = _run(20, 2.0, 1.0)
+    for score in scores.values():
+        del score["method"]
+    assert not retrain.model_issued(scores[START])
+    assert retrain.paired_errors(scores[START]) == []
+    assert retrain.compare(scores, START + timedelta(days=19)) is None
+
+
+def test_a_comparison_names_its_day() -> None:
+    last = START + timedelta(days=19)
+    compared = retrain.compare(_run(20, 2.0, 1.0), last)
+    assert compared == retrain.Comparison(last, 20, 20, 2.0, 1.0)

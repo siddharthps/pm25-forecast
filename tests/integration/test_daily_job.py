@@ -685,9 +685,16 @@ def test_a_dry_run_with_a_failed_score_writes_no_note(s3: Any) -> None:
     assert object_versions(s3, PRIVATE, NOTE_KEY) == 0
 
 
-def test_a_scored_run_judges_the_rule_and_writes_no_note(s3: Any) -> None:
+def test_a_scored_run_judges_the_rule_and_writes_no_note(
+    s3: Any, caplog: pytest.LogCaptureFixture
+) -> None:
     _job(s3, publish=True)
-    outcome = _later_job(s3, publish=True)
+    with caplog.at_level(logging.INFO, logger="airwatch"):
+        outcome = _later_job(s3, publish=True)
+    assert (
+        "2026-11-24: retrain rule judged through 2026-11-21, 0 flag(s), 0 file(s) written"
+        in _messages(caplog)
+    )
     assert outcome.flags is not None
     assert outcome.flags.settled_through == SCORED_DAY
     assert (outcome.flags.retrain, outcome.flags.note, outcome.flags.written) == ((), None, ())

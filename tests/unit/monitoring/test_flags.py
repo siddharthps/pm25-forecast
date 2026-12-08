@@ -172,3 +172,12 @@ def test_an_unreadable_score_is_refused_by_type() -> None:
     store.put(score_key(FIRST), b"{not json")
     with pytest.raises(json.JSONDecodeError):
         flags.read_scores(store)
+
+
+def test_a_flag_file_is_byte_stable() -> None:
+    store = _store()
+    _check(store, failures=((FLAG_DAY - timedelta(days=1), "KeyError"),), target=FLAG_DAY)
+    _check(store, newest=FLAG_DAY + timedelta(days=1))
+    for key in (flags.retrain_key(FLAG_DAY), flags.note_key(FLAG_DAY)):
+        raw = store.objects[key]
+        assert raw == (json.dumps(json.loads(raw), indent=2, sort_keys=True) + "\n").encode()

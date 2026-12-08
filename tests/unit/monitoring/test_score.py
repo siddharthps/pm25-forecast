@@ -8,6 +8,7 @@
 """
 
 import json
+import logging
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -207,7 +208,9 @@ def test_a_failed_validation_leaves_the_day_unscored_for_a_later_run() -> None:
 
 
 def test_a_day_not_yet_settled_is_refused() -> None:
-    with pytest.raises(sc.NotSettledError):
+    with pytest.raises(
+        sc.NotSettledError, match=r"^2026-11-21: scored from 2026-11-23T12:00:00\+00:00$"
+    ):
         sc.score_day(
             DAY,
             fetch_day=Fetch({DAY: _actuals()}),
@@ -365,3 +368,17 @@ def test_collecting_returns_each_failed_day_and_its_error_type() -> None:
 def test_the_scoring_error_names_days_and_types_only() -> None:
     error = sc.ScoringError.of(((DAY, "ConnectionError"), (DAY - timedelta(days=2), "KeyError")))
     assert str(error) == "couldn't score 2026-11-21 (ConnectionError), 2026-11-19 (KeyError)"
+
+
+def test_each_new_score_logs_its_day_status_count_and_mae(caplog: pytest.LogCaptureFixture) -> None:
+    earlier = DAY - timedelta(days=1)
+    store = _store(DAY, earlier)
+    fetch = Fetch({DAY: _actuals(), earlier: _actuals({SITES[0]: 3, SITES[1]: 0}, day=earlier)})
+    with caplog.at_level(logging.INFO, logger="airwatch"):
+        _score(store, fetch)
+        _score(store, fetch)
+    mae = json.loads(store.get(sc.score_key(DAY)) or b"")["city"]["mae_ug_m3"]
+    assert [r.getMessage() for r in caplog.records if r.name == sc.__name__] == [
+        f"2026-11-21: scored, 2 monitor(s), MAE {mae:.2f} µg/m³",
+        "2026-11-20: scored, 0 monitor(s), MAE n/a µg/m³",
+    ]

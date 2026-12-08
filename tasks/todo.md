@@ -39,7 +39,7 @@ line** (2026-12-16) · **D: Complete**.
 | T20 | [#26](https://github.com/siddharthps/pm25-forecast/issues/26) | LSTM (CV only) | C | closed (merged #182, 2026-12-04 UTC, D-075) |
 | T21 | [#27](https://github.com/siddharthps/pm25-forecast/issues/27) | TCN (CV only), first on the cut line | C | closed (merged #185, 2026-12-04 UTC, D-076) |
 | T22 | [#28](https://github.com/siddharthps/pm25-forecast/issues/28) | Skew measurements | C | closed 2026-12-05 (#189, #197; D-077) |
-| T23 | [#29](https://github.com/siddharthps/pm25-forecast/issues/29) | Select the headline and promote it (selection by D-010/D-081 merged #205, 2026-12-06: the TCN; final fit and promotion wait for #207) | C | open |
+| T23 | [#29](https://github.com/siddharthps/pm25-forecast/issues/29) | Select the headline and promote it (selection by D-010/D-081 merged #205, 2026-12-06: the TCN; final fit merged #213; promoted 2026-12-08 15:31 UTC, `tcn_final.bin`, run `e3270f9e…`; the first live forecast is 12-09's run) | C | open |
 | T24 | [#30](https://github.com/siddharthps/pm25-forecast/issues/30) | Weekly drift and flags | C | open |
 | T25 | [#31](https://github.com/siddharthps/pm25-forecast/issues/31) | Page map and track-record charts (cut line 2) | C | open |
 | T26 | [#32](https://github.com/siddharthps/pm25-forecast/issues/32) | AQS re-scoring (cut line 3) | C | open |
@@ -102,10 +102,10 @@ line** (2026-12-16) · **D: Complete**.
 | [#207](https://github.com/siddharthps/pm25-forecast/issues/207) | The headline's final fit by D-082, as a promotable file (split 2026-12-06: #211, #212; merged #213, 2026-12-06: `data/models/tcn_final.bin`) | #29 (T23), 2026-12-06 | C |
 | [#208](https://github.com/siddharthps/pm25-forecast/issues/208) | Readable model names on the page and chart (the headline shows `tcn`; merged #219, 2026-12-07: `evaluation/names.py`, the `model_name` macro) | #29 (T23), 2026-12-06 | C |
 | [#211](https://github.com/siddharthps/pm25-forecast/issues/211) | Keep each day's feature rows, with a 28-day backfill (D-083; kept beside the records; merged #214, 2026-12-07 UTC; first daily-kept day 2026-12-08, backfill applied 2026-12-07) | #207's scoping, 2026-12-06 | C |
-| [#212](https://github.com/siddharthps/pm25-forecast/issues/212) | Forecast with the promoted model in the daily run (the TCN on Prefect Managed; torch timed 2026-12-07: about +42 s a run, it fits D-011; D-084; merged #223, 2026-12-07; the first `--publish` waits for #224, then the promotion) | #207's scoping, 2026-12-06 | C |
+| [#212](https://github.com/siddharthps/pm25-forecast/issues/212) | Forecast with the promoted model in the daily run (the TCN on Prefect Managed; torch timed 2026-12-07: about +42 s a run, it fits D-011; D-084; merged #223, 2026-12-07; #224 merged and the TCN promoted 2026-12-08 UTC; the first `--publish` with it is 12-09's run) | #207's scoping, 2026-12-06 | C |
 | [#216](https://github.com/siddharthps/pm25-forecast/issues/216) | Backfill dry run reports 0 days already kept (fill-in, D-050; merged #218, 2026-12-07) | #211's backfill check, 2026-12-07 | C |
 | [#221](https://github.com/siddharthps/pm25-forecast/issues/221) | Kill `run.py`'s older mutmut survivors (`TooEarlyError`'s message, the reuse log line, `ingest_drops`' key, `tz`; fill-in, D-050; merged #228, 2026-12-08 UTC) | #212's mutmut run, 2026-12-07 | C |
-| [#222](https://github.com/siddharthps/pm25-forecast/issues/222) | The core suite is over D-079's 43 s goal on `main` (about 51 s, quiet PC) | #212's timing check, 2026-12-07 | C |
+| [#222](https://github.com/siddharthps/pm25-forecast/issues/222) | The core suite is over D-079's 43 s goal on `main` (about 51 s, quiet PC; D-085: `loadfile`, a 50 s goal, the branch 49.6 s on 2026-12-08; PR #230) | #212's timing check, 2026-12-07 | C |
 | [#224](https://github.com/siddharthps/pm25-forecast/issues/224) | The page names the forecaster that issued the day (from `latest.json`, not fixed text); merged #226, 2026-12-08 UTC; closed 2026-12-08 UTC, its last box an ordering rule already met (the promotion is #29's and #212's) | #212's check of files to update, 2026-12-07 | C |
 
 The **State** column is a snapshot. GitHub is the source of truth, and this column is not kept in

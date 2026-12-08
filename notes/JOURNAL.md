@@ -4138,3 +4138,46 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
    with `main` (`75a1201` too, for D-085's drift check). Median under 50 s: the PR with those
    numbers in D-085's Facts; otherwise the numbers go to the owner first.
 3. LEARNING.md Step 90 once #222 settles. The cut line is 2026-12-16.
+
+## 2026-12-08 morning: the 06:00 run checked, the TCN promoted, #222's PR (CST, 09:28 to 10:25)
+
+- **Start:** the close entry's Next 1 and 2. The AWS login had expired overnight; the owner
+  logged in again at 09:30.
+- **The 12-08 06:00 run** (`loud-condor`, Completed, started 12:02 UTC, 79 s), the first on
+  #223's and #224's code, clean on each point of the late entry's Next 1:
+  `records/forecast_date=2026-12-09/` holds a version-2 `forecast.json` with
+  `method: persistence`, `model: null` and `persistence` beside it, and `features.parquet`
+  (06:03:16, before the record). `latest.json` carries persistence's `forecaster`, worded as
+  `names.py`. torch's install shows in the wait before the start (128 s against about 90 s on
+  12-05 to 12-07), not in the run time. The watchdog's 14:00 retry and 15:00 verify passes
+  found the record; no alert. 27 of 500 free minutes this month.
+- **The promotion** (owner's OK): the dry run again first (`tcn_final.bin`'s sha256 still
+  `f2d6c1f09e2d…`, the same key), then `--apply` at 15:31 UTC. S3 holds the model under
+  `models/promoted/f2d6c1f09e2d….bin` (09:31:28) a second before `models/production.json`
+  (09:31:29): `method: tcn`, run `e3270f9e…`, `features_version: D-062`. The daily job's dry
+  run reused 12-09's record (at most once), so it never loads the model;
+  `scripts/model_dry_run.py --target-day 2026-12-09` did: 10 monitors, every check passed.
+- **#222** (PR #230, `079f753`, owner's go): three rounds from 09:57, the order turned each
+  round, after a cold run each. The branch's median 49.6 s, `main`'s 53.8 s, the drift check
+  `75a1201` 45.8 s against 40.4 s the night before (the PC about 13 % slow, `main` too). In
+  D-085's Facts. The bar is met by 0.4 s on a slow PC; at the night's speed about 43.7 s.
+
+### Traps found
+
+- **A dry run that can't reach the new path:** once a day has a record, `forecast.run` reuses
+  it, so a dry run after a promotion says nothing about the model. `model_dry_run.py` hides
+  the record; use it to check a promotion the same day.
+- **Git Bash rewrites `/aws/lambda/…`** in `aws logs` arguments into a Windows path, and AWS
+  refuses the group name: prefix `MSYS_NO_PATHCONV=1`.
+- **A fresh boot is not a quiet PC:** booted at 09:26, the rounds waited for 09:57; even then
+  the drift check read 13 % slow, so the reference tree is what makes the numbers comparable.
+
+### Next
+
+1. Check the 12-09 06:00 run, the TCN's first live forecast and #212's first `--publish`:
+   `method: tcn`, `model` named, persistence beside it, `latest.json`'s `forecaster` the TCN's,
+   the run time with the model loaded, no alert. Then #29's second box on the owner's OK; T29's
+   14 days count from it.
+2. #230: merge on green CI with the owner's go; then this records PR.
+3. LEARNING.md Step 90 (#222 and the timing method), then T24 (#30, weekly drift and flags).
+   The cut line is 2026-12-16.

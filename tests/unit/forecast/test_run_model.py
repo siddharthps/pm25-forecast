@@ -275,3 +275,9 @@ def test_each_ending_logs_its_day_method_and_counts(caplog: pytest.LogCaptureFix
         f"{TARGET}: another run's record reused, tcn, 2 monitor(s), 0 without a forecast "
         "(published: True)",
     ]
+
+
+def test_the_record_says_when_it_was_generated_in_utc() -> None:
+    record = run(promoted()).record
+    assert record["generated_at_utc"] == (ISSUE_AT + timedelta(hours=1)).isoformat()
+    assert record["generated_at_utc"].endswith("+00:00")

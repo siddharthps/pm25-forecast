@@ -8,6 +8,7 @@
 """
 
 import json
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import asdict
 from datetime import date, timedelta
 from typing import Any
@@ -292,3 +293,18 @@ def test_the_committed_thresholds_came_from_this_calibration() -> None:
         k: [d.isoformat() for d in v] for k, v in asdict(cal.PERIODS).items()
     }
     assert set(committed["flag_rates"]["era5_holdout"]) == {"none", *cal.BREAKS}
+
+
+def test_a_map_that_loses_a_window_is_refused() -> None:
+    def lossy(func: Callable[[Any], Any], tasks: Iterable[Any]) -> Iterator[Any]:
+        return map(func, list(tasks)[1:])
+
+    dev = _table(date(2021, 1, 1), date(2024, 12, 31))
+    with pytest.raises(ValueError, match=r"^zip\(\) argument 2 is shorter than argument 1$"):
+        cal.calibrate(dev, dev, sized_distance, SMALL, map_=lossy)
+
+
+def test_a_window_kind_other_than_era5_or_gfs_is_refused() -> None:
+    dev = _table(date(2021, 1, 1), date(2024, 12, 31))
+    with pytest.raises(KeyError, match=r"^'GFS'$"):
+        cal._task(dev, dev, sized_distance, ("GFS", None, date(2024, 5, 5)))

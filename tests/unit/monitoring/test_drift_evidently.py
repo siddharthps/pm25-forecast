@@ -71,14 +71,18 @@ def test_the_report_and_the_rule_count_the_same_drifted_columns_ties_included() 
     assert drift.report_distances(snapshot) == distances
 
 
-def test_the_report_names_the_frozen_methods_and_thresholds() -> None:
-    """`pm_hours_d1` holds a few whole numbers, as live: Evidently would guess it categorical
-    without the explicit definition."""
+@pytest.mark.parametrize("monitor_as_number", [False, True], ids=["text", "number"])
+def test_the_report_names_the_frozen_methods_and_thresholds(monitor_as_number: bool) -> None:
+    """`pm_hours_d1` holds a few whole numbers, as live, and monitor codes may read as numbers:
+    without the explicit definition Evidently guesses the first categorical and, with 40 codes,
+    drops the second from the report (checked with Evidently 0.7.23)."""
     rng = np.random.default_rng(7)
     thresholds = {c: 0.25 + i / 100 for i, c in enumerate(drift.DRIFT_COLUMNS)}
     reference, current = _table(rng, 60), _table(rng, 28)
     for table in (reference, current):
         table["pm_hours_d1"] = rng.integers(20, 25, size=len(table))
+        if monitor_as_number:
+            table["monitor"] = 40130000 + rng.integers(0, 40, size=len(table))
     snapshot = drift.report(reference, current, thresholds)
     names = [m["metric_name"] for m in snapshot.dict()["metrics"]]
     for column, threshold in thresholds.items():

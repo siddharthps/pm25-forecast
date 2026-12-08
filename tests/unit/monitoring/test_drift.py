@@ -183,3 +183,10 @@ class _Snapshot:
 def test_a_report_without_its_drifted_column_count_is_refused() -> None:
     with pytest.raises(DriftRuleError, match=r"^the report holds 0 drifted-column counts, not 1$"):
         drift.report_drift_count(_Snapshot([]))
+
+
+def test_a_december_day_is_in_season_for_a_january_middle() -> None:
+    """The window ending 2027-02-03 has its middle on 01-20, so 44 days reach back to 12-07."""
+    rows = _rows([date(2014, 12, 6), date(2014, 12, 7), date(2015, 3, 5), date(2015, 3, 6)], ("a",))
+    kept = drift.season_reference(rows, date(2027, 2, 3))
+    assert list(kept["target_day"]) == [date(2014, 12, 7), date(2015, 3, 5)]

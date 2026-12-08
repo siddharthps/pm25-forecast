@@ -189,7 +189,7 @@ def _task(
     dev: pd.DataFrame, gfs: pd.DataFrame, distance: Distance, task: Task
 ) -> dict[str, float] | None:
     kind, broken, end = task
-    source = dev if kind == "era5" else gfs
+    source = {"era5": dev, "gfs": gfs}[kind]
     if broken is not None:
         source = BREAKS[broken].apply(source)
     return _one_window(dev, source, distance, end)

@@ -68,7 +68,7 @@ class DriftRuleError(ReportableError):
 
 
 def _days(rows: pd.DataFrame) -> pd.Series:
-    return pd.Series(pd.to_datetime(rows["target_day"]).dt.date, index=rows.index)
+    return pd.to_datetime(rows["target_day"]).dt.date
 
 
 def current_window(rows: pd.DataFrame, end: date) -> pd.DataFrame:

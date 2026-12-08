@@ -106,7 +106,7 @@ line** (2026-12-16) · **D: Complete**.
 | [#216](https://github.com/siddharthps/pm25-forecast/issues/216) | Backfill dry run reports 0 days already kept (fill-in, D-050; merged #218, 2026-12-07) | #211's backfill check, 2026-12-07 | C |
 | [#221](https://github.com/siddharthps/pm25-forecast/issues/221) | Kill `run.py`'s older mutmut survivors (`TooEarlyError`'s message, the reuse log line, `ingest_drops`' key, `tz`; fill-in, D-050; merged #228, 2026-12-08 UTC) | #212's mutmut run, 2026-12-07 | C |
 | [#222](https://github.com/siddharthps/pm25-forecast/issues/222) | The core suite is over D-079's 43 s goal on `main` (about 51 s, quiet PC) | #212's timing check, 2026-12-07 | C |
-| [#224](https://github.com/siddharthps/pm25-forecast/issues/224) | The page names the forecaster that issued the day (from `latest.json`, not fixed text); merged #226, 2026-12-08 UTC; open for its last box, the promotion, after the 12-08 run's check (owner's choice) | #212's check of files to update, 2026-12-07 | C |
+| [#224](https://github.com/siddharthps/pm25-forecast/issues/224) | The page names the forecaster that issued the day (from `latest.json`, not fixed text); merged #226, 2026-12-08 UTC; closed 2026-12-08 UTC, its last box an ordering rule already met (the promotion is #29's and #212's) | #212's check of files to update, 2026-12-07 | C |
 
 The **State** column is a snapshot. GitHub is the source of truth, and this column is not kept in
 sync.

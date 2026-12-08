@@ -4121,6 +4121,10 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
   clock normal at idle (108 % of base). Side by side the branch stayed about 3.5 s faster, but
   no absolute number from then counts. The worktree `../pm25-timing-75a1201` stays for the
   re-timing.
+- **#224 closed** (owner's go, its four boxes ticked, a comment linking #226). Its last box
+  ("the promotion waits for this to merge") sets an order and was met when #226 merged; the
+  late entry's "#224's last" box after the promotion was a misreading. The promotion is
+  #29's and #212's.
 
 ### Traps found
 

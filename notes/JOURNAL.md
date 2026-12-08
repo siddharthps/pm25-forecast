@@ -4247,6 +4247,10 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
 - **mutmut in WSL:** WSL's uv is below the pyproject floor (use
   `uvx --from uv==0.13.9 uv`), and a rerun must restore `pyproject.toml` before narrowing
   `only_mutate`.
+- **Evidently's preset warns on constant columns:** numpy's `corrcoef` logs "invalid value
+  encountered in divide" twice a window (760 in the calibration). The distances are unaffected:
+  a fresh rerun after the merge matched the committed thresholds byte for byte (501 s). Expect
+  it in #234's weekly log.
 - **The ruleset is named `protect-main`** in the API, not "Protect main". Main's enforced
   checks come from `gh api repos/<repo>/rules/branches/main`.
 

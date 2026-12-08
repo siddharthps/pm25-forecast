@@ -154,7 +154,8 @@ pm25-forecast/                 new public repo (D-002, D-017); package name `air
 │   │                          and chart 1 from the reports, D-080), names.py (each forecaster's
 │   │                          prose and short name, #208), schemas/
 │   ├── forecast/              run.py, job.py (the scheduled job's steps), record.py (conditional
-│   │                          write), publish.py, pointer.py (the model pointer, D-066), schemas/ (D-036)
+│   │                          write), publish.py, pointer.py (the model pointer, D-066), model.py
+│   │                          (the promoted model's forecast, D-084), schemas/ (D-036)
 │   ├── monitoring/            compute.py (Prefect minutes ledger), score.py (daily scoring, D-042);
 │   │                          drift.py and flags.py are targets
 │   ├── flows/                 Prefect flows (thin wrappers that call the modules above)

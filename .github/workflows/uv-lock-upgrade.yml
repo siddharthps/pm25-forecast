@@ -51,7 +51,7 @@ jobs:
 
       # The Prefect run installs from this export, so it moves with the lock (D-040).
       - name: Regenerate the Prefect run's requirements
-        run: uv export --frozen --no-dev --no-emit-project --no-header --format requirements.txt > requirements/prefect-run.txt
+        run: uv export --frozen --no-dev --emit-index-url --no-emit-project --no-header --format requirements.txt > requirements/prefect-run.txt
 
       # The watchdog's zip is built from this export (D-041).
       - name: Regenerate the watchdog's requirements

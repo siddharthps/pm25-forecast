@@ -1,8 +1,13 @@
 """The durable record of each day's forecast (#13, T6; D-034): private, written at most once.
 
 `records/forecast_date=<target day>/forecast.json` is created with S3's conditional write
-(`S3Store.create_if_absent`). The record is the proof that a day's forecast exists: the watchdog
-(T9), scoring (T10) and the page (T7) all start from it, never from a local file.
+(`S3Store.create_if_absent`). Version 2 (D-084): `forecasts` and `no_forecast` are what the day
+issued and `method` names who issued it; persistence's own, as issued, sit under `persistence`;
+`model` names the promoted file and any fallback, or is null with no model promoted. Version 1
+records (persistence only) stay as written; every reader uses fields both versions hold.
+
+The record is the proof that a day's forecast exists: the watchdog (T9), scoring (T10) and the
+page (T7) all start from it, never from a local file.
 
 If another run's record is already there, that record wins: it's read back and used, so the
 day's published forecast can never be one that wasn't recorded.
@@ -30,7 +35,7 @@ __all__ = [
     "write_once",
 ]
 
-RECORD_VERSION = 1
+RECORD_VERSION = 2
 SCORE_PREFIX = "reports/scores/"
 
 
@@ -69,6 +74,9 @@ def build_record(  # noqa: PLR0913  (each argument is one part of the record)
     no_forecast: list[dict[str, Any]],
     validation: ValidationResult,
     inputs: dict[str, Any],
+    method: str,
+    model: dict[str, Any] | None,
+    persistence: dict[str, Any],
 ) -> dict[str, Any]:
     """The record as JSON-ready data. Values are stored unrounded; rounding is for display."""
     issued = ensure_utc(issue_at_utc)
@@ -79,10 +87,12 @@ def build_record(  # noqa: PLR0913  (each argument is one part of the record)
         "issued_at_utc": issued.isoformat(),
         "observed_day": observed_day.isoformat(),
         "generated_at_utc": ensure_utc(generated_at_utc).isoformat(),
-        "method": "persistence",
+        "method": method,
         "city_tz": city_tz,
         "forecasts": forecasts,
         "no_forecast": no_forecast,
+        "model": model,
+        "persistence": persistence,
         "inputs": inputs,
         "validation": {
             "passed": validation.passed,

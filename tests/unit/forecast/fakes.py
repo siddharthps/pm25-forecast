@@ -7,10 +7,12 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
+import numpy as np
 import pandas as pd
 
+from airwatch.features.build import FEATURE_COLUMNS, KEY_COLUMNS
 from airwatch.observations.schema import POC_NOT_GIVEN, concat_hourly
-from airwatch.timeutil import local_day_window_utc
+from airwatch.timeutil import issue_time_utc, local_day_window_utc
 from airwatch.weather import cams
 from airwatch.weather.cams import CamsSource, issued_run_start
 from airwatch.weather.leads import target_hours_utc
@@ -163,3 +165,57 @@ class MemoryStore:
             return False
         self.objects[key] = data
         return True
+
+
+def feature_rows(
+    days: list[date], sites: tuple[str, ...] = SITES, *, pm: float = 10.0
+) -> pd.DataFrame:
+    """Kept feature rows (D-083's columns) for `days` and `sites`: every numeric feature 1.0,
+    `pm_mean_d1` = `pm` plus the day's offset from the first day, so each day reads apart."""
+    records = []
+    for day in days:
+        for site in sites:
+            row: dict[str, object] = dict.fromkeys(FEATURE_COLUMNS, 1.0)
+            row |= {
+                "site_id": site,
+                "target_day": day,
+                "issue_at_utc": pd.Timestamp(issue_time_utc(day)),
+                "monitor": site,
+                "pm_mean_d1": pm + (day - days[0]).days,
+                "pm_hours_d1": 24,
+                "day_of_week": day.weekday(),
+                "fireworks_day": 0,
+            }
+            records.append(row)
+    out = pd.DataFrame(records, columns=[*KEY_COLUMNS, *FEATURE_COLUMNS])
+    out["site_id"] = out["site_id"].astype("string")
+    out["monitor"] = pd.Categorical(out["monitor"], categories=sorted(sites))
+    return out.assign(backfilled=False)
+
+
+class FakeServed:
+    """A served model without torch: each row's forecast is the mean `pm_mean_d1` of its
+    monitor's window days found in the inputs. Records the latest input day it was given."""
+
+    def __init__(self, *, model: str = "TCN", window: int = 3, bad: bool = False) -> None:
+        self._model, self._setting, self.bad = model, {"window": window, "channels": 4}, bad
+        self.latest_input_day: date | None = None
+
+    @property
+    def model(self) -> str:
+        return self._model
+
+    @property
+    def setting(self) -> dict[str, int]:
+        return self._setting
+
+    def forecast(self, inputs: pd.DataFrame, rows: pd.DataFrame) -> np.ndarray:
+        days = pd.to_datetime(inputs["target_day"]).dt.date
+        self.latest_input_day = max(days) if len(days) else None
+        out = []
+        for monitor, day in zip(rows["monitor"].astype(str), rows["target_day"], strict=True):
+            first = day - timedelta(days=self._setting["window"] - 1)
+            mine = inputs[(inputs["monitor"].astype(str) == monitor) & days.between(first, day)]
+            out.append(float(mine["pm_mean_d1"].mean()))
+        values = np.asarray(out, dtype=float)
+        return values * np.nan if self.bad else values

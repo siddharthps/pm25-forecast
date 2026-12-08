@@ -108,6 +108,7 @@ AWS_PROFILE=pm25 uv run python -m airwatch.training.registry promote --model-fil
 uv run python scripts/city_check.py    # the frozen D-006 city check (reads only; cached in data/)
 AWS_PROFILE=pm25 uv run python -m airwatch.validation.report --source all  # D-033/D-054 report (reads only; AQS key from .env)
 AWS_PROFILE=pm25 uv run python -m airwatch.forecast.run   # D+1 forecast: dry run; --publish acts
+AWS_PROFILE=pm25 uv run python scripts/model_dry_run.py      # #212: the daily run with tcn_final.bin, dry, on the latest due day (--target-day D); reads only, the pointer in memory (D-084)
 AWS_PROFILE=pm25 uv run python -m airwatch.features.backfill  # the 28 days of feature rows before the first daily-kept one (D-083): dry run (counts the days already kept and those --apply would keep, #216); --apply keeps them; needs a daily-kept day first
 ```
 
@@ -133,7 +134,7 @@ don't have, and CI's check fails (#150).
 ## After a `uv.lock` change, and before a Terraform plan
 
 ```bash
-uv export --frozen --no-dev --no-emit-project --no-header --format requirements.txt > requirements/prefect-run.txt  # after any uv.lock change (D-040)
+uv export --frozen --no-dev --emit-index-url --no-emit-project --no-header --format requirements.txt > requirements/prefect-run.txt  # after any uv.lock change (D-040); torch from the CPU index (D-084)
 uv export --frozen --only-group watchdog --no-emit-project --no-header --format requirements.txt > requirements/watchdog.txt  # likewise (D-041)
 uv run python -m airwatch.watchdog.build  # the watchdog Lambda's zip, into infra/build/, before any terraform plan (D-041)
 ```

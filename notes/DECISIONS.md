@@ -1205,6 +1205,9 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
       `latest.json` and `history.json` in the same second, after the record.
     - The page shows AQI 54, Moderate. About 3 minutes; 12 of 500 this month.
     - No manual action (Checkpoint B).
+  - *2026-12-07 (#212, D-084):* the export gains `--emit-index-url`, so the run installs torch's
+    CPU wheel (torch and scikit-learn are now the package's own dependencies); about 42 s more a
+    run, timed on Managed.
 
 ---
 
@@ -2322,6 +2325,9 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   tests. A real check from the owner's PC (owner's OK) logged one run with its file under
   `models/mlflow/` and backed the store up; `models/production.json` stays absent. The run
   role's write access on `models/` is #158.
+  *2026-12-07 (#212):* point 3's refusal of a valid pointer ends: a promoted model forecasts,
+  with persistence beside it (D-084). Two refusals join the list: a model file that won't
+  load, and a pointer `method` that differs from the file's model.
 
 ---
 
@@ -2994,6 +3000,51 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   *2026-12-07 (applied):* the first daily-kept day is 2026-12-08 (the 06:00 CST run after #211
   merged). On the owner's OK, `features.backfill --apply` kept 2026-11-10 to 2026-12-07
   (28 days, 280 rows), flagged `backfilled`.
+
+---
+
+## D-084 · 2026-12-07 · The daily record with a model: version 2, persistence beside it (#212)
+
+- **Decision (owner's choices, 2026-12-07, the recommended options; no live model forecast had
+  been made):**
+  1. **The record's shape (version 2).** `forecasts` and `no_forecast` hold the forecast the
+     day issued, and `method` names it: the promoted model's (`tcn`), or `persistence`.
+     Persistence's own `forecasts` and `no_forecast`, made as issued that morning, sit beside
+     them under `persistence` on every record, so the live snapshot can compare the two on the
+     same days (SPEC § success criteria 4), as CAMS's save does (#78). A `model` block names the
+     pointer's model file, its sha256, method, feature version, MLflow run and setting, and a
+     `fallback` reason or null; it is null when no model is promoted. Scoring, `latest.json`
+     and `history.json` keep reading `forecasts`.
+  2. **A morning the model can't forecast at all** (no feature rows for the target day, or the
+     model's forecast fails): the record issues persistence (`method: persistence`, the
+     `model` block naming the reason) and is published as usual; the run still ends Failed,
+     after scoring and CAMS, so the watchdog alerts. The live snapshot counts the model only on
+     its own days (OUTLINE § The live record).
+- **Also settled here (defaults, from the facts below):**
+  - A monitor without its feature row for the target day is listed in `no_forecast` with a
+    reason; persistence never stands in for one monitor, so a record holds one forecaster.
+  - A model forecast row records how many of its window's days were padded (D-075).
+  - D-066's refusals stand and grow by two: a model file that won't load, and a pointer whose
+    `method` differs from the file's own model. Both are trust problems, not data gaps, so the
+    run refuses rather than falls back.
+  - The model's window reads the target day's rows as built that morning (in memory, so a dry
+    run works too) and the kept rows of the days before it; no row dated after the target day
+    is read.
+  - torch and scikit-learn are the package's own dependencies; the Prefect export gains
+    `--emit-index-url` for torch's CPU wheel (D-040). uv emits the CPU index globally (pip has
+    no per-package index), and every requirement is hash-pinned, so no other file can install.
+- **Facts:** #212's timing (2026-12-07): torch adds about 42 s a run, about 155 ledger minutes a
+  month against D-011's 500. Persistence needs a valid D-1 and the model needs the target day's
+  row, so the two can cover different monitors on one day. `latest.json` and the page show
+  `forecasts` only, and the page doesn't read `method`.
+- **Why:** the headline stays where every reader already looks, and persistence is kept as
+  issued, the only way its live comparison is fair. Falling back for a data gap keeps the page
+  forecasting while the alert still reaches the owner; the record says which forecaster spoke.
+- **Alternatives (offered, not chosen):** both numbers on each monitor's entry (nulls where one
+  forecaster can't cover a monitor); two records a day (two write-once steps that can split);
+  no forecast on a model outage; a fallback that ends the run Completed.
+- **Status:** Active. 2026-12-07. Refines D-066 (point 3's refusal of a valid pointer ends; a
+  promoted model forecasts) and D-083 (a rows failure now also means a persistence day).
 
 ---
 

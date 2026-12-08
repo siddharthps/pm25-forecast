@@ -56,6 +56,9 @@ def test_the_records_issue_date_is_chicagos() -> None:
             no_forecast=[],
             validation=result,
             inputs={},
+            method="persistence",
+            model=None,
+            persistence={"forecasts": [], "no_forecast": []},
         )
     assert built["issue_date"] == "2026-11-20"
 

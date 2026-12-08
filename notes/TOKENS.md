@@ -28,4 +28,4 @@ assumed through Prefect Cloud's OIDC provider, with temporary credentials that P
 to store, expire or rotate. AirNow's hourly files need no key, and nor does Open-Meteo's free,
 non-commercial API (limited by IP: 600 calls a minute, 5,000 an hour, 10,000 a day; D-051).
 
-To add as they're created: the GitHub fine-grained token for flag issues (T24).
+To add as they're created: the GitHub fine-grained token for flag issues (T24d, #235).

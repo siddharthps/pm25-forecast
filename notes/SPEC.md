@@ -38,7 +38,7 @@ MLflow, Evidently and AWS). See [INTENT.md](INTENT.md).
 | `features` | Leakage-safe feature rows "as known at issue time" | validation |
 | `training` | Baselines, 6 variants, rolling-origin CV, one-time test read, MLflow tracking and registry (D-008 to D-010) | features |
 | `forecast` | Daily run: build today's features, predict D+1, write the durable record at most once | training, features |
-| `monitoring` | Daily scoring, weekly Evidently drift, flags (D-013) | forecast, observations |
+| `monitoring` | Daily scoring, weekly Evidently drift, flags (D-013, D-086) | forecast, observations |
 | `site` | Static page plus public JSON (D-012) | forecast, monitoring |
 | `orchestration` | Prefect deployments and schedules, EventBridge→Lambda watchdog, SNS alerts (D-011) | all |
 

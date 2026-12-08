@@ -108,10 +108,12 @@ line** (2026-12-16) · **D: Complete**.
 | [#222](https://github.com/siddharthps/pm25-forecast/issues/222) | The core suite is over D-079's 43 s goal on `main` (about 51 s, quiet PC; D-085: `loadfile`, a 50 s goal, the branch 49.6 s on 2026-12-08; merged #230, 2026-12-08 UTC) | #212's timing check, 2026-12-07 | C |
 | [#224](https://github.com/siddharthps/pm25-forecast/issues/224) | The page names the forecaster that issued the day (from `latest.json`, not fixed text); merged #226, 2026-12-08 UTC; closed 2026-12-08 UTC, its last box an ordering rule already met (the promotion is #29's and #212's) | #212's check of files to update, 2026-12-07 | C |
 | [#232](https://github.com/siddharthps/pm25-forecast/issues/232) | T24a: Evidently with a pandas 3.1 stub, and the calibrated drift thresholds (D-086; merged #237, 2026-12-08 UTC) | #30's scoping (T24, split on the owner's choice), 2026-12-08 | C |
-| [#233](https://github.com/siddharthps/pm25-forecast/issues/233) | T24b: Persistence scored beside the model, the retrain rule, the scoring-failure note | #30's scoping (T24, split on the owner's choice), 2026-12-08 | C |
+| [#233](https://github.com/siddharthps/pm25-forecast/issues/233) | T24b: Persistence scored beside the model, the retrain rule, the scoring-failure note (D-087; merged #241, 2026-12-08 UTC) | #30's scoping (T24, split on the owner's choice), 2026-12-08 | C |
 | [#234](https://github.com/siddharthps/pm25-forecast/issues/234) | T24c: The weekly drift deployment and its report | #30's scoping (T24, split on the owner's choice), 2026-12-08 | C |
 | [#235](https://github.com/siddharthps/pm25-forecast/issues/235) | T24d: The watchdog relays flags (email and GitHub issue) | #30's scoping (T24, split on the owner's choice), 2026-12-08 | C |
 | [#236](https://github.com/siddharthps/pm25-forecast/issues/236) | T24e: The drill end to end, the first report, the page's link | #30's scoping (T24, split on the owner's choice), 2026-12-08 | C |
+| [#239](https://github.com/siddharthps/pm25-forecast/issues/239) | Evidently's dry-month corrcoef warning, and a NaN distance that never flags (fill-in, D-050) | #232's calibration rerun, 2026-12-08 | C |
+| [#240](https://github.com/siddharthps/pm25-forecast/issues/240) | Test the daily job's real-edge builders offline (fill-in, D-050) | #233's mutmut run, 2026-12-08 | C |
 
 The **State** column is a snapshot. GitHub is the source of truth, and this column is not kept in
 sync.

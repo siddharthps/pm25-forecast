@@ -4161,6 +4161,13 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
   round, after a cold run each. The branch's median 49.6 s, `main`'s 53.8 s, the drift check
   `75a1201` 45.8 s against 40.4 s the night before (the PC about 13 % slow, `main` too). In
   D-085's Facts. The bar is met by 0.4 s on a slow PC; at the night's speed about 43.7 s.
+  CI green (6 of 6); merged on the owner's go, `ceecb22`, 16:16 UTC, closing #222.
+- **Issues ticked** (owner's ask): the merges had closed #184, #206, #207, #221 and #222 with no
+  box ticked. Each box was checked against the journal and its D-entry, then ticked, with one
+  evidence comment per issue.
+- **Local clean-up** (owner's ask): 16 merged branches deleted, each only after its tip matched
+  its merged PR's head (squash merges leave `git branch --merged` empty); the timing worktree
+  removed. Left: `main` and this records branch.
 
 ### Traps found
 
@@ -4178,6 +4185,6 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
    `method: tcn`, `model` named, persistence beside it, `latest.json`'s `forecaster` the TCN's,
    the run time with the model loaded, no alert. Then #29's second box on the owner's OK; T29's
    14 days count from it.
-2. #230: merge on green CI with the owner's go; then this records PR.
+2. This records PR (`records-12-07-close`, three sessions' entries) on the owner's go.
 3. T24 (#30, weekly drift and flags). LEARNING.md's Steps 90 (#222) and 91 (the promotion)
    are written. The cut line is 2026-12-16.

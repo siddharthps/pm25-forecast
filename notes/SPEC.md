@@ -108,7 +108,7 @@ The commands that work today live in [DEVELOPMENT.md](../DEVELOPMENT.md), their 
 uv sync --frozen                         # install exactly what the lockfile says
 uv run ruff check . && uv run ruff format --check .
 uv run mypy                              # strict; paths in pyproject.toml
-uv run pytest                            # core suite: offline, seeded, < 43 s (addopts leave out slow, live, mlflow, lstm)
+uv run pytest                            # core suite: offline, seeded, < 50 s (addopts leave out slow, live, mlflow, lstm)
 uv run pytest -m slow                     # model smoke tests on small data
 uv run pytest -m live                     # opt-in calls to the real APIs, never in CI
 uv run mutmut run                        # Linux only (WSL or CI); paths in [tool.mutmut] (D-048)
@@ -266,8 +266,8 @@ Every task states its check before its code. The checks:
   Every surviving mutant is either killed by a new test or explained in the journal.
 - **Coverage:** ≥ 85% line coverage on `src/airwatch` (excluding `flows/`), enforced in CI as a
   floor. It is a floor, not the goal; placeholder tests like v1's `assert True` are banned.
-- **Speed:** the core suite is offline and seeded, runs in under 43 seconds on the owner's PC with
-  a worker per logical CPU (D-035, D-071, D-079; the median of three quiet runs, D-057), and
+- **Speed:** the core suite is offline and seeded, runs in under 50 seconds on the owner's PC with
+  a worker per logical CPU, by file (D-035, D-071, D-085; the median of three quiet runs, D-057), and
   starts no Prefect server. CI fails the
   run past 135 s, its own noisier limit (D-046, D-070).
 - **The page's JavaScript** is tested with `node --test` and linted by Biome, both in CI (D-036).
@@ -325,7 +325,7 @@ V1 is done when all of the following hold. Each is checkable.
    on the test year and on the live snapshot (D-044). If it loses, the write-up says so.
 5. **Skew measured:** the observed-weather vs forecasts-only variant (D-007) and the AirNow vs AQS
    gap (D-004) are each reported with a number.
-6. **Checks green:** lint, `mypy --strict`, the core suite under 43 s (on the owner's PC, D-079; CI
+6. **Checks green:** lint, `mypy --strict`, the core suite under 50 s (on the owner's PC, D-085; CI
    fails it past 135 s, D-070), coverage ≥ 85%, the
    property tests, mutation testing with no unexplained survivors, the docs number check, and
    secret scanning, all in CI.

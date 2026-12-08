@@ -4044,6 +4044,11 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
 - **The promotion waits for 12-08's run** (owner's choice, the recommended option): that run is
   the first on #223's and #224's code, so the TCN's first live day is kept apart from it; the
   cost is one day.
+- **Files checked** (before the records PR, owner's ask): D-036's and D-084's Status lines
+  (the page now reads the forecaster; D-084's fact that it didn't is overtaken), SPEC's tree
+  (`names.py`'s descriptions), STYLE's Model names (descriptions live there, never in
+  `site/`), DEVELOPMENT.md's mutmut timing for #224. OUTLINE, README and `docs/` say nothing
+  about the method paragraph.
 
 ### Traps found
 

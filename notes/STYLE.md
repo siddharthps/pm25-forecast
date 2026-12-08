@@ -55,6 +55,8 @@ are for a technical reader, with each term defined at first use *(review)*.
   later mentions after the prose name ("TCN"). A macro prints one with
   `{{ model_name(results.headline.model) }}` or `model_name(…, "short")`; the docs check fails a
   bare `results.….model` or `….forecaster` (#208). Typed by hand, write the same names.
+  The live page's one-line description of whoever issued the day lives there too, and reaches
+  the page through `latest.json`, never typed into `site/` (#224).
 
 ## Page template
 

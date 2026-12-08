@@ -3,6 +3,8 @@
 - `latest.json`: the newest forecast day. The city summary is the **highest monitor** (EPA's
   AQI TAD, p. 13); each monitor shows PM2.5 truncated to 1 decimal, its AQI, category and
   standard colour, all from `airwatch.aqi`. Labelled preliminary (AirNow inputs, D-025).
+  `forecaster` names who issued the day (its `method`) and what it does, in `names.py`'s words,
+  so the page never describes one forecaster under another's numbers (#224).
 - `history.json`: every recorded day, newest first, rebuilt from the private records on each
   run. The records are the source of truth, so the history can't drift from them. A scored
   day (T10, D-042) also carries its `score`: each monitor's actual (truncated like the
@@ -36,6 +38,7 @@ from airwatch.aqi import (
     truncate_pm25,
 )
 from airwatch.errors import ReportableError
+from airwatch.evaluation.names import DESCRIPTIONS, describe, display
 from airwatch.forecast.record import SCORE_PREFIX, Store
 from airwatch.observations.sites import SITE_NAMES
 
@@ -88,6 +91,13 @@ def _city(record: dict[str, Any]) -> dict[str, Any]:
     return _monitor(top["site_id"], top["forecast_ug_m3"])
 
 
+def _forecaster(method: str) -> dict[str, str] | None:
+    """Who issued the day, as names.py words it; None off its list, which the schema refuses."""
+    if method not in DESCRIPTIONS:
+        return None
+    return {"name": display(method), "description": describe(method)}
+
+
 def public_payload(record: dict[str, Any]) -> dict[str, Any]:
     """The public view of one record."""
     return {
@@ -95,6 +105,7 @@ def public_payload(record: dict[str, Any]) -> dict[str, Any]:
         "forecast_date": record["forecast_date"],
         "issued_at_utc": record["issued_at_utc"],
         "method": record["method"],
+        "forecaster": _forecaster(record["method"]),
         "preliminary": True,
         "aqi_source": TAD_SOURCE,
         "aqi_scale": aqi_scale(),

@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from airwatch.evaluation.names import FORMS, NAMES, display
+from airwatch.evaluation.names import DESCRIPTIONS, FORMS, NAMES, describe, display
 from airwatch.training.baselines import WITH_CAMS
 from airwatch.training.selection import SIMPLICITY
 
@@ -50,6 +50,29 @@ def test_persistence_is_named_for_the_last_full_day() -> None:
 def test_an_unknown_forecaster_is_refused_by_name() -> None:
     with pytest.raises(ValueError, match=r"^unknown_forecaster: gru$"):
         display("gru")
+
+
+def test_each_daily_forecaster_has_a_name_and_its_own_description() -> None:
+    assert sorted(DESCRIPTIONS) == ["lstm", "persistence", "tcn"]
+    assert set(DESCRIPTIONS) <= set(NAMES)
+    shown = [describe(key) for key in DESCRIPTIONS]
+    for text in shown:
+        assert text == text.strip()
+        assert text
+        assert not text.endswith(".")
+    assert len(set(shown)) == len(shown)
+
+
+def test_persistence_is_described_as_the_page_always_said() -> None:
+    assert describe("persistence") == (
+        "each monitor's forecast is its average PM2.5 over the last complete day, "
+        "the standard baseline that better models must beat"
+    )
+
+
+def test_a_forecaster_the_daily_run_cannot_issue_has_no_description() -> None:
+    with pytest.raises(ValueError, match=r"^not_a_daily_forecaster: ridge$"):
+        describe("ridge")
 
 
 def test_an_unknown_form_is_refused_by_name() -> None:

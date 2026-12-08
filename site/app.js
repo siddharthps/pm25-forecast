@@ -29,6 +29,15 @@ export function forecastHeading(isoDate) {
   return `Forecast for ${formatDate(isoDate)}`;
 }
 
+/**
+ * Who issued the day and what it does, both from the data (names.py's words, #224), so the page
+ * never describes one forecaster under another's numbers. A day naming none names none.
+ */
+export function forecasterText(forecaster) {
+  if (!forecaster) return "";
+  return `The forecaster is ${forecaster.name}: ${forecaster.description}.`;
+}
+
 /** "2026-11-20T12:00:00+00:00" -> "20 Nov 2026, 06:00 Chicago time". */
 export function formatIssued(isoUtc) {
   const text = new Intl.DateTimeFormat("en-GB", {
@@ -147,6 +156,7 @@ function renderLatest(latest) {
   renderScale(latest);
   document.getElementById("issued").textContent = formatIssued(latest.issued_at_utc);
   document.getElementById("aqi-source").textContent = latest.aqi_source;
+  document.getElementById("forecaster").textContent = forecasterText(latest.forecaster);
 
   const rows = document.getElementById("monitors");
   rows.replaceChildren();

@@ -9,6 +9,7 @@ already kept and those `--apply` would keep (#216); a second run keeps nothing n
 from __future__ import annotations
 
 from datetime import date, timedelta
+from functools import cache
 
 import pandas as pd
 import pytest
@@ -22,16 +23,25 @@ FIRST = date(2026, 1, 15)
 SPAN = [FIRST - timedelta(days=k) for k in range(backfill.BACKFILL_DAYS, 0, -1)]
 
 
+@cache
+def _frames() -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Built once per worker (#222: about 0.85 s a test); each test gets its own copies."""
+    pm = pm_history(FIRST, _level, source="airnow", days_back=40)
+    pm["available_at_utc"] = pm["time_utc"] + pd.Timedelta(days=400)
+    weather = pd.concat(
+        [weather_day(d, site=s, source="gfs_archive") for d in SPAN for s in SITES],
+        ignore_index=True,
+    )
+    return pm, weather
+
+
 class Sources:
     """AirNow re-fetched today (published long after) and the GFS archive, recording calls."""
 
     def __init__(self) -> None:
-        self.pm = pm_history(FIRST, _level, source="airnow", days_back=40)
-        self.pm["available_at_utc"] = self.pm["time_utc"] + pd.Timedelta(days=400)
-        self.weather = pd.concat(
-            [weather_day(d, site=s, source="gfs_archive") for d in SPAN for s in SITES],
-            ignore_index=True,
-        )
+        pm, weather = _frames()
+        self.pm = pm.copy()
+        self.weather = weather.copy()
         self.days: list[date] = []
         self.archive: list[tuple[str, date, date]] = []
 

@@ -59,13 +59,15 @@ def test_no_test_file_imports_prefect_at_the_top() -> None:
 def test_every_prefect_test_shares_one_worker(
     request: pytest.FixtureRequest, daily: ModuleType
 ) -> None:
-    """#124: the `daily` fixture's users are one xdist group, and the suite distributes by group."""
+    """#124: the `daily` fixture's users are one xdist group, kept for when a release applies
+    groups (D-069). #222: the suite distributes by file meanwhile, measured fastest on 12
+    workers (D-085), so a file's one-time imports are paid by one worker."""
     marker = request.node.get_closest_marker("xdist_group")
     assert marker is not None
     assert marker.args == ("prefect",)
     assert daily.__name__ == "airwatch.flows.daily"
     addopts = request.config.getini("addopts")
-    assert addopts[addopts.index("--dist") + 1] == "loadgroup"
+    assert addopts[addopts.index("--dist") + 1] == "loadfile"
 
 
 GROUPED = """

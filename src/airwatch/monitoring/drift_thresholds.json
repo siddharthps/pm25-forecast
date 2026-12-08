@@ -1,0 +1,95 @@
+{
+  "decision": "D-086",
+  "made_by": "python -m airwatch.monitoring.drift_calibrate",
+  "evidently": "0.7.23",
+  "inputs": {
+    "dev-2009-2024.parquet": "ce8c11e2730ccf96aafeee1de3855bf48dfb0a1aa6c20fe7f657ca00d3aa6fe0",
+    "gfs-2024.parquet": "8f2a474d0b54c6594fdae5cb15feb4de38740b1fe103ba27f1c4c7154f722a2e"
+  },
+  "rule": {
+    "window_days": 28,
+    "season_days": 30,
+    "min_days": 20,
+    "quantile": 0.99,
+    "numeric_method": "wasserstein",
+    "categorical_method": "jensenshannon",
+    "flag": "any one column at or over its threshold"
+  },
+  "periods": {
+    "era5_calibration": [
+      "2016-01-10",
+      "2020-12-27"
+    ],
+    "era5_holdout": [
+      "2021-01-03",
+      "2024-12-29"
+    ],
+    "gfs_calibration": [
+      "2024-02-04",
+      "2024-07-28"
+    ],
+    "gfs_holdout": [
+      "2024-08-04",
+      "2024-12-29"
+    ]
+  },
+  "windows": {
+    "era5_calibration": 260,
+    "gfs_calibration": 25,
+    "era5_holdout": 209,
+    "gfs_holdout": 22
+  },
+  "skipped": {
+    "era5_calibration": 0,
+    "gfs_calibration": 1,
+    "era5_holdout": 0,
+    "gfs_holdout": 0
+  },
+  "thresholds": {
+    "pm_mean_d1": 1.2072781246719075,
+    "pm_mean_d2": 1.22521485271209,
+    "pm_mean_d3": 1.174154874588357,
+    "pm_mean_7d": 1.587570318331196,
+    "pm_max_d1": 0.7189835487524182,
+    "pm_hours_d1": 0.23653772487280275,
+    "temp_mean": 1.0601979236156112,
+    "temp_max": 1.0972654319615136,
+    "rh_mean": 1.4039603859900391,
+    "wind_speed_mean": 2.5641380215323846,
+    "wind_u_mean": 1.3270772460531306,
+    "wind_v_mean": 1.025656011005122,
+    "precip_total": 0.946639347058486,
+    "pressure_mean": 1.0642592379844242,
+    "cloud_mean": 1.1539662691277017,
+    "shortwave_mean": 0.8844286000656497,
+    "monitor": 0.25427994181376945
+  },
+  "raised_for_gfs": [
+    "wind_speed_mean",
+    "wind_u_mean",
+    "wind_v_mean",
+    "pressure_mean"
+  ],
+  "flag_rates": {
+    "era5_holdout": {
+      "none": 0.0430622009569378,
+      "temp_fahrenheit": 1.0,
+      "pm_x2": 0.7703349282296651,
+      "pm_x1.3": 0.1339712918660287,
+      "pressure_x100": 1.0,
+      "rh_fraction": 1.0,
+      "weather_plus_1sd": 1.0,
+      "one_monitor_pm_zero": 0.0430622009569378
+    },
+    "gfs_holdout": {
+      "none": 0.09090909090909091,
+      "temp_fahrenheit": 1.0,
+      "pm_x2": 0.9090909090909091,
+      "pm_x1.3": 0.13636363636363635,
+      "pressure_x100": 1.0,
+      "rh_fraction": 1.0,
+      "weather_plus_1sd": 1.0,
+      "one_monitor_pm_zero": 0.09090909090909091
+    }
+  }
+}

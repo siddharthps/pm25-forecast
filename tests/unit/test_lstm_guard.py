@@ -107,3 +107,41 @@ def test_torch_put_back_at_teardown_is_not_a_load(pytester: pytest.Pytester) -> 
     pytester.makepyfile(SET_ASIDE)
     result = pytester.runpytest_inprocess("-p", "tests.lstm_guard", "-p", "no:cacheprovider")
     result.assert_outcomes(passed=2)
+
+
+@pytest.fixture
+def no_evidently(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """As `no_torch`, for Evidently (#232)."""
+    monkeypatch.delitem(sys.modules, "evidently", raising=False)
+    yield
+    sys.modules.pop("evidently", None)
+
+
+LOADS_EVIDENTLY = (
+    "import sys, types\n\n"
+    "{mark}def test_loads():\n"
+    "    sys.modules['evidently'] = types.ModuleType('evidently')\n"
+)
+
+
+@pytest.mark.usefixtures("no_evidently", "no_torch")
+@pytest.mark.parametrize(
+    ("mark", "outcome"),
+    [("", pytest.ExitCode.TESTS_FAILED), ("@pytest.mark.evidently\n", pytest.ExitCode.OK)],
+)
+def test_a_test_that_loads_evidently_needs_its_marker(
+    pytester: pytest.Pytester, mark: str, outcome: pytest.ExitCode
+) -> None:
+    pytester.makepyfile(LOADS_EVIDENTLY.format(mark=f"import pytest\n\n{mark}" if mark else ""))
+    result = pytester.runpytest_inprocess("-p", "tests.lstm_guard", "-p", "no:cacheprovider")
+    assert result.ret == outcome
+    if outcome == pytest.ExitCode.TESTS_FAILED:
+        result.stdout.fnmatch_lines(["*test_loads loaded evidently: mark it evidently (D-086)*"])
+
+
+@pytest.mark.usefixtures("no_evidently", "no_torch")
+def test_the_lstm_marker_doesnt_excuse_loading_evidently(pytester: pytest.Pytester) -> None:
+    pytester.makepyfile(LOADS_EVIDENTLY.format(mark="import pytest\n\n@pytest.mark.lstm\n"))
+    result = pytester.runpytest_inprocess("-p", "tests.lstm_guard", "-p", "no:cacheprovider")
+    assert result.ret == pytest.ExitCode.TESTS_FAILED
+    result.stdout.fnmatch_lines(["*loaded evidently: mark it evidently (D-086)*"])

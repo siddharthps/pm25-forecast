@@ -302,3 +302,13 @@ def test_the_lstm_tests_run_in_their_own_ci_job() -> None:
     runs = [s.get("run", "") for s in jobs[0]["steps"]]
     assert "uv sync --frozen" in runs
     assert "uv run --frozen pytest -m lstm -n 0" in runs
+
+
+def test_the_evidently_tests_run_in_their_own_ci_job() -> None:
+    """D-086: the drift report's tests import Evidently (about 5 s) and run on every PR,
+    outside the core suite."""
+    jobs = [j for j in load_yaml(CI)["jobs"].values() if j.get("name") == "Evidently tests"]
+    assert len(jobs) == 1, "ci.yml needs exactly one job named 'Evidently tests' (D-086)"
+    runs = [s.get("run", "") for s in jobs[0]["steps"]]
+    assert "uv sync --frozen" in runs
+    assert "uv run --frozen pytest -m evidently -n 0" in runs

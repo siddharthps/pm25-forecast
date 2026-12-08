@@ -25,6 +25,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    { include-group = "drift" },
     "boto3-stubs[s3]>=1.44.6",
     "filelock>=4.3.1",
     "hypothesis>=6.170.15",
@@ -40,12 +41,18 @@ dev = [
     "pytest-xdist>=3.8.0",
     "pyyaml>=6.0.3",
     "ruff>=0.17.5",
+    "scipy-stubs>=1.18.1.1",
     "types-jsonschema>=4.26.0.20261006",
     "types-pyyaml>=6.0.12.20261113",
     "xgboost-cpu>=3.4.1",
 ]
 docs = [
     "zensical==0.1.3",
+]
+# The weekly drift report's own packages (#232): `dev` includes them for the tests, and the daily
+# run's export (`--no-dev`) leaves them out.
+drift = [
+    "evidently>=0.7.23",
 ]
 watchdog = [
     "boto3>=1.44.6",
@@ -183,7 +190,7 @@ addopts = [
     "--strict-markers",
     "--strict-config",
     "-m",
-    "not slow and not live and not mlflow and not lstm",
+    "not slow and not live and not mlflow and not lstm and not evidently",
     "-n",
     "auto",
     "--dist",
@@ -198,6 +205,15 @@ xfail_strict = true
 filterwarnings = [
     "error",
     "ignore:The ``noload`` loader strategy is deprecated:sqlalchemy.exc.SADeprecationWarning",
+    # Evidently's dependencies on pandas 3.1, numpy 2 and litestar 2.23: each warning by its
+    # message, category and the third-party module raising it, so ours still fail (#232, D-086).
+    "ignore:The 'mode.chained_assignment' option is deprecated:pandas.errors.Pandas4Warning:plotly\\.figure_factory\\._county_choropleth",
+    "ignore:The inplace keyword in DataFrame.dropna is deprecated:pandas.errors.Pandas4Warning:evidently\\.legacy\\.calculations\\.data_drift",
+    "ignore:numpy.core is deprecated:DeprecationWarning:evidently\\.legacy\\.tests\\.utils",
+    "ignore:Call to deprecated function 'Dependency':DeprecationWarning:litestar\\.",
+    "ignore:Use of deprecated class 'DependencyKwarg':DeprecationWarning:litestar\\.",
+    # Raised while Python compiles the file, so its module is the file's path, not a name.
+    "ignore:invalid escape sequence:SyntaxWarning:.*[\\\\/]evidently[\\\\/]descriptors[\\\\/]text_match",
 ]
 
 [tool.mutmut]
@@ -244,6 +260,9 @@ only_mutate = [
     "src/airwatch/features/backfill.py",
     "src/airwatch/forecast/job.py",
     "src/airwatch/forecast/model.py",
+    "src/airwatch/monitoring/evidently_compat.py",
+    "src/airwatch/monitoring/drift.py",
+    "src/airwatch/monitoring/drift_calibrate.py",
 ]
 also_copy = [
     ".claude/",

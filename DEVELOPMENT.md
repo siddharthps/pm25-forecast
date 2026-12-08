@@ -17,6 +17,7 @@ uv run pytest                          # fast offline core suite, a worker per l
 SUITE_BUDGET_S=135 uv run pytest       # as CI does: fails if the run takes over 135 s (D-046, D-070)
 uv run pytest -m mlflow -n 0          # the tests that build a real MLflow store or import MLflow (#184), about 10 s; their own CI job, a required check (D-068)
 uv run pytest -m lstm -n 0            # the LSTM's and the TCN's tests (torch, worker processes), about 35 s; their own CI job, a required check (D-075, D-076)
+uv run pytest -m evidently -n 0       # the drift report's tests (Evidently, about 5 s to import), about 15 s; their own CI job (D-086)
 uv run pytest tests/property --hypothesis-profile=explore   # fresh random search (default is derandomized)
 uv run pre-commit run --all-files      # every hook: gitleaks, markdownlint, Vale, Biome, docs check, terraform fmt
 node --test tests/site/                # the page's JavaScript tests (Node from .nvmrc)
@@ -104,6 +105,7 @@ AWS_PROFILE=pm25 uv run python -m airwatch.training.run_models --model tcn     #
 AWS_PROFILE=pm25 uv run python -m airwatch.training.final_fit --reproduce 2024   # the final fit's known-number check: fold 2024's setting and MAE as in CV (D-082), about 8 min
 AWS_PROFILE=pm25 uv run python -m airwatch.training.final_fit   # the headline (results.json) fitted for 2025 by D-082, about 10 min; data/models/<name>_final.bin, one MLflow run
 AWS_PROFILE=pm25 uv run python -m airwatch.training.skew      # T22's weather skew, six monthly folds (D-077), about 30 s; reproduces T19's 2024 MAE first; data/reports/skew/weather.*, one MLflow run
+uv run python -m airwatch.monitoring.drift_calibrate   # the drift thresholds from 2009–2024 only (D-086), about 9 min on 12 CPUs (8 min 40 s, 2026-12-08) (reads the local feature tables; writes src/airwatch/monitoring/drift_thresholds.json); run once, never re-tuned after a live result
 uv run python -m airwatch.evaluation.results   # results/results.json and chart 1's data from data/reports/ (D-080; reads only the reports, refuses a missing or stale one)
 AWS_PROFILE=pm25 uv run python -m airwatch.training.airnow_gap  # T22's AirNow-vs-AQS gap (D-077; reads only; refuses an unfinished download); data/reports/skew/airnow.*
 uv run mlflow ui --backend-store-uri sqlite:///data/mlflow/mlflow.db   # the training logbook at http://localhost:5000 (D-066)

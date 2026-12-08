@@ -1014,7 +1014,10 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
   - **Checked by screenshot** in headless Edge at desktop width and in a 360 px frame. A
     plain 390 px window looked clipped only because headless Edge has a minimum window width.
 - **Status:** Active. Owner's choices, 2026-11-19. Refines D-025 (where the colours live).
-  *2026-11-20:* the go-live gate is met (D-039).
+  *2026-11-20:* the go-live gate is met (D-039). *2026-12-08 (#224):* `latest.json` also
+  names the forecaster that issued the day (`forecaster`, from `evaluation/names.py`; the
+  schema pins each `method` to its words; still version 2), and the page's method paragraph
+  is built from it.
 
 ---
 
@@ -3045,6 +3048,8 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   no forecast on a model outage; a fallback that ends the run Completed.
 - **Status:** Active. 2026-12-07. Refines D-066 (point 3's refusal of a valid pointer ends; a
   promoted model forecasts) and D-083 (a rows failure now also means a persistence day).
+  *2026-12-08 (#224):* the fact that the page doesn't read `method` is overtaken: `latest.json`
+  names the issuing forecaster and the page shows it (D-036's Status).
 
 ---
 

@@ -65,7 +65,8 @@ mutants) 18 min, alongside a final-fit run. On 2026-12-07 UTC, #211's three (`fe
 `features/backfill.py`, `forecast/job.py`; 669 mutants) 12 min. On 2026-12-07 UTC, #216's one
 (`features/backfill.py`; 219 mutants, 84 of them `main()`'s `no tests`) about 1.5 min.
 On 2026-12-08 UTC, #212's four (`forecast/model.py`, `run.py`, `record.py`, `job.py`; 1,092
-mutants, the TCN's train/serve tests included) about 17 to 18 min.
+mutants, the TCN's train/serve tests included) about 17 to 18 min. On 2026-12-08 UTC, #224's
+one (`forecast/publish.py`; 329 mutants) about 7 min.
 A fixture shared by several tests
 (`scope="module"`) credits only the first test using it, so mutmut runs no other test on its
 mutants: keep fixtures per test in mutated modules' tests. To run only the modules a change touched,

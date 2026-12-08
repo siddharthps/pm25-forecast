@@ -4019,3 +4019,54 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
    the next 06:00 run is the TCN's first live forecast and #212's first `--publish`, then
    #29's second box. T29's 14 days count from it.
 3. #221 and #222 as fill-ins. The cut line is 2026-12-16.
+
+## 2026-12-07 late: #224 merged, the promotion dry-run, waits for 12-08 (CST, 21:05 to 21:35)
+
+- **Start:** the night's Next 2 (#224, then the promotion); Next 1 wasn't due yet.
+- **#225** (the night's records) merged on the owner's go, CI green.
+- **#224** (PR #226, `072a1fe`, owner's go: merge on green mutmut and CI):
+  - `latest.json` gains `forecaster` `{name, description}` from `evaluation/names.py`, which
+    now holds a one-line description for each forecaster a daily run can issue (persistence
+    keeps the page's reviewed wording; the LSTM's and the TCN's say how each network reads the
+    days, D-075, D-076).
+  - The schema requires it and pins each `method` to its own words (`allOf` of `if/then`), so
+    another forecaster's name on the day is refused too; a test keeps the copy equal to
+    `names.py`. A method off the list gives `null`, still the schema's refusal. `version`
+    stays 2: the field is additive and the page doesn't read it.
+  - The page builds the method paragraph from `latest.json`; `index.html` holds no forecaster
+    text. Tests failed first; planted mistakes caught (always persistence; no `allOf`; fixed
+    page text).
+  - mutmut on `publish.py` (WSL, 401 s): 328 of 329 killed; `_encode`'s `"UTF-8"` is
+    equivalent, as in `record.encode` and `run._encode`.
+  - Its last box, the promotion, stays open.
+- **The promotion's dry run** (`registry promote`, `tcn_final.bin`, sha256 `f2d6c1f09e2d…`
+  checked locally, run `e3270f9e…`): accepted, nothing written.
+- **The promotion waits for 12-08's run** (owner's choice, the recommended option): that run is
+  the first on #223's and #224's code, so the TCN's first live day is kept apart from it; the
+  cost is one day.
+- **Files checked** (before the records PR, owner's ask): D-036's and D-084's Status lines
+  (the page now reads the forecaster; D-084's fact that it didn't is overtaken), SPEC's tree
+  (`names.py`'s descriptions), STYLE's Model names (descriptions live there, never in
+  `site/`), DEVELOPMENT.md's mutmut timing for #224. OUTLINE, README and `docs/` say nothing
+  about the method paragraph.
+
+### Traps found
+
+- **A twin description:** the LSTM's and the TCN's first drafts were the same sentence; the
+  test that no two descriptions match, written first, caught it. A one-line description also
+  carries a fact: "filters that look only at earlier days" was wrong (D-076: that day and
+  earlier ones).
+- **The WSL uv floor again:** the run script copied from #212's still called bare `uv`, so the
+  first run stopped at the version check (nothing ran, the clone restored). Start each new
+  WSL run script from the `uvx --from uv==0.13.9 uv` form.
+
+### Next
+
+1. Check the 12-08 06:00 run, the first on #223's and #224's code: a version-2 record for
+   2026-12-09 with `method: persistence`, `model: null` and `persistence` beside it;
+   `features.parquet` kept; torch installed (about 42 s more); `latest.json` carries
+   persistence's `forecaster`; no watchdog alert.
+2. If it's clean, the promotion (`registry promote --apply`, `tcn_final.bin`, run `e3270f9e…`)
+   on the owner's OK; the 12-09 06:00 run is the TCN's first live forecast and #212's first
+   `--publish`, then #29's second box and #224's last. T29's 14 days count from it.
+3. #221 and #222 as fill-ins. The cut line is 2026-12-16.

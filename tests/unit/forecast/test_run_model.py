@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 from datetime import timedelta
 from typing import Any
 
@@ -222,3 +223,55 @@ def test_a_day_already_recorded_is_reused_without_a_fallback_signal() -> None:
     assert again.status == "already_recorded"
     assert again.record["method"] == "persistence"
     assert again.fallback is None
+
+
+def test_a_dry_run_reports_its_fallback_so_the_job_still_fails() -> None:
+    outcome = run(promoted(), today=None, publish=False)
+    assert (outcome.status, outcome.fallback) == ("dry_run", "no_feature_rows")
+
+
+class LosesTheRace(MemoryStore):
+    """Another run writes the day's record between this run's check and its write."""
+
+    def __init__(self, other: dict[str, Any]) -> None:
+        super().__init__()
+        self.other = other
+
+    def create_if_absent(self, key: str, data: bytes) -> bool:
+        if key == record_key(TARGET):
+            self.objects[key] = json.dumps(self.other).encode()
+            return False
+        return super().create_if_absent(key, data)
+
+
+def test_a_run_that_loses_the_race_reports_no_fallback_of_its_own() -> None:
+    other = run(promoted(), publish=False).record
+    private = LosesTheRace(other)
+    private.objects.update(promoted().objects)
+    outcome = run(private, today=None)
+    assert (outcome.status, outcome.fallback) == ("already_recorded", None)
+    assert outcome.record == json.loads(json.dumps(other))
+
+
+def _lines(caplog: pytest.LogCaptureFixture) -> list[str]:
+    return [r.getMessage() for r in caplog.records if r.name == "airwatch.forecast.run"]
+
+
+def test_each_ending_logs_its_day_method_and_counts(caplog: pytest.LogCaptureFixture) -> None:
+    with caplog.at_level(logging.INFO, logger="airwatch"):
+        run(promoted(), publish=False)
+        run(promoted())
+        run(promoted(), today=None)
+        other = run(promoted(), publish=False).record
+        private = LosesTheRace(other)
+        private.objects.update(promoted().objects)
+        run(private, hours={B: 10})
+    assert _lines(caplog) == [
+        f"{TARGET}: dry run, tcn, 2 monitor(s) forecast; nothing written",
+        f"{TARGET}: recorded, tcn, 2 monitor(s), 0 without a forecast (published: True)",
+        f"{TARGET}: no feature rows for the model",
+        f"{TARGET}: recorded, persistence, 2 monitor(s), 0 without a forecast (published: True)",
+        f"{TARGET}: dry run, tcn, 2 monitor(s) forecast; nothing written",
+        f"{TARGET}: another run's record reused, tcn, 2 monitor(s), 0 without a forecast "
+        "(published: True)",
+    ]

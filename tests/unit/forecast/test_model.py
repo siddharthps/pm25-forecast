@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
+import pandas as pd
 import pytest
 
 from airwatch.errors import ReportableError
@@ -158,3 +159,33 @@ def test_a_model_file_that_will_not_load_refuses_the_run_by_type_only() -> None:
         f"model_file_unreadable: models/promoted/{'0' * 64}.bin (ValueError)"
     )
     assert caught.value.__cause__ is None
+
+
+def test_the_promoted_files_bytes_are_what_is_served() -> None:
+    given: list[bytes] = []
+
+    def serve(data: bytes) -> FakeServed:
+        given.append(data)
+        return FakeServed()
+
+    serve_promoted(pointer(), b"the file", serve)
+    assert given == [b"the file"]
+
+
+def test_rows_for_several_wrong_days_are_named_in_order() -> None:
+    late = feature_rows([TARGET + timedelta(days=2), TARGET + timedelta(days=1)])
+    with pytest.raises(ValueError, match=r"^rows for 2026-11-22, 2026-11-23 given as 2026-11-21$"):
+        window_rows(MemoryStore(), TARGET, late, window=3)
+
+
+def test_a_two_day_window_reads_the_kept_day_before_and_the_kept_target_once() -> None:
+    store = kept([TARGET - timedelta(days=2), TARGET - timedelta(days=1), TARGET])
+    rows = window_rows(store, TARGET, None, window=2)
+    assert sorted(rows["target_day"]) == sorted([TARGET - timedelta(days=1), TARGET] * len(SITES))
+
+
+def test_no_rows_at_all_list_every_monitor_with_its_reason() -> None:
+    assert model_forecasts(FakeServed(), pd.DataFrame(), TARGET, (B, A)) == (
+        [],
+        [{"site_id": A, "reason": "no_feature_row"}, {"site_id": B, "reason": "no_feature_row"}],
+    )

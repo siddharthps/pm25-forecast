@@ -17,7 +17,9 @@ test that loads it (D-075, D-076).
 
 Groups don't take effect yet: with pytest 9.2, xdist 3.8.0 drops them, so `--dist loadgroup`
 sends no group to one worker. Upstream's fix awaits a release (D-069);
-test_suite_speed.py's strict xfail fails once a locked release applies groups.
+test_suite_speed.py's strict xfail fails once a locked release applies groups. Meanwhile the
+suite distributes with `--dist loadfile` (D-085): each file's one-time imports (moto, boto's
+service models, Prefect) are paid by one worker, not twelve.
 """
 
 import importlib

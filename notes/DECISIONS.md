@@ -2404,6 +2404,8 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   saving); pin pytest below 9.2 (holds back the test runner for about 2 s).
 - **Upstream report:** existing reports linked (#1386, #1407); nothing posted by us.
 - **Status:** Active. 2026-12-02. Refines D-035.
+  *2026-12-08 (D-085):* the suite distributes with `loadfile` meanwhile; the hook and the
+  strict xfail stay, and a release that applies groups means measuring the modes again.
 
 ---
 
@@ -2461,6 +2463,7 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   2 s at a time through production-code rewrites (each needing a mutmut re-run); a 40 s goal.
 - **Status:** Active. 2026-12-02. Refines D-035 and D-046 (the worker count), D-057 (the goal).
   *Refined 2026-12-05 (D-079):* the goal is 43 s, by this entry's own headroom rule (#184).
+  *Refined 2026-12-08 (D-085):* the suite distributes with `loadfile`; the goal is 50 s.
 
 ---
 
@@ -2849,6 +2852,7 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 - **Alternatives (offered, not chosen):** 40 s (about 5 % headroom: one task's tests break it);
   45 s (about 19 %: creep shows later); hunting more seconds in the property tests first.
 - **Status:** Active. 2026-12-05. Refines D-057 and D-071 (the goal's number only).
+  *Refined 2026-12-08 (D-085):* the goal is 50 s, by the same rule, after the waste was cut.
 
 ---
 
@@ -3050,6 +3054,47 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   promoted model forecasts) and D-083 (a rows failure now also means a persistence day).
   *2026-12-08 (#224):* the fact that the page doesn't read `method` is overtaken: `latest.json`
   names the issuing forecaster and the page shows it (D-036's Status).
+
+---
+
+## D-085 · 2026-12-08 · The core suite by file, and a 50 s goal (#222)
+
+- **Decision (owner's choices, 2026-12-08, each the recommended option):**
+  1. **`--dist loadfile`** replaces `loadgroup` (D-071's mode): each file runs on one worker,
+     so its one-time imports are paid once, not by each of the 12 workers. The `prefect`
+     group hook and D-069's strict xfail stay; when a release applies groups, the modes are
+     measured again.
+  2. **The goal is a median of three quiet runs under 50 s** on the owner's PC (D-057's
+     measure, D-071's worker count), D-079's ~13 % headroom over the median measured after
+     the waste below was removed. CI's limit stays D-070's 135 s.
+  3. Also (no choice needed): the backfill tests build their fake AirNow and GFS frames once
+     per worker and give each test its own copies (about 0.85 s a test).
+- **Facts (2026-12-07, 22:10 to 22:35 CST, owner's PC up 3.6 h, WSL stopped; pytest's own
+  times, three rounds alternating after a cold run each):**
+  - D-079's own commit `75a1201` (1,443 core tests): 40.2 / 40.4 / 41.0 s, median **40.4 s**,
+    against 37.9 s on 2026-12-05 (the PC about 6.6 % slower). `main` `7915fd2` (1,635):
+    47.7 / 47.4 / 47.5 s, median **47.5 s**.
+  - Where the 7 s went (`--durations`, worker-seconds, mean of three): `test_backfill.py`
+    +17.1 and `test_daily_rows_leakage.py` +9.4 (#211), `test_daily_job.py` +7.9 (#211,
+    #212), `test_model_leakage.py` +4.4 (#212). Without the backfill file and the two new
+    property files: 43.7 and 45.2 s, so the rest is spread over about 180 other new tests.
+  - Each worker's first watchdog test spends about 3 s in setup (moto and boto's service
+    models load on first use; 1.7 s alone, then 0.03 s a test): 12 times, 36 worker-seconds,
+    already so at D-079. `test_daily_job.py` the same, 15 worker-seconds.
+  - Modes on `main`, alternating: `loadgroup` 47.7 / 47.7 / 46.9 s (median 47.7),
+    `loadfile` 45.3 / 45.6 / 45.7 s (median **45.6**). On 4 workers D-071 measured
+    `loadfile` 2.1 s slower; with 12, the repeated imports cost three times as much.
+  - With the backfill frames once: the backfill file alone 9.5 to 6.5 s; the suite by file
+    44.2 / 44.3 / 44.8 s, median **44.3 s**.
+  - pytest-xdist 3.8.0 (2025-07-01) is still the latest release: groups still don't apply.
+- **Why:** the repeated imports were waste, paid twelve times for nothing, and removing them
+  changes no check. What's left is the new features' own tests and the property tests that
+  guard the "must never" rules (validation 19 s, forecast leakage 14.5 s, feature leakage
+  13.7 s by file), which D-079 kept whole. The goal moves only after the waste went, by the
+  rule D-071 and D-079 set, so creep still shows within a task or two.
+- **Alternatives (offered, not chosen):** keep `loadgroup`; keep 43 s and hunt more seconds
+  (likely in the property tests); 46 s (about 4 % headroom: one task's tests break it).
+- **Status:** Active. 2026-12-08. Refines D-071 (the mode) and D-079 (the goal's number).
 
 ---
 

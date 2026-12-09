@@ -76,6 +76,8 @@ On 2026-12-09 UTC, #234's four (`weekly.py`, `drift_reference.py`, `drift_job.py
 145 of them `main()`'s and `_real_stores`' `no tests`) about 12.5 min, twice.
 On 2026-12-09 UTC, #235's one (`watchdog/handler.py`; 1,644 then 1,653 mutants, 44 of them the
 real senders' `no tests`) 22 min, then 19 min once the tests shared one moto inbox per module.
+On 2026-12-09 UTC, #236's three (`drift_job.py`, `weekly.py`, `drill.py`; 723 mutants, 131 of
+them `main()`'s and `_real_store`'s `no tests`) 12 min, then 11 min.
 A fixture shared by several tests (`scope="module"`) credits only the first test using it, so mutmut
 runs no other test on its mutants: keep fixtures per test in mutated modules' tests. A module
 fixture that runs none of the mutated code is safe: the watchdog tests' moto inbox (#245) left the

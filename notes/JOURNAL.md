@@ -4576,6 +4576,14 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
   - Owner's choice (recommended): D-046's rule re-applied, 1.45 × 146.8 = **213 s**, as D-090
     superseding D-070. PR #251 merged as `500f080` (core 93.2 s); then `main` merged into #250
     (#250's lines unchanged, checked by diff), CI 89.7 s.
+- **The owner's #236 steps, from `main` at `27f9b6b`** (after a fresh AWS login):
+  - **Part A, the first Evidently report** (D-023): `drift_job --html` at 19:27 UTC, a dry run:
+    "scored, 28 of 28 days, 0 of 17 columns drifted, no flag", the report saved locally
+    (4,756,033 bytes, as D-088's 4.8 MB). The owner opened it: the verdict looks fine.
+  - **Part C, the drill:** the dry run showed the key and body as the guide says; `--apply` at
+    19:29:34 UTC wrote `reports/flags/drill/drift/week=2026-12-09/flag.json` (170 bytes), the
+    only file under `reports/flags/`. No relay markers existed yet. The watchdog's next check
+    is 2026-12-10 08:00 Chicago time (14:00 UTC).
 - **#249 opened** (fill-in): `biome.json`'s deprecated `recommended`, seen in #250's hooks.
 - **Phase tracking** (owner's choices, recommended): the nine open issues missing a milestone or
   phase label on GitHub got `C: Cut line` and `phase-3`; seven fill-ins (#160, #201, #239,
@@ -4598,9 +4606,11 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
 
 1. **Records PR** for this branch, on the owner's ask; after its merge, tick #246's boxes and
    close it.
-2. **The owner's #236 steps** (guide parts A and C now, B after Monday): the verdict line, the
-   drill's email time and subject, the issue's number. Then the journal, #236's and #30's
-   boxes, and #236 closed on the owner's OK.
+2. **The drill's relay, 2026-12-10 after 08:00 Chicago time:** the owner reports the email's
+   time and subject and the `[DRILL]` issue's number, and closes the issue; I read the markers
+   under `reports/flag-relay/drill/drift/week=2026-12-09/flag/` (an attempt and a done marker
+   each for the email and the issue) and the relay's log line. Then #236's boxes; Part B on
+   Monday; #30's boxes, and #236 closed on the owner's OK.
 3. **12-11 and 12-12:** the first score with persistence beside it, then the TCN's first score.
 4. **Monday 2026-12-14:** the first scheduled drift run (13:00 UTC), its public
    `drift/latest.json`, the watchdog's 14:00 and 15:00 UTC checks, and part B.

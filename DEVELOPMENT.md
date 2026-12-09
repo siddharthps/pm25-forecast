@@ -35,17 +35,28 @@ uv run pre-commit run vale --all-files # the style sheet's banned words (notes/S
 
 CI also runs lychee over `site_build/` as the separate link and anchor checker (D-016).
 
-## Mutation testing (Linux only: WSL or CI; D-048)
+## Mutation testing (Linux only: GitHub by default, WSL as the fallback; D-048)
 
-mutmut needs `fork`, so on this PC it runs in WSL, from a clone in the Linux home folder (the
-Windows `.venv` can't be shared, and `/mnt/c` is slow). WSL's uv must meet the pyproject floor;
-if it doesn't, prefix each `uv` with `uvx --from uv==<floor>`. The paths it mutates are in
-`pyproject.toml`'s `[tool.mutmut]`: add a module by extending `only_mutate`.
+mutmut needs `fork`, so it runs on Linux. By default it runs on GitHub (`mutmut.yml`, on UTC),
+which keeps this PC free: name the modules a change touched. Runs wait in line, one at a time,
+first in first out (#248). The paths it may mutate are in `pyproject.toml`'s `[tool.mutmut]`: add
+a module by extending `only_mutate`. A run picks its modules' mutants by name pattern
+(`src/airwatch/monitoring/drift.py` is `airwatch.monitoring.drift.*`) and never rewrites
+`pyproject.toml`; `airwatch.devtools.mutmut_select` turns the paths into patterns and refuses
+one not in the list.
 
 ```bash
-uv sync --frozen && uv run mutmut run  # in WSL; 22 to 36 min for #112's 15 modules (more since: the list in pyproject.toml)
-uv run mutmut results                  # every mutant not killed; `uv run mutmut show <name>` for one
-gh workflow run mutmut.yml --ref <branch>  # the same on GitHub (UTC); results in the run's summary
+gh workflow run mutmut.yml --ref <branch> -f modules="src/airwatch/a.py src/airwatch/b.py"  # empty modules: the whole list; the summary names the modules, the minutes and their survivors
+```
+
+The fallback is WSL, from a clone in the Linux home folder (the Windows `.venv` can't be shared,
+and `/mnt/c` is slow). WSL's uv must meet the pyproject floor; if it doesn't, prefix each `uv`
+with `uvx --from uv==<floor>`.
+
+```bash
+export MUTMUT_MODULES="src/airwatch/a.py src/airwatch/b.py"  # in WSL, the modules a change touched
+uv sync --frozen && uv run python -m airwatch.devtools.mutmut_select patterns > /tmp/patterns.txt && mapfile -t patterns < /tmp/patterns.txt && uv run mutmut run "${patterns[@]}"  # a refused path stops it here; no patterns: the whole list
+uv run mutmut results | uv run python -m airwatch.devtools.mutmut_select filter  # the chosen modules' mutants not killed; `uv run mutmut show <name>` for one
 ```
 
 Each survivor is killed by a new test or explained in the journal. Run it after changing a
@@ -81,12 +92,11 @@ them `main()`'s and `_real_store`'s `no tests`) 12 min, then 11 min.
 A fixture shared by several tests (`scope="module"`) credits only the first test using it, so mutmut
 runs no other test on its mutants: keep fixtures per test in mutated modules' tests. A module
 fixture that runs none of the mutated code is safe: the watchdog tests' moto inbox (#245) left the
-same 31 survivors. To run only the modules a change touched, narrow `only_mutate` in the WSL clone
-alone, never in a commit. A mutant that fails a property test can time out while Hypothesis shrinks:
+same 31 survivors. A mutant that fails a property test can time out while Hypothesis shrinks:
 it counts as killed, but a quick unit test for the same rule saves minutes. The test selection
 includes `tests/integration`: without it, every mutant only those tests catch is reported as a
-survivor. `mutmut results` and `mutmut show` read the same `only_mutate` as the run: with a
-different list they show nothing.
+survivor. `mutmut results` lists every module's unkilled mutants, those never run as "not
+checked": filter it to the modules chosen, as above.
 
 Started from Git Bash on Windows, `wsl.exe` drops the quotes inside a `bash -c "…"` command and
 Git Bash rewrites `/mnt/c/…` paths. Put the commands in a script with Linux line endings and run

@@ -130,8 +130,7 @@ BREAKS: dict[str, Break] = {
 def development(table: pd.DataFrame) -> pd.DataFrame:
     """The rows dated up to `DEV_LAST` with every drift input present."""
     days = pd.to_datetime(table["target_day"]).dt.date
-    kept = table[days <= DEV_LAST].dropna(subset=list(drift.DRIFT_NUMERIC))
-    return kept.assign(target_day=pd.to_datetime(kept["target_day"]).dt.date)
+    return drift.complete_rows(table[days <= DEV_LAST])
 
 
 def window_ends(first: date, last: date) -> list[date]:

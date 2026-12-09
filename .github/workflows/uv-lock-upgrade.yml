@@ -53,6 +53,10 @@ jobs:
       - name: Regenerate the Prefect run's requirements
         run: uv export --frozen --no-dev --emit-index-url --no-emit-project --no-header --format requirements.txt > requirements/prefect-run.txt
 
+      # The weekly drift run installs the same plus the drift group (D-088).
+      - name: Regenerate the weekly drift run's requirements
+        run: uv export --frozen --no-dev --group drift --emit-index-url --no-emit-project --no-header --format requirements.txt > requirements/prefect-drift.txt
+
       # The watchdog's zip is built from this export (D-041).
       - name: Regenerate the watchdog's requirements
         run: uv export --frozen --only-group watchdog --no-emit-project --no-header --format requirements.txt > requirements/watchdog.txt

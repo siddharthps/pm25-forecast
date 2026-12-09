@@ -137,13 +137,14 @@ don't have, and CI's check fails (#150).
 - **An urgent release** (a security fix inside the week):
   1. on a branch, add `exclude-newer-package = { <pkg> = false }` under `[tool.uv]` in
      `pyproject.toml`, so neither this lock nor the next weekly run holds it back;
-  2. `uv lock --upgrade-package <pkg>`, then both exports below, and a PR;
+  2. `uv lock --upgrade-package <pkg>`, then every export below, and a PR;
   3. a week later, remove the exemption and run `uv lock` (the lock's versions stay).
 
 ## After a `uv.lock` change, and before a Terraform plan
 
 ```bash
 uv export --frozen --no-dev --emit-index-url --no-emit-project --no-header --format requirements.txt > requirements/prefect-run.txt  # after any uv.lock change (D-040); torch from the CPU index (D-084)
+uv export --frozen --no-dev --group drift --emit-index-url --no-emit-project --no-header --format requirements.txt > requirements/prefect-drift.txt  # likewise: the weekly drift run's, the daily one's plus Evidently (D-088)
 uv export --frozen --only-group watchdog --no-emit-project --no-header --format requirements.txt > requirements/watchdog.txt  # likewise (D-041)
 uv run python -m airwatch.watchdog.build  # the watchdog Lambda's zip, into infra/build/, before any terraform plan (D-041)
 ```

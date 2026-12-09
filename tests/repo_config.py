@@ -19,6 +19,7 @@ PRE_COMMIT = ROOT / ".pre-commit-config.yaml"
 _UV_EXPORT = ["uv", "export", "--frozen"]
 _UV_FORMAT = ["--no-emit-project", "--no-header", "--format", "requirements.txt"]
 PREFECT_EXPORT = [*_UV_EXPORT, "--no-dev", "--emit-index-url", *_UV_FORMAT]
+DRIFT_EXPORT = [*_UV_EXPORT, "--no-dev", "--group", "drift", "--emit-index-url", *_UV_FORMAT]
 WATCHDOG_EXPORT = [*_UV_EXPORT, "--only-group", "watchdog", *_UV_FORMAT]
 
 

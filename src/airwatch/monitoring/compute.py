@@ -12,6 +12,7 @@ minutes (SPEC success criterion 7). The email for it comes with the watchdog's S
 """
 
 import json
+import logging
 import math
 import uuid
 from dataclasses import dataclass
@@ -27,6 +28,7 @@ __all__ = [
     "Usage",
     "billed_minutes",
     "entry_key",
+    "log_usage",
     "record_run",
 ]
 
@@ -34,6 +36,8 @@ PREFIX = "reports/compute/"
 MONTHLY_FREE_MIN = 500
 MONTHLY_ALERT_MIN = 300
 TEARDOWN_PAD_MIN = 1
+
+log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -89,3 +93,13 @@ def record_run(store: Store, run_id: str, scheduled_start: datetime, now: dateti
         if raw is not None:
             total += int(json.loads(raw)["minutes"])
     return Usage(minutes=minutes, month_total=total, over_alert=total > MONTHLY_ALERT_MIN)
+
+
+def log_usage(usage: Usage) -> None:
+    """The run's minutes and the month's, a warning once over the alert line."""
+    line = "compute: this run about %d min; this month %d of %d free min (alert line %d)"
+    args = (usage.minutes, usage.month_total, MONTHLY_FREE_MIN, MONTHLY_ALERT_MIN)
+    if usage.over_alert:
+        log.warning(line + ": OVER THE ALERT LINE", *args)
+    else:
+        log.info(line, *args)

@@ -4,10 +4,11 @@ Hypothesis runs derandomized, so the core suite is repeatable: the same examples
 every machine. Run `pytest --hypothesis-profile=explore` locally to search with fresh random
 examples; save any shrunk failure in tests/regressions/ as an ordinary test.
 
-The Prefect flow module comes through the `daily` fixture, not a top-level import: every worker
-collects every file, and importing Prefect costs each about 2 s (#83, test_suite_speed.py).
-Every test using that fixture joins the `prefect` xdist group, so with `--dist loadgroup` one
-worker pays the import instead of two or three (#124: about 2 s off the suite, paired runs).
+The Prefect flow modules come through the `daily` and `drift_flow` fixtures, not top-level
+imports: every worker collects every file, and importing Prefect costs each about 2 s (#83,
+test_suite_speed.py). Every test using either fixture joins the `prefect` xdist group, so with
+`--dist loadgroup` one worker pays the import instead of two or three (#124: about 2 s off the
+suite, paired runs).
 MLflow is the same (#23): about 2.4 s to import through the `tracking` fixture, and 4 to 10 s
 to build each new store (about 80 migration steps), so the run builds one `mlflow_template`
 under a file lock and each test copies it. Those tests, and any other using `tracking` (#184),
@@ -43,6 +44,11 @@ def daily() -> ModuleType:
 
 
 @pytest.fixture(scope="session")
+def drift_flow() -> ModuleType:
+    return importlib.import_module("airwatch.flows.drift")
+
+
+@pytest.fixture(scope="session")
 def tracking() -> ModuleType:
     return importlib.import_module("airwatch.training.tracking")
 
@@ -71,7 +77,7 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     carry `mlflow` (D-068, #184)."""
     for item in items:
         fixtures = getattr(item, "fixturenames", ())
-        if "daily" in fixtures:
+        if "daily" in fixtures or "drift_flow" in fixtures:
             item.add_marker(pytest.mark.xdist_group(PREFECT_GROUP))
         if "mlflow_template" in fixtures and item.get_closest_marker("mlflow") is None:
             raise pytest.UsageError(f"{item.nodeid} builds an MLflow store: mark it mlflow (D-068)")

@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "drift/latest.json: the newest weekly input-drift verdict (#234, D-086, D-088)",
+  "$comment": "notice is weekly.NOTICE (test_drift_weekly keeps them equal); D-025's preliminary label",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "run_day",
+    "window",
+    "status",
+    "columns",
+    "drifted",
+    "flag",
+    "rule",
+    "preliminary",
+    "notice"
+  ],
+  "properties": {
+    "version": { "const": 1 },
+    "run_day": { "type": "string", "format": "date", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "window": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["first", "last", "days", "min_days"],
+      "properties": {
+        "first": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "last": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "days": { "type": "integer", "minimum": 0, "maximum": 28 },
+        "min_days": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "status": { "enum": ["scored", "short"] },
+    "columns": {
+      "type": "array",
+      "maxItems": 17,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["column", "distance", "threshold", "drifted"],
+        "properties": {
+          "column": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+          "distance": { "type": "number", "minimum": 0 },
+          "threshold": { "type": "number", "exclusiveMinimum": 0 },
+          "drifted": { "type": "boolean" }
+        }
+      }
+    },
+    "drifted": {
+      "type": "array",
+      "maxItems": 17,
+      "items": { "type": "string", "pattern": "^[a-z0-9_]+$" }
+    },
+    "flag": { "type": "boolean" },
+    "rule": { "const": "D-086" },
+    "preliminary": { "const": true },
+    "notice": {
+      "const": "Inputs are AirNow data: preliminary, not validated. An experimental check of the model's inputs, not an official air quality product."
+    }
+  }
+}

@@ -40,7 +40,7 @@ from airwatch.forecast.model import ModelFallbackError, Serve
 from airwatch.forecast.publish import publish_history
 from airwatch.forecast.run import RunOutcome, latest_target_day, run_daily
 from airwatch.monitoring import flags as monitoring_flags
-from airwatch.monitoring.compute import MONTHLY_ALERT_MIN, MONTHLY_FREE_MIN, Usage, record_run
+from airwatch.monitoring.compute import Usage, log_usage, record_run
 from airwatch.monitoring.score import ScoreOutcome, ScoringError, score_due_collect
 from airwatch.observations.sites import TRAINING_SITES
 from airwatch.storage import S3Store
@@ -152,15 +152,6 @@ def _check_flags_logged(
         len(outcome.written),
     )
     return outcome, None
-
-
-def _log_usage(usage: Usage) -> None:
-    line = "compute: this run about %d min; this month %d of %d free min (alert line %d)"
-    args = (usage.minutes, usage.month_total, MONTHLY_FREE_MIN, MONTHLY_ALERT_MIN)
-    if usage.over_alert:
-        log.warning(line + ": OVER THE ALERT LINE", *args)
-    else:
-        log.info(line, *args)
 
 
 def daily_job(  # noqa: PLR0913  (each argument is one injected edge or the run's context)
@@ -297,6 +288,6 @@ def _run(  # noqa: PLR0913  (daily_job's arguments, with the target day settled)
                 raise flags_failed
         finally:
             usage = record_run(private, run_id, scheduled_start, now())
-            _log_usage(usage)
+            log_usage(usage)
     log.info("%s: %s", target, run.status)
     return JobOutcome(run=run, usage=usage, scores=tuple(scores), cams=cams, rows=rows, flags=flags)

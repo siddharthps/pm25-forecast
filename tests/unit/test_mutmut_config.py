@@ -8,6 +8,9 @@ A top-level entry missing from `also_copy` breaks mutmut's clean run, and every 
 import subprocess
 import tomllib
 from pathlib import Path
+from typing import Any
+
+from tests.repo_config import load_yaml, run_lines, steps, triggers
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -60,3 +63,63 @@ def test_mutmut_runs_the_mlflow_tests_too() -> None:
     mutmut's own `-m` (it comes after addopts, so it wins) must keep them."""
     args = _mutmut()["pytest_add_cli_args"]
     assert args[args.index("-m") + 1] == "not slow and not live"
+
+
+MUTMUT_WORKFLOW = ROOT / ".github" / "workflows" / "mutmut.yml"
+TIME_LIMIT_MINUTES = 360
+"""Provisional until the owner chooses the limit from a timed GitHub run (#248)."""
+
+
+def _workflow() -> dict[Any, Any]:
+    return load_yaml(MUTMUT_WORKFLOW)
+
+
+def test_a_dispatch_names_the_modules_and_empty_means_the_whole_list() -> None:
+    modules = triggers(_workflow())["workflow_dispatch"]["inputs"]["modules"]
+    assert modules["type"] == "string"
+    assert modules["required"] is False
+    assert modules["default"] == ""
+
+
+def test_the_choice_reaches_the_job_only_through_an_environment_variable() -> None:
+    """Pasted into a `run:` line, `${{ inputs.modules }}` would run as shell code."""
+    (job,) = _workflow()["jobs"].values()
+    assert job["env"] == {"MUTMUT_MODULES": "${{ inputs.modules }}"}
+    assert "${{" not in run_lines(_workflow())
+
+
+def test_the_choice_is_checked_before_mutmut_starts_and_passed_as_patterns() -> None:
+    runs = [str(step.get("run", "")) for step in steps(_workflow())]
+    choose = next(i for i, r in enumerate(runs) if "airwatch.devtools.mutmut_select patterns" in r)
+    run = next(i for i, r in enumerate(runs) if "uv run mutmut run" in r)
+    assert choose < run
+    assert '"${patterns[@]}"' in runs[run]
+
+
+def test_the_job_never_rewrites_pyproject() -> None:
+    runs = run_lines(_workflow())
+    assert "pyproject" not in runs
+    assert "only_mutate" not in runs
+
+
+def test_runs_wait_in_line_one_at_a_time_repo_wide() -> None:
+    """Owner's choice (#248): no run cancels another; up to 100 wait, first in first out."""
+    assert _workflow()["concurrency"] == {
+        "group": "mutmut",
+        "cancel-in-progress": False,
+        "queue": "max",
+    }
+
+
+def test_the_time_limit_is_the_one_decided() -> None:
+    (job,) = _workflow()["jobs"].values()
+    assert job["timeout-minutes"] == TIME_LIMIT_MINUTES
+
+
+def test_the_summary_names_the_modules_the_minutes_and_only_their_survivors() -> None:
+    (report,) = [s for s in steps(_workflow()) if "GITHUB_STEP_SUMMARY" in str(s.get("run", ""))]
+    assert report["if"] == "always()"
+    text = str(report["run"])
+    assert "airwatch.devtools.mutmut_select describe" in text
+    assert "Minutes" in text
+    assert "uv run mutmut results | uv run python -m airwatch.devtools.mutmut_select filter" in text

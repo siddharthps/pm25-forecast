@@ -136,11 +136,12 @@ def test_record_absent_starts_one_publishing_run_then_emails(aws: Aws) -> None:
     result = _handle(aws, RETRY, prefect)
     assert result["record"] == "missing"
     assert result["retry"] == "started"
+    assert (result["mode"], result["target_day"]) == ("retry", "2026-11-22")
     [(url, body, headers)] = prefect.calls
     assert url == f"{API}/deployments/{DEPLOYMENT}/create_flow_run"
     assert body["parameters"] == {"publish": True, "target_day": "2026-11-22"}
     assert body["idempotency_key"] == "watchdog-2026-11-22"
-    assert headers["Authorization"] == f"Bearer {KEY}"
+    assert headers == {"Authorization": f"Bearer {KEY}", "Content-Type": "application/json"}
     assert body["tags"] == ["watchdog"]
     [email] = aws.emails()
     assert "2026-11-22" in email["message"]
@@ -392,6 +393,15 @@ class RefusingPut:
 
     def put_object(self, **_: Any) -> None:
         raise ClientError({"Error": {"Code": "AccessDenied", "Message": "no"}}, "PutObject")
+
+
+@pytest.mark.parametrize("code", ["PreconditionFailed", "412"])
+def test_either_code_for_a_failed_condition_means_already_written(code: str) -> None:
+    class Taken:
+        def put_object(self, **_: Any) -> None:
+            raise ClientError({"Error": {"Code": code, "Message": "exists"}}, "PutObject")
+
+    assert wd._created_once(Taken(), BUCKET, "k", b"{}") is False
 
 
 def test_a_refused_marker_write_is_an_error_not_already_sent(aws: Aws) -> None:

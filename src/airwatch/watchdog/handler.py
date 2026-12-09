@@ -756,7 +756,8 @@ def _relay_issue(config: Config, aws: Clients, flag: Flag, keys: set[str], now: 
 
 def _relay(config: Config, aws: Clients, now: datetime) -> dict[str, Any]:
     """Every flag file not yet relayed: emailed, and a drift or retrain flag's issue opened. Each
-    failure is emailed; the others still go; then one error says how many failed."""
+    failure is emailed; the others still go; then the log names each flag's outcome and one error
+    says how many failed."""
     keys = set(_list_keys(aws.s3, config.data_bucket, RELAY_PREFIX))
     relays = {"email": _relay_email, "issue": _relay_issue}
     outcomes: dict[str, dict[str, str]] = {}
@@ -783,6 +784,7 @@ def _relay(config: Config, aws: Clients, now: datetime) -> dict[str, Any]:
                 failed += 1
             outcomes.setdefault(name, {})[step] = outcome
     if failed:
+        log.warning("flag relay %s", json.dumps({"flags": outcomes}))
         error = WatchdogError(f"the flag relay failed {failed} step(s), each emailed")
         error.emailed = True
         raise error

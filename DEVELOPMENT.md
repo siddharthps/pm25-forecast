@@ -74,14 +74,17 @@ mutants) about 8 min; #233's four (`score.py`, `retrain.py`, `flags.py`, `job.py
 of them `job.py`'s real edges' `no tests`) 15 to 17 min.
 On 2026-12-09 UTC, #234's four (`weekly.py`, `drift_reference.py`, `drift_job.py`, `compute.py`;
 145 of them `main()`'s and `_real_stores`' `no tests`) about 12.5 min, twice.
-A fixture shared by several tests
-(`scope="module"`) credits only the first test using it, so mutmut runs no other test on its
-mutants: keep fixtures per test in mutated modules' tests. To run only the modules a change touched,
-narrow `only_mutate` in the WSL clone alone, never in a commit. A mutant that fails a property test
-can time out while Hypothesis shrinks: it counts as killed, but a quick unit test for the same rule
-saves minutes. The test selection includes `tests/integration`: without it, every mutant only those
-tests catch is reported as a survivor. `mutmut results` and `mutmut show` read the same
-`only_mutate` as the run: with a different list they show nothing.
+On 2026-12-09 UTC, #235's one (`watchdog/handler.py`; 1,644 then 1,653 mutants, 44 of them the
+real senders' `no tests`) 22 min, then 19 min once the tests shared one moto inbox per module.
+A fixture shared by several tests (`scope="module"`) credits only the first test using it, so mutmut
+runs no other test on its mutants: keep fixtures per test in mutated modules' tests. A module
+fixture that runs none of the mutated code is safe: the watchdog tests' moto inbox (#245) left the
+same 31 survivors. To run only the modules a change touched, narrow `only_mutate` in the WSL clone
+alone, never in a commit. A mutant that fails a property test can time out while Hypothesis shrinks:
+it counts as killed, but a quick unit test for the same rule saves minutes. The test selection
+includes `tests/integration`: without it, every mutant only those tests catch is reported as a
+survivor. `mutmut results` and `mutmut show` read the same `only_mutate` as the run: with a
+different list they show nothing.
 
 Started from Git Bash on Windows, `wsl.exe` drops the quotes inside a `bash -c "…"` command and
 Git Bash rewrites `/mnt/c/…` paths. Put the commands in a script with Linux line endings and run

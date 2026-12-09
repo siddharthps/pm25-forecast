@@ -2444,6 +2444,9 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 - **Alternatives (offered, not chosen):** calibrate with the mixed probe and a wider margin;
   a third batch for the mixed probe; a limit per CPU model (offered on #163 before).
 - **Status:** Active. 2026-12-02. Refines D-046.
+  *2026-12-09 UTC:* its headroom is #246's question. `main`'s core step took 73 to 129 s on CI
+  across the last five merges (the same tests ran in both 73 s and 117 s), and #245 went over
+  twice (142 s, 147 s) before a fixture fix brought it to 97.5 s. The limit is unchanged.
 
 ---
 
@@ -3373,6 +3376,11 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   per the same docs).
 - **Status:** Active. 2026-12-09 UTC. Refines D-041 (the watchdog), D-087 and D-088 (the flag
   files' relay).
+  *2026-12-09 UTC (#245 merged, `1708c39`):* deployed. The owner made the issues token and
+  stored it in SSM, then applied the plan (0 added, 2 changed: the Lambda and the watchdog
+  role's policy) at 17:23 UTC; a second plan showed no changes. The Lambda's `CodeSha256`
+  matched the zip built from `1708c39`. A real verify invoke for 2026-12-10 returned
+  `"record": "present"` and `"flags": {}`, sent no email, and its log held no token.
 
 ---
 

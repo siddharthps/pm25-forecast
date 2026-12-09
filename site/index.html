@@ -77,6 +77,30 @@
           <p class="label">Preliminary, not validated: based on AirNow data.</p>
         </section>
 
+        <section aria-labelledby="drift-heading">
+          <h2 id="drift-heading">Weekly check of the model's inputs</h2>
+          <p>
+            Each Monday, the model's recent inputs are compared with the history it learned from.
+            An input whose distance from that history reaches its threshold has drifted, and any
+            drifted input raises a flag for the project to look into.
+          </p>
+          <p id="drift-verdict" class="verdict"></p>
+          <div id="drift-table" class="scroll" hidden>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Input</th>
+                  <th scope="col" class="num">Distance</th>
+                  <th scope="col" class="num">Threshold</th>
+                  <th scope="col">Drifted</th>
+                </tr>
+              </thead>
+              <tbody id="drift-columns"></tbody>
+            </table>
+          </div>
+          <p id="drift-notice" class="label" hidden></p>
+        </section>
+
         <section aria-labelledby="method-heading">
           <h2 id="method-heading">How this forecast is made</h2>
           <p>

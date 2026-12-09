@@ -12,15 +12,19 @@ And: every planned data source is credited (owner, D-036); no outside scripts or
 is never written as HTML; the page reads the public bucket named in the settings.
 """
 
+import json
 import re
 from html.parser import HTMLParser
 from pathlib import Path
 
 from airwatch.aqi import CATEGORIES
 from airwatch.config import Settings
+from airwatch.forecast.publish import check_public
+from airwatch.monitoring import weekly
 from airwatch.observations.sites import AGENCIES
 
-SITE = Path(__file__).resolve().parents[2] / "site"
+ROOT = Path(__file__).resolve().parents[2]
+SITE = ROOT / "site"
 HTML = (SITE / "index.html").read_text(encoding="utf-8")
 JS = (SITE / "app.js").read_text(encoding="utf-8")
 CSS = (SITE / "style.css").read_text(encoding="utf-8")
@@ -120,3 +124,20 @@ def test_the_pages_own_colours_never_look_like_an_aqi_category() -> None:
     for colour in colours:
         hue, saturation = _hue_and_saturation(colour)
         assert saturation < 0.15 or 190 <= hue <= 235, colour
+
+
+def test_the_pages_drift_fixture_is_a_real_public_verdict() -> None:
+    """The JavaScript tests' drift file passes the public schema and its notice is the run's."""
+    fixture = json.loads((ROOT / "tests/site/fixtures/drift_latest.json").read_text("utf-8"))
+    check_public(fixture, weekly.SCHEMA)
+    assert fixture["notice"] == weekly.NOTICE
+    assert fixture["drifted"] == [c["column"] for c in fixture["columns"] if c["drifted"]]
+
+
+def test_the_drift_panel_is_inside_the_hidden_content() -> None:
+    """It shows only with the forecast, and the page itself stays off until go-live (D-036)."""
+    content = HTML.index('<div id="content" hidden>')
+    panel = HTML.index('<section aria-labelledby="drift-heading"')
+    credits = HTML.index('<section aria-labelledby="credits-heading"')
+    assert content < panel < credits
+    assert '<tbody id="drift-columns"></tbody>' in HTML

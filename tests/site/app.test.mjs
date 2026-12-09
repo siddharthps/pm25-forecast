@@ -5,7 +5,11 @@ import { test } from "node:test";
 import {
   colorFor,
   DATA_BASE,
+  DRIFT_KEY,
+  DRIFT_UNAVAILABLE,
   dataBase,
+  driftRows,
+  driftVerdict,
   forecasterText,
   forecastHeading,
   formatDate,
@@ -13,9 +17,11 @@ import {
   HISTORY_DAYS,
   historyRows,
   LOAD_ERROR,
+  loadDrift,
   monitorView,
   scalePosition,
   sortByConcentration,
+  windowDays,
 } from "../../site/app.js";
 
 const SCALE = [
@@ -161,4 +167,91 @@ test("a failed load says what happened and what to do", () => {
   assert.match(LOAD_ERROR, /didn't load/);
   assert.match(LOAD_ERROR, /Reload/);
   assert.doesNotMatch(LOAD_ERROR, /sorry/i);
+});
+
+const DRIFT = JSON.parse(
+  readFileSync(new URL("./fixtures/drift_latest.json", import.meta.url), "utf8"),
+);
+const QUIET = {
+  ...DRIFT,
+  columns: DRIFT.columns.map((c) => ({ ...c, drifted: false, distance: 0 })),
+  drifted: [],
+  flag: false,
+};
+const SHORT = {
+  ...DRIFT,
+  status: "short",
+  columns: [],
+  drifted: [],
+  flag: false,
+  window: { ...DRIFT.window, days: 5 },
+};
+
+test("the drift verdict is read from the public bucket's drift/latest.json", () => {
+  assert.equal(DRIFT_KEY, "drift/latest.json");
+});
+
+test("a quiet week says no input drifted, with its week and days", () => {
+  assert.equal(
+    driftVerdict(QUIET),
+    "Week ending Monday, 14 December 2026: no input drifted (28 of 28 days of inputs).",
+  );
+});
+
+test("a drifted week names every drifted input and the count of all", () => {
+  assert.equal(
+    driftVerdict(DRIFT),
+    "Week ending Monday, 14 December 2026: 1 of 3 inputs drifted: temp_mean (28 of 28 days of inputs).",
+  );
+  const two = { ...DRIFT, drifted: ["temp_mean", "rh_mean"] };
+  assert.match(driftVerdict(two), /: 2 of 3 inputs drifted: temp_mean, rh_mean \(/);
+});
+
+test("a short week says it wasn't checked, and why", () => {
+  assert.equal(
+    driftVerdict(SHORT),
+    "Week ending Monday, 14 December 2026: not checked, only 5 of 28 days of inputs (it needs 20).",
+  );
+});
+
+test("every column is a row: distance and threshold to three significant digits", () => {
+  assert.deepEqual(driftRows(DRIFT), [
+    { column: "pm25_lag1", distance: "0.812", threshold: "1.9", drifted: "No" },
+    { column: "temp_mean", distance: "3.2", threshold: "2.75", drifted: "Yes" },
+    { column: "rh_mean", distance: "0.0000432", threshold: "0.5", drifted: "No" },
+  ]);
+});
+
+test("a short week has no column rows", () => {
+  assert.deepEqual(driftRows(SHORT), []);
+});
+
+test("the notice shown is the data's own", async () => {
+  const shown = await loadDrift(async () => DRIFT);
+  assert.equal(shown.notice, DRIFT.notice);
+  assert.equal(shown.verdict, driftVerdict(DRIFT));
+  assert.deepEqual(shown.rows, driftRows(DRIFT));
+});
+
+test("a missing or broken drift file shows one line and never fails the page", async () => {
+  for (const failure of [new Error("403"), new Error("404"), new SyntaxError("bad JSON")]) {
+    const shown = await loadDrift(async () => {
+      throw failure;
+    });
+    assert.deepEqual(shown, { verdict: DRIFT_UNAVAILABLE, rows: [], notice: "" });
+  }
+  assert.match(DRIFT_UNAVAILABLE, /isn't available/);
+});
+
+test("a drift file of another version is not shown as if it were understood", async () => {
+  const shown = await loadDrift(async () => ({ ...DRIFT, version: 2 }));
+  assert.deepEqual(shown, { verdict: DRIFT_UNAVAILABLE, rows: [], notice: "" });
+});
+
+test("the window's length comes from its own dates, across a DST change too", () => {
+  assert.equal(windowDays("2026-11-17", "2026-12-14"), 28);
+  assert.equal(windowDays("2026-02-15", "2026-03-14"), 28, "spans the 8 March US change");
+  assert.equal(windowDays("2026-12-14", "2026-12-14"), 1);
+  const longer = { ...DRIFT, window: { ...DRIFT.window, first: "2026-11-10" } };
+  assert.match(driftVerdict(longer), /\(28 of 35 days of inputs\)/);
 });

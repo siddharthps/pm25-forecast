@@ -1,5 +1,8 @@
 export const DATA_BASE = "https://pm25-forecast-public-65bc08.s3.amazonaws.com/";
 export const HISTORY_DAYS = 14;
+export const DRIFT_KEY = "drift/latest.json";
+export const DRIFT_VERSION = 1;
+export const DRIFT_UNAVAILABLE = "This week's input check isn't available yet.";
 export const LOAD_ERROR =
   "The forecast data didn't load. Reload the page; if it still fails, the data server may be down.";
 
@@ -103,6 +106,61 @@ export function historyRows(history, limit = HISTORY_DAYS) {
   }));
 }
 
+const SIGNIFICANT = new Intl.NumberFormat("en-US", {
+  maximumSignificantDigits: 3,
+  useGrouping: false,
+});
+
+/** The calendar days from `first` to `last`, both counted: the check's window, from the data. */
+export function windowDays(first, last) {
+  const day = (iso) => {
+    const [y, m, d] = iso.split("-").map(Number);
+    return Date.UTC(y, m - 1, d);
+  };
+  return Math.round((day(last) - day(first)) / 86_400_000) + 1;
+}
+
+/**
+ * The weekly input check in one sentence (D-086, D-088): its week, what drifted, and how many
+ * days of inputs it had; a short week says it wasn't checked.
+ */
+export function driftVerdict(drift) {
+  const head = `Week ending ${formatDate(drift.run_day)}`;
+  const w = drift.window;
+  const span = windowDays(w.first, w.last);
+  if (drift.status === "short") {
+    return `${head}: not checked, only ${w.days} of ${span} days of inputs (it needs ${w.min_days}).`;
+  }
+  const days = `(${w.days} of ${span} days of inputs)`;
+  if (drift.drifted.length === 0) return `${head}: no input drifted ${days}.`;
+  const count = `${drift.drifted.length} of ${drift.columns.length} inputs drifted`;
+  return `${head}: ${count}: ${drift.drifted.join(", ")} ${days}.`;
+}
+
+/** Every checked input as display strings; a short week has none. */
+export function driftRows(drift) {
+  return drift.columns.map((c) => ({
+    column: c.column,
+    distance: SIGNIFICANT.format(c.distance),
+    threshold: SIGNIFICANT.format(c.threshold),
+    drifted: c.drifted ? "Yes" : "No",
+  }));
+}
+
+/**
+ * The panel's content from `get()`, which reads drift/latest.json. Any failure, or a file of a
+ * version this page doesn't know, shows one line instead: the forecast never waits on it.
+ */
+export async function loadDrift(get) {
+  try {
+    const drift = await get();
+    if (drift.version !== DRIFT_VERSION) throw new Error("version");
+    return { verdict: driftVerdict(drift), rows: driftRows(drift), notice: drift.notice };
+  } catch {
+    return { verdict: DRIFT_UNAVAILABLE, rows: [], notice: "" };
+  }
+}
+
 function el(tag, text, className) {
   const node = document.createElement(tag);
   if (text !== undefined) node.textContent = text;
@@ -195,6 +253,23 @@ function renderHistory(history, scale) {
   }
 }
 
+function renderDrift(shown) {
+  document.getElementById("drift-verdict").textContent = shown.verdict;
+  const rows = document.getElementById("drift-columns");
+  rows.replaceChildren();
+  for (const r of shown.rows) {
+    const tr = el("tr", undefined, r.drifted === "Yes" ? "drifted" : undefined);
+    const name = el("td");
+    name.append(el("code", r.column));
+    tr.append(name, el("td", r.distance, "num"), el("td", r.threshold, "num"), el("td", r.drifted));
+    rows.append(tr);
+  }
+  document.getElementById("drift-table").hidden = shown.rows.length === 0;
+  const notice = document.getElementById("drift-notice");
+  notice.textContent = shown.notice;
+  notice.hidden = shown.notice === "";
+}
+
 async function getJson(url) {
   const response = await fetch(url, { cache: "no-cache" });
   if (!response.ok) throw new Error(`${response.status}`);
@@ -205,12 +280,14 @@ async function main() {
   const base = dataBase(window.location.search);
   const status = document.getElementById("status");
   try {
-    const [latest, history] = await Promise.all([
+    const [latest, history, drift] = await Promise.all([
       getJson(`${base}latest.json`),
       getJson(`${base}history.json`),
+      loadDrift(() => getJson(`${base}${DRIFT_KEY}`)),
     ]);
     renderLatest(latest);
     renderHistory(history, latest.aqi_scale);
+    renderDrift(drift);
     status.hidden = true;
     document.getElementById("content").hidden = false;
   } catch {

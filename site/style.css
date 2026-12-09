@@ -222,3 +222,15 @@ th {
     white-space: normal;
   }
 }
+
+.verdict {
+  font-weight: 600;
+}
+
+tr.drifted td {
+  font-weight: 600;
+}
+
+td code {
+  font-size: var(--step--1);
+}

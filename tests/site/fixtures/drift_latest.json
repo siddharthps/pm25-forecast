@@ -1,0 +1,16 @@
+{
+  "columns": [
+    { "column": "pm25_lag1", "distance": 0.81234, "drifted": false, "threshold": 1.9 },
+    { "column": "temp_mean", "distance": 3.2, "drifted": true, "threshold": 2.75 },
+    { "column": "rh_mean", "distance": 0.00004321, "drifted": false, "threshold": 0.5 }
+  ],
+  "drifted": ["temp_mean"],
+  "flag": true,
+  "notice": "Inputs are AirNow data: preliminary, not validated. An experimental check of the model's inputs, not an official air quality product.",
+  "preliminary": true,
+  "rule": "D-086",
+  "run_day": "2026-12-14",
+  "status": "scored",
+  "version": 1,
+  "window": { "days": 28, "first": "2026-11-17", "last": "2026-12-14", "min_days": 20 }
+}

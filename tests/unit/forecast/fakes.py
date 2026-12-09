@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
+from functools import cache
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -11,6 +12,7 @@ import numpy as np
 import pandas as pd
 
 from airwatch.features.build import FEATURE_COLUMNS, KEY_COLUMNS
+from airwatch.features.daily import encode_rows, rows_key
 from airwatch.observations.schema import POC_NOT_GIVEN, concat_hourly
 from airwatch.timeutil import issue_time_utc, local_day_window_utc
 from airwatch.weather import cams
@@ -191,6 +193,20 @@ def feature_rows(
     out["site_id"] = out["site_id"].astype("string")
     out["monitor"] = pd.Categorical(out["monitor"], categories=sorted(sites))
     return out.assign(backfilled=False)
+
+
+@cache
+def kept_day(day: date, sites: tuple[str, ...] = SITES, *, pm: float = 10.0) -> bytes:
+    """`feature_rows` for one day as a kept file's bytes, encoded once per test process."""
+    return encode_rows(feature_rows([day], sites, pm=pm))
+
+
+def keep_days(
+    store: MemoryStore, days: list[date], sites: tuple[str, ...] = SITES, *, pm: float = 10.0
+) -> None:
+    """Put each day's kept rows (`kept_day`) in `store`, as `keep_rows` would."""
+    for day in days:
+        store.put(rows_key(day), kept_day(day, sites, pm=pm))
 
 
 class FakeServed:

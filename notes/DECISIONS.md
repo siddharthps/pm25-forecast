@@ -3174,6 +3174,8 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 - **Status:** Active. 2026-12-08. Refines D-013 (the weekly drift check) and D-067 (the
   ignored warnings). The weekly job,
   the flag file and the relay are #234 and #235.
+  *2026-12-08 (#234):* the weekly job, its frozen reference and what goes public are D-088;
+  the live window uses this rule's complete-row filter (`drift.complete_rows`).
 
 ---
 
@@ -3230,6 +3232,68 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   10); a scoring failure that also opens an issue.
 - **Status:** Active. 2026-12-08. Refines D-013 (the retrain trigger) and D-042 (the email
   for a failed scoring). The relay is #235.
+
+---
+
+## D-088 · 2026-12-08 · The weekly drift run: own deployment, private report, public verdict (#234)
+
+- **Decision (owner's choices, 2026-12-08, each the recommended option):**
+  1. **Its own Prefect deployment**, `weekly-drift` (scoped at midday, point 3): it installs
+     `requirements/prefect-drift.txt`, the daily run's pins plus the `drift` group, through
+     its own `pull` steps, so the daily run never installs Evidently (D-086). A manual run is
+     a dry run; only the schedule publishes.
+  2. **The full Evidently report stays private; a verdict goes public** (evening, superseding
+     the midday scoping's point 6, the report as public HTML). The dated report is saved in
+     the private bucket; `drift/latest.json` in the public bucket holds each column's
+     distance, threshold and verdict, the window, the flag and D-025's "preliminary, not
+     validated" notice, through a strict schema (`drift_latest.schema.json`) and the
+     existing secret scan.
+- **Also settled here (defaults, from the facts below):**
+  - **When:** Mondays 07:00 America/Chicago, an hour after the daily run; its 30-minute limit
+    ends before the watchdog's 08:00 check (a test keeps both).
+  - **The window:** the kept rows (D-083) of the 28 target days ending on the run day, the
+    Chicago date of the run, with every numeric input present (`drift.complete_rows`, now the
+    calibration's rule too, so the two can't differ). Under 20 days it isn't scored: the week
+    is recorded and published as `short`, and the run logs a warning.
+  - **The reference:** the 2009 to 2024 feature table's development rows, cut to the day and
+    the drift columns (44,172 rows, 5,353 days), the same rows the thresholds were calibrated
+    against. It lives at `models/drift/reference.parquet` in the private bucket, which the
+    pipeline role may only read (D-066); `monitoring/drift_reference.json` holds its sha256
+    and its source table's, which must equal `drift_thresholds.json`'s. The run refuses any
+    other bytes. The owner uploads it once (`drift_reference --apply`).
+  - **Order, each step written once:** the report's HTML, then the summary (the durable
+    record, `reports/drift/week=<run day>/`), then on a flag the flag file
+    (`reports/flags/drift/week=<run day>/flag.json`, column names and counts only, #56), then
+    the public verdict, which never goes back to an earlier week. A failure stops every later
+    step; a rerun reuses the stored summary and builds nothing.
+  - **Refusals:** a report whose drifted count differs from the rule's, or a distance that
+    isn't a finite number, fails the run by column and writes nothing. This closes, for the
+    live run, the gap #239 found (a `NaN` distance never flags).
+  - **Minutes:** every run files its minutes in the compute ledger (D-040), as the daily run
+    does; a local run (`drift_job`, no Prefect run ID) files none.
+- **Facts (2026-12-08):**
+  - Evidently 0.7.23's HTML report, built on synthetic rows, is one 4.8 MB page bundling
+    React, MUI and Plotly (no outside script). The secret scan's word pattern matches it 178
+    times (`token`, `password` in that code); loosening the scan is against the project's
+    rule (D-029).
+  - The pipeline role may write only `*.json` to the public bucket (`infra/iam.tf`), so a
+    public HTML file needed a Terraform change.
+  - Prefect 3.9.5 uses a deployment's own `pull` when it has one, else the file's
+    (`prefect/cli/deploy/_core.py`).
+  - `prefect-drift.txt` pins 159 packages against the daily file's 126, each shared one at
+    the same version (a test keeps that).
+  - 20 planted mistakes: 19 caught by the new tests. The 20th, a window read 3 days past the
+    run day, is stopped by the second guard (`current_window`'s cut); planted with both
+    guards broken, the leakage property and three unit tests catch it.
+- **Why:** the verdict is what a reader needs, and it passes the checks every public file
+  already passes, with no new permission. Writing the private record before anything public,
+  each step once, keeps D-011's at-most-once rule for a weekly job. Freezing the reference by
+  hash ties the live comparison to the calibration that set the thresholds.
+- **Alternatives (offered, not chosen):** the HTML report public (a Terraform change for one
+  `.html` key, a scan that skips Evidently's bundled code, a banner put into Evidently's
+  page); the verdict now and the HTML in a later issue.
+- **Status:** Active. 2026-12-08. Refines D-086 (where the weekly rule runs and what it
+  publishes) and D-013 (the weekly drift check). The relay of the flag file is #235.
 
 ---
 

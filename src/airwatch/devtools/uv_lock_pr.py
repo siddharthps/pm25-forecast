@@ -30,7 +30,12 @@ from typing import Literal
 
 BRANCH = "deps/uv-lock-upgrade"
 TITLE = "chore(deps): weekly uv lock --upgrade"
-FILES = ("uv.lock", "requirements/prefect-run.txt", "requirements/watchdog.txt")
+FILES = (
+    "uv.lock",
+    "requirements/prefect-run.txt",
+    "requirements/prefect-drift.txt",
+    "requirements/watchdog.txt",
+)
 APP_SLUG = re.compile(r"^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$")
 USER_ID = re.compile(r"^[1-9][0-9]*$")
 CHANGED_LINE = re.compile(r"^[-+](name|version) = ")

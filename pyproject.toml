@@ -265,6 +265,9 @@ only_mutate = [
     "src/airwatch/monitoring/drift_calibrate.py",
     "src/airwatch/monitoring/retrain.py",
     "src/airwatch/monitoring/flags.py",
+    "src/airwatch/monitoring/weekly.py",
+    "src/airwatch/monitoring/drift_reference.py",
+    "src/airwatch/monitoring/drift_job.py",
 ]
 also_copy = [
     ".claude/",

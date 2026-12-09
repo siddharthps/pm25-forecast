@@ -1,6 +1,7 @@
-# Prefect deployment for the daily forecast (#15, T8; D-011, D-019, D-040).
-# Rules kept by tests/unit/test_prefect_deployment.py. Deploy: `uv run prefect deploy --all`
-# (the owner's first deploy follows notes/guides/T8-PREFECT.md, D-023).
+# Prefect deployments: the daily forecast (#15, T8; D-011, D-019, D-040) and the weekly drift
+# check (#234, D-088). Rules kept by tests/unit/test_prefect_deployment.py.
+# Deploy: `uv run prefect deploy --all` (the owner's first deploy follows
+# notes/guides/T8-PREFECT.md, D-023).
 name: pm25-forecast
 
 # The run starts in Prefect's managed image, clones main, installs exactly what uv.lock says
@@ -37,6 +38,40 @@ deployments:
     schedules:
       # D-019 (frozen): 06:00 America/Chicago, forecasting D+1.
       - cron: "0 6 * * *"
+        timezone: America/Chicago
+        active: true
+        parameters:
+          publish: true
+
+  - name: weekly-drift
+    description: Weekly input-drift check of the last 28 days (D-086); publishes only on its Monday schedule.
+    entrypoint: src/airwatch/flows/drift.py:weekly_drift
+    # No deployment-level publish: a manual run is a dry run (owner's rule).
+    parameters: {}
+    # Its own pull replaces the shared one: the daily run's packages plus the drift group
+    # (Evidently), so the daily run never installs Evidently (D-086).
+    pull:
+      - prefect.deployments.steps.git_clone:
+          id: clone
+          repository: https://github.com/siddharthps/pm25-forecast.git
+          branch: main
+      - prefect.deployments.steps.pip_install_requirements:
+          directory: "{{ clone.directory }}"
+          requirements_file: requirements/prefect-drift.txt
+      - prefect.deployments.steps.run_shell_script:
+          directory: "{{ clone.directory }}"
+          script: pip install --no-deps .
+    work_pool:
+      name: managed-pool
+      job_variables:
+        image: prefecthq/prefect:3-python3.12
+        timeout: 1800
+        env:
+          PREFECT_LOGGING_EXTRA_LOGGERS: airwatch
+    schedules:
+      # D-088: Mondays 07:00 America/Chicago, after the 06:00 forecast and done (30-minute
+      # limit) before the watchdog's 08:00 check.
+      - cron: "0 7 * * 1"
         timezone: America/Chicago
         active: true
         parameters:

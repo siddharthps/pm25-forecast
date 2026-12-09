@@ -41,6 +41,7 @@ __all__ = [
     "WINDOW_DAYS",
     "DriftRuleError",
     "column_distances",
+    "complete_rows",
     "current_window",
     "drifted",
     "is_flag",
@@ -69,6 +70,15 @@ class DriftRuleError(ReportableError):
 
 def _days(rows: pd.DataFrame) -> pd.Series:
     return pd.to_datetime(rows["target_day"]).dt.date
+
+
+def complete_rows(rows: pd.DataFrame) -> pd.DataFrame:
+    """The rows with every numeric drift input present, their `target_day` as dates.
+
+    The calibration's windows and reference hold only such rows, so the live window must too.
+    """
+    kept = rows.dropna(subset=list(DRIFT_NUMERIC))
+    return kept.assign(target_day=_days(kept))
 
 
 def current_window(rows: pd.DataFrame, end: date) -> pd.DataFrame:

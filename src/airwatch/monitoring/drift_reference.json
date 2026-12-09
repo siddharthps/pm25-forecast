@@ -1,0 +1,11 @@
+{
+  "decision": "D-088",
+  "made_by": "python -m airwatch.monitoring.drift_reference --record",
+  "key": "models/drift/reference.parquet",
+  "source": {
+    "dev-2009-2024.parquet": "ce8c11e2730ccf96aafeee1de3855bf48dfb0a1aa6c20fe7f657ca00d3aa6fe0"
+  },
+  "sha256": "4092cecdc468785ac0d4e352c118b5e6bbaaf1ce059508bc98d1c975377947e1",
+  "rows": 44172,
+  "days": 5353
+}

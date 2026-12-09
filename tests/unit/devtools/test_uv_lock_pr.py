@@ -198,7 +198,12 @@ def test_the_pr_body_lists_the_changed_names_and_versions() -> None:
 def test_the_commands_in_order() -> None:
     gh = FakeGitHub()
     open_pr(gh.run, SLUG)
-    files = ["uv.lock", "requirements/prefect-run.txt", "requirements/watchdog.txt"]
+    files = [
+        "uv.lock",
+        "requirements/prefect-run.txt",
+        "requirements/prefect-drift.txt",
+        "requirements/watchdog.txt",
+    ]
     title = "chore(deps): weekly uv lock --upgrade"
     expected = [
         ["git", "diff", "--quiet", "--", "uv.lock"],

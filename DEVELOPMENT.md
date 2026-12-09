@@ -109,6 +109,9 @@ AWS_PROFILE=pm25 uv run python -m airwatch.training.final_fit --reproduce 2024  
 AWS_PROFILE=pm25 uv run python -m airwatch.training.final_fit   # the headline (results.json) fitted for 2025 by D-082, about 10 min; data/models/<name>_final.bin, one MLflow run
 AWS_PROFILE=pm25 uv run python -m airwatch.training.skew      # T22's weather skew, six monthly folds (D-077), about 30 s; reproduces T19's 2024 MAE first; data/reports/skew/weather.*, one MLflow run
 uv run python -m airwatch.monitoring.drift_calibrate   # the drift thresholds from 2009–2024 only (D-086), about 9 min on 12 CPUs (8 min 40 s, 2026-12-08) (reads the local feature tables; writes src/airwatch/monitoring/drift_thresholds.json); run once, never re-tuned after a live result
+uv run python -m airwatch.monitoring.drift_reference --record   # the drift reference's sha256 into drift_reference.json (D-088; reads the local feature table only)
+AWS_PROFILE=pm25 uv run python -m airwatch.monitoring.drift_reference   # the frozen reference to models/drift/ in the private bucket: dry run; --apply uploads it once (D-088)
+AWS_PROFILE=pm25 uv run python -m airwatch.monitoring.drift_job   # the weekly drift check on the real data, a dry run (--run-day D); needs the reference uploaded; files no minutes
 uv run python -m airwatch.evaluation.results   # results/results.json and chart 1's data from data/reports/ (D-080; reads only the reports, refuses a missing or stale one)
 AWS_PROFILE=pm25 uv run python -m airwatch.training.airnow_gap  # T22's AirNow-vs-AQS gap (D-077; reads only; refuses an unfinished download); data/reports/skew/airnow.*
 uv run mlflow ui --backend-store-uri sqlite:///data/mlflow/mlflow.db   # the training logbook at http://localhost:5000 (D-066)
@@ -137,13 +140,14 @@ don't have, and CI's check fails (#150).
 - **An urgent release** (a security fix inside the week):
   1. on a branch, add `exclude-newer-package = { <pkg> = false }` under `[tool.uv]` in
      `pyproject.toml`, so neither this lock nor the next weekly run holds it back;
-  2. `uv lock --upgrade-package <pkg>`, then both exports below, and a PR;
+  2. `uv lock --upgrade-package <pkg>`, then every export below, and a PR;
   3. a week later, remove the exemption and run `uv lock` (the lock's versions stay).
 
 ## After a `uv.lock` change, and before a Terraform plan
 
 ```bash
 uv export --frozen --no-dev --emit-index-url --no-emit-project --no-header --format requirements.txt > requirements/prefect-run.txt  # after any uv.lock change (D-040); torch from the CPU index (D-084)
+uv export --frozen --no-dev --group drift --emit-index-url --no-emit-project --no-header --format requirements.txt > requirements/prefect-drift.txt  # likewise: the weekly drift run's, the daily one's plus Evidently (D-088)
 uv export --frozen --only-group watchdog --no-emit-project --no-header --format requirements.txt > requirements/watchdog.txt  # likewise (D-041)
 uv run python -m airwatch.watchdog.build  # the watchdog Lambda's zip, into infra/build/, before any terraform plan (D-041)
 ```

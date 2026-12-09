@@ -15,107 +15,44 @@ import json
 import logging
 import re
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from typing import Any, cast
-from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from botocore.exceptions import ClientError
 
 from airwatch.forecast.record import record_key
-from airwatch.monitoring import flags, retrain, weekly
-from airwatch.storage import S3Store
 from airwatch.watchdog import handler as wd
 from tests.unit.watchdog.moto_aws import (
     BUCKET,
-    GH_PARAM,
     GH_TOKEN,
     ISSUES_PARAM,
     ISSUES_TOKEN,
     KEY,
-    PARAM,
     Aws,
 )
-
-REPO = "siddharthps/pm25-forecast"
-API = "https://api.prefect.cloud/api/accounts/a/workspaces/w"
-NOW = datetime(2026, 12, 14, 14, 0, 30, tzinfo=UTC)
-LATER = NOW + timedelta(hours=1)
-RETRY = {"mode": "retry", "scheduled_time": "2026-12-14T14:00:00Z"}
-VERIFY = {"mode": "verify", "scheduled_time": "2026-12-14T15:00:00Z"}
-MONDAY = date(2026, 12, 14)
-WRITTEN = "2026-12-14T13:05:00+00:00"
-
-DRIFT_KEY = f"reports/flags/drift/week={MONDAY}/flag.json"
-DRIFT = {
-    "kind": "drift",
-    "run_day": MONDAY.isoformat(),
-    "columns": ["pm25_lag1", "temp_2m"],
-    "count": 2,
-    "rule": "D-086",
-    "written_at_utc": WRITTEN,
-}
-DRIFT_TEXT = (
-    "The weekly drift check (D-086) for the week ending 2026-12-14 found 2 inputs at or over "
-    "their thresholds: pm25_lag1, temp_2m. Its report is in the private bucket under "
-    "reports/drift/week=2026-12-14/."
+from tests.unit.watchdog.relay_fakes import (
+    API,
+    DRIFT,
+    DRIFT_KEY,
+    DRIFT_TEXT,
+    DRILL_KEY,
+    LATER,
+    NOTE,
+    NOTE_KEY,
+    NOW,
+    REPO,
+    RETRAIN,
+    RETRAIN_KEY,
+    RETRY,
+    VERIFY,
+    FakeGitHub,
+    check,
+    config,
+    put,
+    ready,
 )
-RETRAIN_KEY = "reports/flags/retrain/day=2026-12-13/flag.json"
-RETRAIN = {
-    "kind": "retrain",
-    "day": "2026-12-13",
-    "streak_start": "2026-11-30",
-    "streak_days": 14,
-    "rule": "D-087",
-    "written_at_utc": WRITTEN,
-}
-NOTE_KEY = "reports/flags/scoring/forecast_date=2026-12-14/note.json"
-NOTE = {
-    "kind": "scoring_failed",
-    "forecast_date": "2026-12-14",
-    "failed": [{"day": "2026-12-12", "error": "ClientError"}],
-    "written_at_utc": WRITTEN,
-}
-
-
-@dataclass
-class FakeGitHub:
-    """GitHub's issues API: creates and lists issues; fails as told, once."""
-
-    issues: list[dict[str, Any]] = field(default_factory=list)
-    create_status: int = 201
-    raise_before: bool = False
-    raise_after: bool = False
-    creates: list[dict[str, Any]] = field(default_factory=list)
-    headers: list[dict[str, str]] = field(default_factory=list)
-    lists: list[dict[str, list[str]]] = field(default_factory=list)
-
-    def post(self, url: str, body: bytes, headers: Mapping[str, str]) -> tuple[int, bytes]:
-        assert url == f"https://api.github.com/repos/{REPO}/issues", url
-        self.headers.append(dict(headers))
-        self.creates.append(json.loads(body))
-        if self.raise_before:
-            self.raise_before = False
-            raise TimeoutError(f"timed out at {url}")
-        if self.create_status != 201:
-            status, self.create_status = self.create_status, 201
-            return status, b'{"message": "no"}'
-        issue = {"number": 300 + len(self.issues), **json.loads(body), "created": len(self.creates)}
-        self.issues.append(issue)
-        if self.raise_after:
-            self.raise_after = False
-            raise TimeoutError("the reply was lost")
-        return 201, json.dumps({"number": issue["number"], "html_url": "h"}).encode()
-
-    def get(self, url: str, headers: Mapping[str, str]) -> tuple[int, bytes]:
-        parts = urlsplit(url)
-        assert parts.path == f"/repos/{REPO}/issues", url
-        query = parse_qs(parts.query)
-        self.lists.append(query)
-        self.headers.append(dict(headers))
-        per_page, page = int(query["per_page"][0]), int(query["page"][0])
-        return 200, json.dumps(self.issues[(page - 1) * per_page : page * per_page]).encode()
 
 
 @dataclass
@@ -173,68 +110,15 @@ class FailingPut:
         return self.real.put_object(**kwargs)
 
 
-def _config(aws: Aws) -> wd.Config:
-    return wd.Config(
-        data_bucket=BUCKET,
-        topic_arn=aws.topic,
-        prefect_key_parameter=PARAM,
-        prefect_api_url=API,
-        deployment_id="d",
-        github_token_parameter=GH_PARAM,
-        github_repo=REPO,
-        lock_workflow="uv-lock-upgrade.yml",
-        issues_token_parameter=ISSUES_PARAM,
-    )
-
-
-def _put(aws: Aws, key: str, body: object) -> None:
-    raw = body if isinstance(body, bytes) else json.dumps(body).encode()
-    aws.s3.put_object(Bucket=BUCKET, Key=key, Body=raw)
-
-
-def _ready(aws: Aws, day: date = MONDAY) -> None:
-    """The day's forecast record and the week's drift summary: only the relay has work."""
-    _put(aws, record_key(day + timedelta(days=1)), {})
-    _put(aws, weekly.summary_key(day), {})
-    run = {"run_id": 1, "dispatched_utc": "x"}
-    _put(aws, f"reports/lock-runs/date={day}/dispatch.json", run)
-    _put(aws, f"reports/lock-runs/date={day}/run.json", run)
-
-
-def _lock_ok(_url: str, _headers: Mapping[str, str]) -> tuple[int, bytes]:
-    run = {"status": "completed", "conclusion": "success"}
-    return 200, json.dumps({**run, "path": ".github/workflows/uv-lock-upgrade.yml"}).encode()
-
-
-def _check(  # noqa: PLR0913  (each fault is injected by name)
-    aws: Aws,
-    github: FakeGitHub,
-    *,
-    event: Mapping[str, Any] = RETRY,
-    now: datetime = NOW,
-    s3: Any = None,
-    sns: Any = None,
-) -> dict[str, Any]:
-    def get(url: str, headers: Mapping[str, str]) -> tuple[int, bytes]:
-        if "/actions/runs/" in url:
-            return _lock_ok(url, headers)
-        return github.get(url, headers)
-
-    clients = wd.Clients(
-        s3=s3 or aws.s3, ssm=aws.ssm, sns=sns or aws.sns, post=github.post, get=get
-    )
-    return wd.handle(event, config=_config(aws), aws=clients, now=now)
-
-
 def _flag_emails(aws: Aws) -> list[dict[str, str]]:
     return [e for e in aws.emails() if "watchdog error" not in e["subject"]]
 
 
 def test_a_drift_flag_is_emailed_and_opens_one_issue(aws: Aws) -> None:
-    _ready(aws)
-    _put(aws, DRIFT_KEY, DRIFT)
+    ready(aws)
+    put(aws, DRIFT_KEY, DRIFT)
     github = FakeGitHub()
-    result = _check(aws, github)
+    result = check(aws, github)
     assert result["flags"] == {
         "drift/week=2026-12-14/flag.json": {"email": "sent", "issue": "opened"}
     }
@@ -255,10 +139,10 @@ def test_a_drift_flag_is_emailed_and_opens_one_issue(aws: Aws) -> None:
 
 
 def test_a_retrain_flag_is_emailed_and_opens_one_issue(aws: Aws) -> None:
-    _ready(aws)
-    _put(aws, RETRAIN_KEY, RETRAIN)
+    ready(aws)
+    put(aws, RETRAIN_KEY, RETRAIN)
     github = FakeGitHub()
-    _check(aws, github)
+    check(aws, github)
     [email] = aws.emails()
     assert email["subject"] == (
         "[pm25-forecast] retrain flag: the model trailed persistence 14 days (to 2026-12-13)"
@@ -270,10 +154,10 @@ def test_a_retrain_flag_is_emailed_and_opens_one_issue(aws: Aws) -> None:
 
 
 def test_a_scoring_note_is_emailed_and_opens_no_issue(aws: Aws) -> None:
-    _ready(aws)
-    _put(aws, NOTE_KEY, NOTE)
+    ready(aws)
+    put(aws, NOTE_KEY, NOTE)
     github = FakeGitHub()
-    result = _check(aws, github)
+    result = check(aws, github)
     assert result["flags"] == {"scoring/forecast_date=2026-12-14/note.json": {"email": "sent"}}
     [email] = aws.emails()
     assert email["subject"] == "[pm25-forecast] scoring failed for 1 day (run of 2026-12-14)"
@@ -286,10 +170,10 @@ def test_a_scoring_note_is_emailed_and_opens_no_issue(aws: Aws) -> None:
 
 
 def test_a_scoring_note_of_two_days_lists_each_on_its_own_line(aws: Aws) -> None:
-    _ready(aws)
+    ready(aws)
     failed = [{"day": "2026-12-11", "error": "KeyError"}, {"day": "2026-12-12", "error": "X"}]
-    _put(aws, NOTE_KEY, {**NOTE, "failed": failed})
-    _check(aws, FakeGitHub())
+    put(aws, NOTE_KEY, {**NOTE, "failed": failed})
+    check(aws, FakeGitHub())
     [email] = aws.emails()
     assert email["subject"] == "[pm25-forecast] scoring failed for 2 days (run of 2026-12-14)"
     assert email["message"].startswith(
@@ -299,28 +183,28 @@ def test_a_scoring_note_of_two_days_lists_each_on_its_own_line(aws: Aws) -> None
 
 
 def test_a_second_check_sends_nothing(aws: Aws) -> None:
-    _ready(aws)
+    ready(aws)
     for key, body in ((DRIFT_KEY, DRIFT), (RETRAIN_KEY, RETRAIN), (NOTE_KEY, NOTE)):
-        _put(aws, key, body)
+        put(aws, key, body)
     github = FakeGitHub()
-    _check(aws, github)
+    check(aws, github)
     assert len(aws.emails()) == 3
-    assert _check(aws, github, event=VERIFY, now=LATER)["flags"] == {}
+    assert check(aws, github, event=VERIFY, now=LATER)["flags"] == {}
     assert aws.emails() == []
     assert len(github.creates) == 2
 
 
 def test_no_flags_means_no_github_call(aws: Aws) -> None:
-    _ready(aws)
+    ready(aws)
     github = FakeGitHub()
-    assert _check(aws, github)["flags"] == {}
+    assert check(aws, github)["flags"] == {}
     assert (github.creates, github.lists, aws.emails()) == ([], [], [])
 
 
 def test_the_markers_hold_the_times_and_the_issue_number(aws: Aws) -> None:
-    _ready(aws)
-    _put(aws, DRIFT_KEY, DRIFT)
-    _check(aws, FakeGitHub())
+    ready(aws)
+    put(aws, DRIFT_KEY, DRIFT)
+    check(aws, FakeGitHub())
     base = "reports/flag-relay/drift/week=2026-12-14/flag/"
     assert aws.keys("reports/flag-relay/") == [
         f"{base}email-attempt-1.json",
@@ -338,8 +222,8 @@ def test_the_markers_hold_the_times_and_the_issue_number(aws: Aws) -> None:
 
 def test_each_marker_is_written_before_its_call(aws: Aws) -> None:
     """Record before the outward action: the attempt marker exists when the call is made."""
-    _ready(aws)
-    _put(aws, DRIFT_KEY, DRIFT)
+    ready(aws)
+    put(aws, DRIFT_KEY, DRIFT)
     seen: list[list[str]] = []
 
     @dataclass
@@ -358,7 +242,7 @@ def test_each_marker_is_written_before_its_call(aws: Aws) -> None:
         return real_post(url, body, headers)
 
     github.post = post  # type: ignore[method-assign]
-    _check(aws, github, sns=Spy(aws.sns))
+    check(aws, github, sns=Spy(aws.sns))
     base = "reports/flag-relay/drift/week=2026-12-14/flag/"
     assert seen[0] == [f"{base}email-attempt-1.json"]
     assert f"{base}issue-attempt-1.json" in seen[1]
@@ -366,14 +250,14 @@ def test_each_marker_is_written_before_its_call(aws: Aws) -> None:
 
 
 def test_a_refused_email_is_retried_once_at_the_next_check(aws: Aws) -> None:
-    _ready(aws)
-    _put(aws, NOTE_KEY, NOTE)
+    ready(aws)
+    put(aws, NOTE_KEY, NOTE)
     github = FakeGitHub()
     flaky = FlakySns(aws.sns, "scoring failed", "refused")
     with pytest.raises(
         wd.WatchdogError, match=r"^the flag relay failed 1 step\(s\), each emailed$"
     ):
-        _check(aws, github, sns=flaky)
+        check(aws, github, sns=flaky)
     [error] = aws.emails()
     assert error["subject"] == "[pm25-forecast] watchdog error"
     assert error["message"] == (
@@ -383,20 +267,20 @@ def test_a_refused_email_is_retried_once_at_the_next_check(aws: Aws) -> None:
     base = "reports/flag-relay/scoring/forecast_date=2026-12-14/note/"
     refused = aws.s3.get_object(Bucket=BUCKET, Key=f"{base}email-refused-1.json")
     assert json.loads(refused["Body"].read()) == {"at_utc": NOW.isoformat(), "error": "Throttled"}
-    _check(aws, github, event=VERIFY, now=LATER, sns=flaky)
+    check(aws, github, event=VERIFY, now=LATER, sns=flaky)
     assert len(_flag_emails(aws)) == 1
-    _check(aws, github, event=VERIFY, now=LATER + timedelta(hours=23))
+    check(aws, github, event=VERIFY, now=LATER + timedelta(hours=23))
     assert aws.emails() == []
 
 
 @pytest.mark.parametrize("how", ["sent, reply lost", "not sent", "server error"])
 def test_an_email_with_an_unknown_outcome_is_never_resent(aws: Aws, how: str) -> None:
     """SNS can't be asked whether it sent; at most once wins, and the error email names the flag."""
-    _ready(aws)
-    _put(aws, NOTE_KEY, NOTE)
+    ready(aws)
+    put(aws, NOTE_KEY, NOTE)
     github = FakeGitHub()
     with pytest.raises(wd.WatchdogError):
-        _check(aws, github, sns=FlakySns(aws.sns, "scoring failed", how))
+        check(aws, github, sns=FlakySns(aws.sns, "scoring failed", how))
     emails = aws.emails()
     assert len(_flag_emails_from(emails)) == (1 if how == "sent, reply lost" else 0)
     [error] = [e for e in emails if "watchdog error" in e["subject"]]
@@ -405,7 +289,7 @@ def test_an_email_with_an_unknown_outcome_is_never_resent(aws: Aws, how: str) ->
         "The watchdog failed: scoring/forecast_date=2026-12-14/note.json: its email may not have "
         f"gone out ({kind}). It isn't sent again: read the flag file in the private bucket."
     )
-    result = _check(aws, github, event=VERIFY, now=LATER)
+    result = check(aws, github, event=VERIFY, now=LATER)
     assert result["flags"] == {"scoring/forecast_date=2026-12-14/note.json": {"email": "unknown"}}
     assert aws.emails() == []
 
@@ -432,26 +316,26 @@ NO_ANSWER = (
 def test_a_failed_issue_is_opened_exactly_once_by_a_later_check(
     aws: Aws, fail: dict[str, Any], expected: str
 ) -> None:
-    _ready(aws)
-    _put(aws, DRIFT_KEY, DRIFT)
+    ready(aws)
+    put(aws, DRIFT_KEY, DRIFT)
     github = FakeGitHub(**fail)
     with pytest.raises(wd.WatchdogError):
-        _check(aws, github)
+        check(aws, github)
     [flag, error] = aws.emails()
     assert flag["subject"].startswith("[pm25-forecast] drift flag")
     assert error["message"] == f"The watchdog failed: drift/week=2026-12-14/flag.json: {expected}"
-    result = _check(aws, github, event=VERIFY, now=LATER)
+    result = check(aws, github, event=VERIFY, now=LATER)
     outcome = "found" if fail.get("raise_after") else "opened"
     assert result["flags"] == {"drift/week=2026-12-14/flag.json": {"issue": outcome}}
     assert len(github.issues) == 1
     assert aws.emails() == []
-    _check(aws, github, event=VERIFY, now=LATER + timedelta(hours=23))
+    check(aws, github, event=VERIFY, now=LATER + timedelta(hours=23))
     assert len(github.issues) == 1
 
 
 def test_the_lookup_starts_before_the_first_attempt_and_skips_other_items(aws: Aws) -> None:
-    _ready(aws)
-    _put(aws, DRIFT_KEY, DRIFT)
+    ready(aws)
+    put(aws, DRIFT_KEY, DRIFT)
     github = FakeGitHub(raise_after=True)
     github.issues = [
         {"number": 1, "title": "x", "body": None},
@@ -464,8 +348,8 @@ def test_the_lookup_starts_before_the_first_attempt_and_skips_other_items(aws: A
         *({"number": 10 + i, "title": "t", "body": "other"} for i in range(150)),
     ]
     with pytest.raises(wd.WatchdogError):
-        _check(aws, github)
-    assert _check(aws, github, event=VERIFY, now=LATER)["flags"] == {
+        check(aws, github)
+    assert check(aws, github, event=VERIFY, now=LATER)["flags"] == {
         "drift/week=2026-12-14/flag.json": {"issue": "found"}
     }
     assert len(github.issues) == 153
@@ -481,11 +365,11 @@ def test_the_lookup_starts_before_the_first_attempt_and_skips_other_items(aws: A
 
 
 def _after_a_lost_reply(aws: Aws, github: FakeGitHub) -> None:
-    _ready(aws)
-    _put(aws, DRIFT_KEY, DRIFT)
+    ready(aws)
+    put(aws, DRIFT_KEY, DRIFT)
     github.raise_after = True
     with pytest.raises(wd.WatchdogError):
-        _check(aws, github)
+        check(aws, github)
     aws.emails()
 
 
@@ -501,9 +385,9 @@ def test_a_failed_lookup_opens_nothing_and_emails(aws: Aws, answer: str) -> None
 
     clients = wd.Clients(s3=aws.s3, ssm=aws.ssm, sns=aws.sns, post=github.post, get=get)
     event = {"mode": "retry", "scheduled_time": "2026-12-15T14:00:00Z"}
-    _put(aws, record_key(date(2026, 12, 16)), {})
+    put(aws, record_key(date(2026, 12, 16)), {})
     with pytest.raises(wd.WatchdogError):
-        wd.handle(event, config=_config(aws), aws=clients, now=LATER + timedelta(days=1))
+        wd.handle(event, config=config(aws), aws=clients, now=LATER + timedelta(days=1))
     [error] = aws.emails()
     expected = (
         "GitHub didn't answer the issue lookup: TimeoutError"
@@ -516,9 +400,9 @@ def test_a_failed_lookup_opens_nothing_and_emails(aws: Aws, answer: str) -> None
 
 
 def test_an_issue_attempt_claimed_by_another_check_is_left_to_it(aws: Aws) -> None:
-    _ready(aws)
-    _put(aws, DRIFT_KEY, DRIFT)
-    _put(aws, "reports/flag-relay/drift/week=2026-12-14/flag/email-done.json", {})
+    ready(aws)
+    put(aws, DRIFT_KEY, DRIFT)
+    put(aws, "reports/flag-relay/drift/week=2026-12-14/flag/email-done.json", {})
     base = "reports/flag-relay/drift/week=2026-12-14/flag/"
 
     @dataclass
@@ -534,15 +418,15 @@ def test_an_issue_attempt_claimed_by_another_check_is_left_to_it(aws: Aws) -> No
             return self.real.put_object(**kwargs)
 
     github = FakeGitHub()
-    result = _check(aws, github, s3=Racing(aws.s3))
+    result = check(aws, github, s3=Racing(aws.s3))
     assert result["flags"] == {"drift/week=2026-12-14/flag.json": {"issue": "claimed"}}
     assert github.creates == []
 
 
 @pytest.mark.parametrize("reply", [b"{}", b'{"number": "x"}', b"[]"])
 def test_a_create_reply_without_a_number_emails(aws: Aws, reply: bytes) -> None:
-    _ready(aws)
-    _put(aws, DRIFT_KEY, DRIFT)
+    ready(aws)
+    put(aws, DRIFT_KEY, DRIFT)
     github = FakeGitHub()
 
     def post(url: str, body: bytes, headers: Mapping[str, str]) -> tuple[int, bytes]:
@@ -551,7 +435,7 @@ def test_a_create_reply_without_a_number_emails(aws: Aws, reply: bytes) -> None:
 
     clients = wd.Clients(s3=aws.s3, ssm=aws.ssm, sns=aws.sns, post=post, get=github.get)
     with pytest.raises(wd.WatchdogError):
-        wd.handle(RETRY, config=_config(aws), aws=clients, now=NOW)
+        wd.handle(RETRY, config=config(aws), aws=clients, now=NOW)
     errors = [e for e in aws.emails() if "watchdog error" in e["subject"]]
     assert [e["message"] for e in errors] == [
         "The watchdog failed: drift/week=2026-12-14/flag.json: GitHub's reply named no issue number"
@@ -559,15 +443,15 @@ def test_a_create_reply_without_a_number_emails(aws: Aws, reply: bytes) -> None:
 
 
 def test_a_lookup_past_its_page_limit_fails_without_opening(aws: Aws) -> None:
-    _ready(aws)
-    _put(aws, DRIFT_KEY, DRIFT)
+    ready(aws)
+    put(aws, DRIFT_KEY, DRIFT)
     github = FakeGitHub(raise_before=True)
     github.issues = [{"number": i, "body": ""} for i in range(wd.ISSUE_PAGE * wd.MAX_ISSUE_PAGES)]
     with pytest.raises(wd.WatchdogError):
-        _check(aws, github)
+        check(aws, github)
     aws.emails()
     with pytest.raises(wd.WatchdogError):
-        _check(aws, github, event=VERIFY, now=LATER)
+        check(aws, github, event=VERIFY, now=LATER)
     [error] = aws.emails()
     assert error["message"] == (
         "The watchdog failed: more than 1000 issues to search since 2026-12-14T13:55:30Z; "
@@ -581,7 +465,7 @@ def test_the_lookup_reads_every_page_up_to_its_limit(aws: Aws) -> None:
     github = FakeGitHub()
     github.issues = [{"number": i, "body": "other"} for i in range(949)]
     _after_a_lost_reply(aws, github)
-    result = _check(aws, github, event=VERIFY, now=LATER)
+    result = check(aws, github, event=VERIFY, now=LATER)
     assert result["flags"] == {"drift/week=2026-12-14/flag.json": {"issue": "found"}}
     assert [q["page"] for q in github.lists] == [[str(p)] for p in range(1, 11)]
     assert len(github.issues) == 950
@@ -597,24 +481,24 @@ def test_the_lookup_reads_every_page_up_to_its_limit(aws: Aws) -> None:
     ],
 )
 def test_a_failed_marker_write_never_sends_twice(aws: Aws, pattern: str) -> None:
-    _ready(aws)
-    _put(aws, DRIFT_KEY, DRIFT)
+    ready(aws)
+    put(aws, DRIFT_KEY, DRIFT)
     github = FakeGitHub()
     s3 = FailingPut(aws.s3, pattern)
     with pytest.raises(wd.WatchdogError):
-        _check(aws, github, s3=s3)
+        check(aws, github, s3=s3)
     assert any("AccessDenied" in e["message"] for e in aws.emails())
     for hours in (1, 24, 25):
         with contextlib.suppress(wd.WatchdogError):
-            _check(aws, github, event=VERIFY, now=NOW + timedelta(hours=hours), s3=s3)
+            check(aws, github, event=VERIFY, now=NOW + timedelta(hours=hours), s3=s3)
     sent = [e for e in aws.emails() if e["subject"].startswith("[pm25-forecast] drift flag")]
     assert len(sent) <= 1
     assert len(github.issues) == 1
 
 
 def test_a_step_claimed_by_another_check_is_left_to_it(aws: Aws) -> None:
-    _ready(aws)
-    _put(aws, DRIFT_KEY, DRIFT)
+    ready(aws)
+    put(aws, DRIFT_KEY, DRIFT)
     base = "reports/flag-relay/drift/week=2026-12-14/flag/"
     calls = 0
 
@@ -635,18 +519,18 @@ def test_a_step_claimed_by_another_check_is_left_to_it(aws: Aws) -> None:
             return self.real.put_object(**kwargs)
 
     github = FakeGitHub()
-    result = _check(aws, github, s3=Racing(aws.s3))
+    result = check(aws, github, s3=Racing(aws.s3))
     assert result["flags"]["drift/week=2026-12-14/flag.json"]["email"] == "claimed"
     assert _flag_emails(aws) == []
 
 
 def test_a_missing_issues_token_fails_closed_after_the_email(aws: Aws) -> None:
-    _ready(aws)
-    _put(aws, DRIFT_KEY, DRIFT)
+    ready(aws)
+    put(aws, DRIFT_KEY, DRIFT)
     aws.ssm.delete_parameter(Name=ISSUES_PARAM)
     github = FakeGitHub()
     with pytest.raises(wd.WatchdogError):
-        _check(aws, github)
+        check(aws, github)
     [flag, error] = aws.emails()
     assert flag["subject"].startswith("[pm25-forecast] drift flag")
     assert "couldn't read the GitHub issues token: ParameterNotFound" in error["message"]
@@ -654,12 +538,12 @@ def test_a_missing_issues_token_fails_closed_after_the_email(aws: Aws) -> None:
 
 
 def test_every_failing_flag_is_emailed_and_the_others_still_go(aws: Aws) -> None:
-    _ready(aws)
-    _put(aws, DRIFT_KEY, DRIFT)
-    _put(aws, "reports/flags/retrain/day=2026-12-12/flag.json", b"not json")
-    _put(aws, NOTE_KEY, NOTE)
+    ready(aws)
+    put(aws, DRIFT_KEY, DRIFT)
+    put(aws, "reports/flags/retrain/day=2026-12-12/flag.json", b"not json")
+    put(aws, NOTE_KEY, NOTE)
     with pytest.raises(wd.WatchdogError, match=r"failed 2 step\(s\)"):
-        _check(aws, FakeGitHub(create_status=500))
+        check(aws, FakeGitHub(create_status=500))
     subjects = sorted(e["subject"] for e in aws.emails())
     assert sum("watchdog error" in s for s in subjects) == 2
     assert sum("drift flag" in s for s in subjects) == 1
@@ -682,15 +566,15 @@ def test_a_failed_relay_logs_every_flags_outcome(
 ) -> None:
     """The error says only how many failed; the log says which flag and which step."""
     caplog.set_level(logging.INFO, logger=wd.__name__)
-    _ready(aws)
-    _put(aws, DRIFT_KEY, DRIFT)
-    _put(aws, RETRAIN_KEY, RETRAIN)
-    _put(aws, "reports/flags/retrain/day=2026-12-12/flag.json", b"not json")
+    ready(aws)
+    put(aws, DRIFT_KEY, DRIFT)
+    put(aws, RETRAIN_KEY, RETRAIN)
+    put(aws, "reports/flags/retrain/day=2026-12-12/flag.json", b"not json")
     github = RefusingGitHub()
     with pytest.raises(
         wd.WatchdogError, match=r"^the flag relay failed 3 step\(s\), each emailed$"
     ):
-        _check(aws, github)
+        check(aws, github)
     assert len(github.creates) == 2
     [logged] = [r.getMessage() for r in caplog.records if r.getMessage().startswith("flag relay ")]
     assert json.loads(logged.removeprefix("flag relay ")) == {
@@ -703,13 +587,13 @@ def test_a_failed_relay_logs_every_flags_outcome(
 
 
 def test_a_relayed_flag_never_stops_the_ones_after_it(aws: Aws) -> None:
-    _ready(aws)
-    _put(aws, DRIFT_KEY, DRIFT)
+    ready(aws)
+    put(aws, DRIFT_KEY, DRIFT)
     for step in ("email", "issue"):
-        _put(aws, f"reports/flag-relay/drift/week=2026-12-14/flag/{step}-done.json", {})
-    _put(aws, RETRAIN_KEY, RETRAIN)
+        put(aws, f"reports/flag-relay/drift/week=2026-12-14/flag/{step}-done.json", {})
+    put(aws, RETRAIN_KEY, RETRAIN)
     github = FakeGitHub()
-    result = _check(aws, github)
+    result = check(aws, github)
     assert result["flags"] == {
         "retrain/day=2026-12-13/flag.json": {"email": "sent", "issue": "opened"}
     }
@@ -717,10 +601,10 @@ def test_a_relayed_flag_never_stops_the_ones_after_it(aws: Aws) -> None:
 
 
 def test_a_failing_drill_step_says_drill_in_its_error(aws: Aws) -> None:
-    _ready(aws)
-    _put(aws, DRILL_KEY, DRIFT)
+    ready(aws)
+    put(aws, DRILL_KEY, DRIFT)
     with pytest.raises(wd.WatchdogError):
-        _check(aws, FakeGitHub(create_status=500))
+        check(aws, FakeGitHub(create_status=500))
     subjects = [e["subject"] for e in aws.emails()]
     assert "[pm25-forecast] DRILL watchdog error" in subjects
     assert "[pm25-forecast] watchdog error" not in subjects
@@ -736,133 +620,28 @@ def test_only_an_aws_answer_of_4xx_is_a_refusal() -> None:
     assert not wd._refused(TimeoutError("no response"))
 
 
-def _refused(aws: Aws, key: str, body: object) -> str:
-    _ready(aws)
-    _put(aws, key, body)
-    github = FakeGitHub()
-    with pytest.raises(wd.WatchdogError):
-        _check(aws, github)
-    [error] = aws.emails()
-    assert github.creates == []
-    assert aws.keys("reports/flag-relay/") == []
-    return error["message"]
-
-
-NAMES = "columns isn't a list of distinct names"
-NOT_UTC = "written_at_utc isn't a UTC time"
-DRIFT_FIELDS = "its fields aren't a drift file's"
-
-
-@pytest.mark.parametrize(
-    ("change", "why"),
-    [
-        ({"columns": ["pm25 = 35.2", "temp_2m"]}, NAMES),
-        ({"columns": []}, NAMES),
-        ({"columns": ["temp_2m", "temp_2m"]}, NAMES),
-        ({"columns": "temp_2m"}, NAMES),
-        ({"count": 3}, "count isn't the number of columns"),
-        ({"count": True}, "count isn't a positive whole number"),
-        ({"rule": "drift rule"}, "rule isn't a decision's number"),
-        ({"run_day": "2026-12-07"}, "run_day isn't the day in its key"),
-        ({"run_day": 20261214}, "run_day isn't a date"),
-        ({"run_day": "2026-02-30"}, "run_day isn't a date"),
-        ({"written_at_utc": "2026-12-14T13:05:00"}, NOT_UTC),
-        ({"written_at_utc": "soon"}, NOT_UTC),
-        ({"written_at_utc": 35.2}, NOT_UTC),
-        ({"value": 35.2}, DRIFT_FIELDS),
-        ({"kind": "retrain"}, DRIFT_FIELDS),
-    ],
-)
-def test_a_drift_flag_out_of_shape_is_refused_by_field_never_by_value(
-    aws: Aws, change: dict[str, Any], why: str
-) -> None:
-    message = _refused(aws, DRIFT_KEY, {**DRIFT, **change})
-    assert message == f"The watchdog failed: drift/week=2026-12-14/flag.json: {why}"
-
-
-@pytest.mark.parametrize(
-    ("change", "why"),
-    [
-        ({"streak_start": "2026-12-14"}, "streak_start isn't before the flagged day"),
-        ({"streak_start": "2026-12-13"}, "streak_start isn't before the flagged day"),
-        ({"streak_days": 0}, "streak_days isn't a positive whole number"),
-        ({"streak_days": "14"}, "streak_days isn't a positive whole number"),
-        ({"day": "2026-12-12"}, "day isn't the day in its key"),
-    ],
-)
-def test_a_retrain_flag_out_of_shape_is_refused(aws: Aws, change: dict[str, Any], why: str) -> None:
-    message = _refused(aws, RETRAIN_KEY, {**RETRAIN, **change})
-    assert message == f"The watchdog failed: retrain/day=2026-12-13/flag.json: {why}"
-
-
-SHAPE = "failed isn't a list of days and errors"
-BAD_ERROR = "failed holds an error that isn't a type name"
-
-
-@pytest.mark.parametrize(
-    ("failed", "why"),
-    [
-        ([], SHAPE),
-        ([{"day": "2026-12-12"}], SHAPE),
-        ([{"day": "2026-12-12", "error": "KeyError", "value": 35.2}], SHAPE),
-        (["x"], SHAPE),
-        ("x", SHAPE),
-        ([{"day": "2026-12-12", "error": "35.2 µg"}], BAD_ERROR),
-        ([{"day": "the 12th", "error": "KeyError"}], "day isn't a date"),
-    ],
-)
-def test_a_scoring_note_out_of_shape_is_refused(aws: Aws, failed: object, why: str) -> None:
-    message = _refused(aws, NOTE_KEY, {**NOTE, "failed": failed})
-    assert message == f"The watchdog failed: scoring/forecast_date=2026-12-14/note.json: {why}"
-
-
-@pytest.mark.parametrize(
-    "key",
-    [
-        "reports/flags/drift/week=2026-12-14/flag.txt",
-        "reports/flags/drift/week=2026-13-14/flag.json",
-        "reports/flags/scoring/forecast_date=2026-12-14/flag.json",
-        "reports/flags/other/day=2026-12-14/flag.json",
-        "reports/flags/drill/drill/drift/week=2026-12-14/flag.json",
-    ],
-)
-def test_an_unknown_file_under_the_flags_is_refused_by_key(aws: Aws, key: str) -> None:
-    name = key.removeprefix("reports/flags/")
-    expected = f"The watchdog failed: {name}: not a flag file this relay knows"
-    assert _refused(aws, key, DRIFT) == expected
-
-
-def test_a_file_that_isnt_json_is_refused(aws: Aws) -> None:
-    assert _refused(aws, DRIFT_KEY, b"\xff not json") == (
-        "The watchdog failed: drift/week=2026-12-14/flag.json: isn't JSON"
-    )
-
-
-DRILL_KEY = f"reports/flags/drill/drift/week={MONDAY}/flag.json"
-
-
 def test_a_drill_flag_says_drill_and_keeps_its_own_markers(aws: Aws) -> None:
-    _ready(aws)
-    _put(aws, DRILL_KEY, DRIFT)
+    ready(aws)
+    put(aws, DRILL_KEY, DRIFT)
     github = FakeGitHub()
-    _check(aws, github)
+    check(aws, github)
     [email] = aws.emails()
     assert email["subject"].startswith("[pm25-forecast] DRILL drift flag")
     [issue] = github.creates
     assert issue["title"].startswith("[DRILL] Drift flag")
     assert all("/drill/" in k for k in aws.keys("reports/flag-relay/"))
-    _put(aws, DRIFT_KEY, DRIFT)
-    _check(aws, github, event=VERIFY, now=LATER)
+    put(aws, DRIFT_KEY, DRIFT)
+    check(aws, github, event=VERIFY, now=LATER)
     [real] = aws.emails()
     assert real["subject"].startswith("[pm25-forecast] drift flag")
     assert len(github.creates) == 2
 
 
 def test_a_failing_drill_flag_says_drill_in_its_error(aws: Aws) -> None:
-    _ready(aws)
-    _put(aws, DRILL_KEY, {**DRIFT, "count": 9})
+    ready(aws)
+    put(aws, DRILL_KEY, {**DRIFT, "count": 9})
     with pytest.raises(wd.WatchdogError):
-        _check(aws, FakeGitHub())
+        check(aws, FakeGitHub())
     [error] = aws.emails()
     assert error["subject"] == "[pm25-forecast] DRILL watchdog error"
 
@@ -872,11 +651,11 @@ def test_the_issues_token_never_reaches_an_email_or_log(
     aws: Aws, caplog: pytest.LogCaptureFixture
 ) -> None:
     caplog.set_level(logging.DEBUG)
-    _ready(aws)
-    _put(aws, DRIFT_KEY, DRIFT)
+    ready(aws)
+    put(aws, DRIFT_KEY, DRIFT)
     for github in (FakeGitHub(create_status=401), FakeGitHub(raise_before=True), FakeGitHub()):
         with contextlib.suppress(wd.WatchdogError):
-            _check(aws, github, event=VERIFY, now=LATER)
+            check(aws, github, event=VERIFY, now=LATER)
     text = json.dumps(aws.emails()) + caplog.text
     assert ISSUES_TOKEN not in text
     assert GH_TOKEN not in text
@@ -894,7 +673,7 @@ def lambda_logging() -> Any:
 
 
 def test_a_failed_relay_never_skips_the_forecast_retry(aws: Aws) -> None:
-    _put(aws, DRIFT_KEY, {**DRIFT, "count": 9})
+    put(aws, DRIFT_KEY, {**DRIFT, "count": 9})
     prefect_calls: list[str] = []
     github = FakeGitHub()
 
@@ -908,12 +687,12 @@ def test_a_failed_relay_never_skips_the_forecast_retry(aws: Aws) -> None:
     at = datetime(2026, 12, 15, 14, tzinfo=UTC)
     event = {"mode": "retry", "scheduled_time": "2026-12-15T14:00:00Z"}
     with pytest.raises(wd.WatchdogError, match="flag relay"):
-        wd.handle(event, config=_config(aws), aws=clients, now=at)
+        wd.handle(event, config=config(aws), aws=clients, now=at)
     assert len(prefect_calls) == 1
 
 
 def test_a_failed_forecast_check_never_skips_the_relay(aws: Aws) -> None:
-    _put(aws, DRIFT_KEY, DRIFT)
+    put(aws, DRIFT_KEY, DRIFT)
     github = FakeGitHub()
 
     def post(url: str, body: bytes, headers: Mapping[str, str]) -> tuple[int, bytes]:
@@ -925,75 +704,5 @@ def test_a_failed_forecast_check_never_skips_the_relay(aws: Aws) -> None:
     event = {"mode": "retry", "scheduled_time": "2026-12-15T14:00:00Z"}
     at = datetime(2026, 12, 15, 14, tzinfo=UTC)
     with pytest.raises(wd.WatchdogError, match="Prefect refused"):
-        wd.handle(event, config=_config(aws), aws=clients, now=at)
+        wd.handle(event, config=config(aws), aws=clients, now=at)
     assert len(github.issues) == 1
-
-
-def test_monday_0900_without_the_drift_summary_emails_and_starts_nothing(aws: Aws) -> None:
-    _ready(aws)
-    aws.s3.delete_object(Bucket=BUCKET, Key=weekly.summary_key(MONDAY))
-    github = FakeGitHub()
-    result = _check(aws, github, event=VERIFY, now=LATER)
-    assert result["drift"] == "missing"
-    [email] = aws.emails()
-    assert email["subject"] == "[pm25-forecast] weekly drift check missing (2026-12-14)"
-    assert "weekly-drift" in email["message"]
-    assert github.creates == []
-
-
-def test_monday_0900_with_the_drift_summary_is_silent(aws: Aws) -> None:
-    _ready(aws)
-    assert _check(aws, FakeGitHub(), event=VERIFY, now=LATER)["drift"] == "present"
-    assert aws.emails() == []
-
-
-def test_the_drift_summary_is_checked_only_on_monday_at_0900(aws: Aws) -> None:
-    _ready(aws, date(2026, 12, 15))
-    tuesday = {"mode": "verify", "scheduled_time": "2026-12-15T15:00:00Z"}
-    at = datetime(2026, 12, 15, 15, tzinfo=UTC)
-    assert _check(aws, FakeGitHub(), event=tuesday, now=at)["drift"] == "not due"
-    _ready(aws)
-    aws.s3.delete_object(Bucket=BUCKET, Key=weekly.summary_key(MONDAY))
-    assert "drift" not in _check(aws, FakeGitHub(), event=RETRY)
-    assert aws.emails() == []
-
-
-def test_a_drill_verify_on_monday_says_drill_when_the_summary_is_missing(aws: Aws) -> None:
-    _put(aws, record_key(MONDAY + timedelta(days=1)), {})
-    _put(aws, f"reports/lock-runs/date={MONDAY}/run-drill.json", {"run_id": 1})
-    drill = {**VERIFY, "drill": True}
-    _check(aws, FakeGitHub(), event=drill, now=datetime(2026, 12, 13, 20, tzinfo=UTC))
-    [email] = aws.emails()
-    assert email["subject"] == "[pm25-forecast] DRILL weekly drift check missing (2026-12-14)"
-
-
-def test_it_uses_the_pipelines_keys() -> None:
-    assert wd.FLAGS_PREFIX == flags.PREFIX
-    assert wd.drift_summary_key(MONDAY) == weekly.summary_key(MONDAY)
-    assert not wd.RELAY_PREFIX.startswith(flags.PREFIX)
-
-
-def test_it_relays_the_files_the_pipeline_writes(aws: Aws) -> None:
-    """The real writers' bodies, under their real keys: drift, retrain and a scoring note."""
-    _ready(aws)
-    store = S3Store(aws.s3, BUCKET)
-    written = datetime(2026, 12, 14, 13, 5, tzinfo=UTC)
-    summary = {"run_day": MONDAY.isoformat(), "drifted": ["pm25_lag1"], "decision": "D-086"}
-    store.create_if_absent(
-        weekly.flag_key(MONDAY), json.dumps(weekly._flag_body(summary, written)).encode()
-    )
-    flag = retrain.RetrainFlag(day=date(2026, 12, 13), streak_start=date(2026, 11, 30))
-    store.create_if_absent(
-        flags.retrain_key(flag.day), json.dumps(flags._retrain_body(flag, written)).encode()
-    )
-    note = flags._note_body(MONDAY, [(date(2026, 12, 12), "KeyError")], written)
-    store.create_if_absent(flags.note_key(MONDAY), json.dumps(note).encode())
-    github = FakeGitHub()
-    result = _check(aws, github)
-    assert sorted(result["flags"]) == [
-        "drift/week=2026-12-14/flag.json",
-        "retrain/day=2026-12-13/flag.json",
-        "scoring/forecast_date=2026-12-14/note.json",
-    ]
-    assert len(aws.emails()) == 3
-    assert len(github.creates) == 2

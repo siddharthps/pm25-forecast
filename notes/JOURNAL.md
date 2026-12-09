@@ -4545,3 +4545,74 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
 6. Fill-ins after #236 (owner's order, 2026-12-09): #239 (drift can fail silently), #246 (the
    next PR may fail on time), #248, then #240. LEARNING.md's Step 95 is written. The cut line
    is 2026-12-16.
+
+## 2026-12-09 afternoon: #250 and #251 merged, D-090 (CST, about 12:00 to 13:30)
+
+- **Start:** the morning entry's Next 2, #236. Next 1 was already met: #247 merged, #235
+  closed.
+- **#236's wording**, updated on the owner's OK before any code, for D-088: the page shows the
+  verdict; the report stays private. The owner's choices, each the recommended option:
+  - the first report saved locally first, then Monday's fetched;
+  - a summary line and a column table on the page;
+  - a drift drill only.
+- **PR #250**, squash-merged as `27f9b6b`:
+  - `drift_job --html PATH`: a dry run saves its built report to a new `.html` file inside
+    `data/`, checked before any work; a short or recorded week is refused by name.
+  - `monitoring.drill`: one drift flag under `reports/flags/drill/`, the weekly run's own body
+    (`weekly.flag_body`, now public), column `drill`, create-once, a dry run unless `--apply`;
+    a test reads it through the relay's `_read_flag`.
+  - The page's drift panel: a verdict line, every input's row, the data's notice. It loads on
+    its own (a missing file shows one line), and the window length comes from its dates.
+  - `notes/guides/T24-EVIDENTLY.md` (A: local report; B: Monday's; C: the drill).
+  - 13 planted mistakes, each caught.
+  - mutmut (WSL; `drift_job`, `weekly`, `drill`): 21 survivors at first; 9 new ones killed by
+    three tests and one dead value removed. The rerun on `fa3eec0` left the 12 predicted, all
+    PR #243's equivalent ones (comment on #250).
+- **#246, brought forward by its own condition** (#250 failed on time: 138.9 s, every test
+  passing; `main`'s records push `44b8e89` had already failed at 145.1 s):
+  - `main`'s CI dispatched six times in a row, 4 workers each: 99.9, 129.9, 146.8, 131.5,
+    96.5, 79.5 s. A `--durations` probe branch (deleted) took 98.7 s: 294 s of test time
+    summed, 105 s of it property tests, no per-test setup cost found.
+  - Owner's choice (recommended): D-046's rule re-applied, 1.45 × 146.8 = **213 s**, as D-090
+    superseding D-070. PR #251 merged as `500f080` (core 93.2 s); then `main` merged into #250
+    (#250's lines unchanged, checked by diff), CI 89.7 s.
+- **The owner's #236 steps, from `main` at `27f9b6b`** (after a fresh AWS login):
+  - **Part A, the first Evidently report** (D-023): `drift_job --html` at 19:27 UTC, a dry run:
+    "scored, 28 of 28 days, 0 of 17 columns drifted, no flag", the report saved locally
+    (4,756,033 bytes, as D-088's 4.8 MB). The owner opened it: the verdict looks fine.
+  - **Part C, the drill:** the dry run showed the key and body as the guide says; `--apply` at
+    19:29:34 UTC wrote `reports/flags/drill/drift/week=2026-12-09/flag.json` (170 bytes), the
+    only file under `reports/flags/`. No relay markers existed yet. The watchdog's next check
+    is 2026-12-10 08:00 Chicago time (14:00 UTC).
+- **#249 opened** (fill-in): `biome.json`'s deprecated `recommended`, seen in #250's hooks.
+- **Phase tracking** (owner's choices, recommended): the nine open issues missing a milestone or
+  phase label on GitHub got `C: Cut line` and `phase-3`; seven fill-ins (#160, #201, #239,
+  #240, #246, #248, #249) also got a new `fill-in` label. `plan.md` rule 6 now asks for both at
+  creation, and Checkpoint C moves open fill-ins to D.
+
+### Traps found
+
+- **CI's `concurrency` cancels a run when another starts on the same ref:** measuring the
+  spread needs runs one after another.
+- **Git Bash expands `~` before `wsl.exe` sees it:** quote the path inside `bash -c '…'`.
+- **Git Bash's `TZ=America/Chicago date` prints UTC without a word:** check the time with
+  `date` (the PC's zone) and `date -u`.
+- **A fill-in "after the cut line" and milestone C disagreed** in three issues' wording; the
+  `fill-in` label now carries D-050's meaning.
+- **A claim drafted from memory was wrong:** the drift rule compares with the same season, not
+  all 2009 to 2024 rows. The page and the guide say so.
+
+### Next
+
+1. **Records PR** for this branch, on the owner's ask; after its merge, tick #246's boxes and
+   close it.
+2. **The drill's relay, 2026-12-10 after 08:00 Chicago time:** the owner reports the email's
+   time and subject and the `[DRILL]` issue's number, and closes the issue; I read the markers
+   under `reports/flag-relay/drill/drift/week=2026-12-09/flag/` (an attempt and a done marker
+   each for the email and the issue) and the relay's log line. Then #236's boxes; Part B on
+   Monday; #30's boxes, and #236 closed on the owner's OK.
+3. **12-11 and 12-12:** the first score with persistence beside it, then the TCN's first score.
+4. **Monday 2026-12-14:** the first scheduled drift run (13:00 UTC), its public
+   `drift/latest.json`, the watchdog's 14:00 and 15:00 UTC checks, and part B.
+5. Fill-ins (owner's order): #239, #248, #240, then #249. #246 is done. The check-in is
+   Saturday 2026-12-12; the cut line 2026-12-16.

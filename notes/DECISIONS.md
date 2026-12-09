@@ -3310,6 +3310,12 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   wrote no report, flag or public file. Weekly, that is about 20 to 25 min a month.
   *2026-12-09 UTC:* the flag file's relay and a Monday 09:00 email if the summary is missing:
   D-089 (#235).
+  *2026-12-09 UTC (#236, owner's choices):* the page shows the verdict: a line (the week, what
+  drifted, the days of inputs; a short week says it wasn't checked), every column's distance
+  and threshold, and the file's own notice, inside the content hidden until go-live (D-036). A
+  missing file or one of another version shows one line and never stops the forecast. The
+  owner's first report (D-023) is a local dry run's, saved by `drift_job --html` to a new file
+  in `data/` only, then the first scheduled one fetched from the private bucket.
 
 ---
 
@@ -3381,6 +3387,10 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   role's policy) at 17:23 UTC; a second plan showed no changes. The Lambda's `CodeSha256`
   matched the zip built from `1708c39`. A real verify invoke for 2026-12-10 returned
   `"record": "present"` and `"flags": {}`, sent no email, and its log held no token.
+  *2026-12-09 UTC (#236, owner's choice: a drift drill only):* the drill's writer,
+  `monitoring.drill`: the weekly run's own flag body, its one column named `drill`, at the
+  weekly run's key under `reports/flags/drill/`, create-once, a dry run unless `--apply`. The
+  watchdog's next scheduled check relays it; a test reads it through the relay's `_read_flag`.
 
 ---
 

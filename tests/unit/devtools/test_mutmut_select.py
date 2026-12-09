@@ -61,7 +61,14 @@ def test_each_listed_modules_pattern_matches_only_its_own_mutants() -> None:
 
 def test_an_empty_choice_is_the_whole_list() -> None:
     assert mutmut_select.patterns("", LISTED) == ()
-    assert mutmut_select.patterns(" \n ", LISTED) == ()
+
+
+@pytest.mark.parametrize("chosen", [" ", " \n ", ",", " , "])
+def test_a_choice_of_only_separators_is_refused(chosen: str) -> None:
+    """The job's limit is 360 min only for an empty choice: a blank one would run the whole
+    list under the 90-min limit."""
+    with pytest.raises(MutmutSelectError, match=r"^the choice names no path: leave it empty"):
+        mutmut_select.patterns(chosen, LISTED)
 
 
 def test_paths_may_be_split_by_spaces_commas_or_lines_and_keep_their_order() -> None:

@@ -27,7 +27,7 @@ jobs:
   mutmut:
     name: mutmut
     runs-on: ubuntu-latest
-    timeout-minutes: 360
+    timeout-minutes: ${{ inputs.modules == '' && 360 || 90 }}
     env:
       MUTMUT_MODULES: ${{ inputs.modules }}
     steps:

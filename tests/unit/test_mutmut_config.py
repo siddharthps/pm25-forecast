@@ -66,8 +66,9 @@ def test_mutmut_runs_the_mlflow_tests_too() -> None:
 
 
 MUTMUT_WORKFLOW = ROOT / ".github" / "workflows" / "mutmut.yml"
-TIME_LIMIT_MINUTES = 360
-"""Provisional until the owner chooses the limit from a timed GitHub run (#248)."""
+TIME_LIMIT = "${{ inputs.modules == '' && 360 || 90 }}"
+"""Owner's choice (#248): 90 min for chosen modules (about 3 times the longest seen, 32 min),
+360 for the whole list (GitHub's cap; never timed yet). A blank choice is refused, not run."""
 
 
 def _workflow() -> dict[Any, Any]:
@@ -113,7 +114,7 @@ def test_runs_wait_in_line_one_at_a_time_repo_wide() -> None:
 
 def test_the_time_limit_is_the_one_decided() -> None:
     (job,) = _workflow()["jobs"].values()
-    assert job["timeout-minutes"] == TIME_LIMIT_MINUTES
+    assert job["timeout-minutes"] == TIME_LIMIT
 
 
 def test_the_summary_names_the_modules_the_minutes_and_only_their_survivors() -> None:

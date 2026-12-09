@@ -6,9 +6,10 @@ dotted path, so `src/airwatch/monitoring/drift.py` becomes `airwatch.monitoring.
 dot after the module keeps `drift_job`'s mutants out.
 
 The choice comes from the `MUTMUT_MODULES` environment variable: paths from `only_mutate`, split
-by spaces, commas or lines. Empty means the whole list. A path not in the list is refused before
-mutmut starts. `mutmut results` lists every module's unkilled mutants, unrun ones as "not
-checked", so `filter` keeps only the chosen modules' lines for the summary.
+by spaces, commas or lines. Empty means the whole list, and the job's longer time limit; a choice
+of only spaces or commas is refused, so the limit and the list can't disagree. A path not in the
+list is refused before mutmut starts. `mutmut results` lists every module's unkilled mutants,
+unrun ones as "not checked", so `filter` keeps only the chosen modules' lines for the summary.
 
     MUTMUT_MODULES="src/airwatch/timeutil.py" python -m airwatch.devtools.mutmut_select patterns
 """
@@ -31,7 +32,7 @@ _MUTANT_LINE = re.compile(r"^\s+(?P<name>\S+): ")
 
 
 class MutmutSelectError(ReportableError):
-    """A chosen path isn't in `only_mutate` (paths only)."""
+    """A choice names no path, or a path that isn't in `only_mutate` (paths only)."""
 
 
 def pattern(path: str) -> str:
@@ -46,6 +47,8 @@ def _paths(chosen: str) -> list[str]:
 def patterns(chosen: str, listed: Sequence[str]) -> tuple[str, ...]:
     """The chosen paths' patterns in their order, each once; none for an empty choice."""
     paths = _paths(chosen)
+    if chosen and not paths:
+        raise MutmutSelectError("the choice names no path: leave it empty for the whole list")
     unknown = [p for p in paths if p not in listed]
     if unknown:
         raise MutmutSelectError(f"not in pyproject.toml's only_mutate: {', '.join(unknown)}")

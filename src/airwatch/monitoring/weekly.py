@@ -82,6 +82,7 @@ class WeeklyOutcome:
     flag: bool
     written: tuple[str, ...]
     published: bool
+    html: bytes | None = None
 
 
 def summary_key(run_day: date) -> str:
@@ -266,7 +267,9 @@ def run(  # noqa: PLR0913  (each argument is one injected edge or the run's cont
     payload = public_payload(summary)
     check_public(payload, SCHEMA)
     if not write:
-        return WeeklyOutcome(summary=summary, flag=summary["flag"], written=(), published=False)
+        return WeeklyOutcome(
+            summary=summary, flag=summary["flag"], written=(), published=False, html=html
+        )
     written: list[str] = []
     if stored is None:
         summary, written = _record(private, run_day, summary, html)
@@ -276,5 +279,9 @@ def run(  # noqa: PLR0913  (each argument is one injected edge or the run's cont
         written.append(flag_key(run_day))
     published = _publish(public, public_payload(summary))
     return WeeklyOutcome(
-        summary=summary, flag=summary["flag"], written=tuple(written), published=published
+        summary=summary,
+        flag=summary["flag"],
+        written=tuple(written),
+        published=published,
+        html=html,
     )

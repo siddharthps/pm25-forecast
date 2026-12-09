@@ -12,6 +12,7 @@ import logging
 from collections.abc import Mapping
 from contextlib import nullcontext
 from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -247,3 +248,123 @@ def test_a_failure_before_the_day_is_known_names_only_the_type() -> None:
             now=broken_clock,
             build=_quiet,
         )
+
+
+def _local(  # noqa: PLR0913  (the local save's knobs)
+    private: MemoryStore,
+    sha: str,
+    path: Path,
+    *,
+    publish: bool = False,
+    build: weekly.Build = _quiet,
+    public: MemoryStore | None = None,
+) -> drift_job.DriftOutcome:
+    return drift_job.drift_job(
+        Settings(),
+        run_id=None,
+        scheduled_start=SCHEDULED,
+        publish=publish,
+        stores=(private, public if public is not None else MemoryStore()),
+        now=lambda: SCHEDULED + timedelta(minutes=3),
+        build=build,
+        reference_sha=sha,
+        html_path=path,
+    )
+
+
+def _never(*_args: object) -> weekly.Built:
+    raise AssertionError("built a report for a refused path")
+
+
+def test_a_local_save_writes_the_built_report_and_nothing_else(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    private, sha = _private()
+    before = dict(private.objects)
+    public = MemoryStore()
+    _local(private, sha, Path("data/reports/drift/first.html"), public=public)
+    assert (tmp_path / "data/reports/drift/first.html").read_bytes() == b"<html></html>"
+    assert private.objects == before
+    assert public.objects == {}
+    assert [p.name for p in tmp_path.rglob("*") if p.is_file()] == ["first.html"]
+
+
+@pytest.mark.parametrize(
+    ("path", "publish", "message"),
+    [
+        ("data/r.html", True, "--html: only with a dry run"),
+        ("data/r.htm", False, "--html: must end in .html"),
+        ("r.html", False, "--html: must be inside data/"),
+        ("data/../r.html", False, "--html: must be inside data/"),
+        ("data", False, "--html: must end in .html"),
+    ],
+)
+def test_a_refused_path_fails_before_any_work(
+    path: str, publish: bool, message: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "data").mkdir()
+    private, sha = _private()
+    before = dict(private.objects)
+    with pytest.raises(drift_job.DriftHtmlError) as caught:
+        _local(private, sha, Path(path), publish=publish, build=_never)
+    assert str(caught.value) == message
+    assert private.objects == before
+    assert [p for p in tmp_path.rglob("*") if p.is_file()] == []
+
+
+def test_an_absolute_path_outside_data_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    private, sha = _private()
+    with pytest.raises(drift_job.DriftHtmlError, match=r"^--html: must be inside data/$"):
+        _local(private, sha, tmp_path.parent / "r.html", build=_never)
+
+
+def test_an_absolute_path_inside_data_is_saved(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    private, sha = _private()
+    _local(private, sha, tmp_path / "data" / "r.html")
+    assert (tmp_path / "data" / "r.html").read_bytes() == b"<html></html>"
+
+
+def test_an_existing_file_is_never_overwritten(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data/r.html").write_bytes(b"kept")
+    private, sha = _private()
+    with pytest.raises(drift_job.DriftHtmlError) as caught:
+        _local(private, sha, Path("data/r.html"), build=_never)
+    assert str(caught.value) == f"--html: {Path('data/r.html')} already exists"
+    assert (tmp_path / "data/r.html").read_bytes() == b"kept"
+
+
+def test_a_short_week_builds_no_report_to_save(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    private, sha = _private(5)
+    with pytest.raises(drift_job.DriftHtmlError) as caught:
+        _local(private, sha, Path("data/r.html"))
+    assert str(caught.value) == "--html: 2026-12-14 is short; no report was built"
+    assert not (tmp_path / "data/r.html").exists()
+
+
+def test_a_recorded_week_builds_no_report_to_save(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    private, sha = _private()
+    _job(private, sha)
+    with pytest.raises(drift_job.DriftHtmlError) as caught:
+        _local(private, sha, Path("data/r.html"), build=_never)
+    assert str(caught.value) == (
+        "--html: 2026-12-14 is already recorded; its report is in the private bucket"
+    )
+    assert not (tmp_path / "data/r.html").exists()

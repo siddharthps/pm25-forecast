@@ -115,6 +115,7 @@ line** (2026-12-16) · **D: Complete**.
 | [#239](https://github.com/siddharthps/pm25-forecast/issues/239) | Evidently's dry-month corrcoef warning, and a NaN distance that never flags (fill-in, D-050) | #232's calibration rerun, 2026-12-08 | C |
 | [#240](https://github.com/siddharthps/pm25-forecast/issues/240) | Test the daily job's real-edge builders offline (fill-in, D-050) | #233's mutmut run, 2026-12-08 | C |
 | [#246](https://github.com/siddharthps/pm25-forecast/issues/246) | CI's core suite has little headroom under its 135 s limit on slow runners (fill-in, D-050; D-070) | #245's CI runs, 2026-12-09 | C |
+| [#248](https://github.com/siddharthps/pm25-forecast/issues/248) | mutmut on GitHub: a module-list input, a fitting time limit, runs that queue (fill-in, D-050; D-048) | #235's WSL reruns, 2026-12-09 | C |
 
 The **State** column is a snapshot. GitHub is the source of truth, and this column is not kept in
 sync.

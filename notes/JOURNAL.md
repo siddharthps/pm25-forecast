@@ -4535,12 +4535,13 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
 1. **Records PR** for this branch (last night's two commits and this entry), on the owner's
    ask; after its merge, tick #235's last box and close it.
 2. **#236, the drill:** propose its wording update first (the page shows the verdict, D-088).
-3. **The mutmut job's issue** (module-list input, longer limit, DEVELOPMENT.md and D-048
-   updated), on the owner's OK.
+3. **#248, the mutmut job** (opened on the owner's OK): a module-list input, a fitting limit,
+   runs that queue. Until it's done, mutmut runs in WSL.
 4. **12-11 and 12-12:** the first score with persistence beside it (12-11), then the TCN's own
    first score (12-12): `method`, `persistence`, and the retrain rule's log line.
 5. **Monday 2026-12-14:** the first scheduled drift run (13:00 UTC): its summary, the public
    `drift/latest.json` and its minutes. Then the watchdog's first Monday on the new code: the
    14:00 and 15:00 checks, the 15:00 drift-summary check, and the relay of any flag.
-6. #239, #240 and #246 are fill-ins. LEARNING.md's Step 95 is written. The cut line is
-   2026-12-16.
+6. Fill-ins after #236 (owner's order, 2026-12-09): #239 (drift can fail silently), #246 (the
+   next PR may fail on time), #248, then #240. LEARNING.md's Step 95 is written. The cut line
+   is 2026-12-16.

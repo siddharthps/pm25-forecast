@@ -4453,3 +4453,94 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
    updated), on the owner's OK.
 6. Monday 2026-12-14 13:00 UTC, the first scheduled drift run: check its summary, the public
    `drift/latest.json` and its minutes. #239 and #240 are fill-ins. The cut line is 2026-12-16.
+
+## 2026-12-09 morning: the TCN live, #29 closed, #235 merged and applied (CST, 10:12 to 12:00)
+
+- **Start:** the night entry's Next 1 to 3. The AWS login had expired overnight; the owner
+  logged in again at 10:13.
+- **The 12-09 06:00 run** (`aspiring-robin`, Completed, started 12:02:19 UTC, 66 s with the
+  model loaded), the TCN's first live forecast, clean on each of the afternoon entry's points:
+  - `records/forecast_date=2026-12-10/forecast.json`, version 2: `method: tcn`, the `model`
+    block naming `models/promoted/f2d6c1f09e2d….bin` (`fallback: null`), persistence beside it;
+    10 monitors, none without a forecast. `features.parquet` (12:03:12) came before the record
+    (12:03:17).
+  - The public `latest.json` is for 12-10 and its `forecaster` names the TCN.
+  - "Retrain rule judged through 2026-12-07, 0 flag(s)". The 12-07 score has no `persistence`:
+    its record is version 1. The first score with persistence beside it comes on 12-11, and the
+    TCN's first on 12-12.
+  - 37 of 500 free minutes this month.
+- **#29 (T23) closed** on the owner's OK, with the evidence in a comment. T29's 14 days count
+  from 2026-12-09.
+- **#235's mutmut survivors** (131, from the night entry):
+  - about 100 killed by new tests:
+    - exact refusal messages, golden email and issue texts;
+    - a relayed flag listed before a pending one (`continue`→`break` had survived);
+    - a drill step's failure; two failed steps; the lookup's last page;
+    - a streak starting on the flagged day; the markers' contents;
+    - `_refused` without `ResponseMetadata`; the `"412"` code; the Prefect POST's headers.
+  - one change in `handler.py`: a failed relay now logs each flag's outcome before it raises;
+    the outcomes had been lost, so their mutants couldn't be seen.
+  - 20 planted mistakes, each caught. The rerun (WSL, on `6a03e9a`) left **31 survivors**,
+    the predicted ones: 18 equivalent, 2 untested by design (the real sender's timeout), 11
+    wording only in older code. The list is on #245.
+- **PR #245** (owner's go to open it and merge on green):
+  - CI passed every test twice but went over D-070's 135 s (142.4 s, then 146.8 s).
+  - Splitting `test_relay.py` into three files didn't help.
+  - A profile found the cause. moto's SNS makes a 2048-bit RSA key per subscription to sign
+    each delivery (`moto/sns/models.py`, `private_key`, `lru_cache` per subscription), and
+    every watchdog test made its own: about 50 ms a test, here and in the older handler tests.
+  - `9559bb1` makes the inbox once per module and drains it after each test. The watchdog
+    tests went from 40 s to 18.9 s serially, passing reversed and interleaved across workers;
+    a teardown that doesn't drain fails 5 of them.
+  - CI then 97.5 s, all 7 checks green. Squash-merged as `1708c39`.
+- **#246 opened** (owner's choice: its own issue, not #240's): CI's headroom. `main`'s core step
+  took 73 to 129 s over the last five merges; the same tests ran in both 73 s and 117 s. A
+  fill-in after the cut line, unless the next PR fails on time. D-070's Status line notes it.
+- **The owner's T9 step 10**, done:
+  - the token `pm25-forecast-watchdog-issues` (this repo only, Issues read and write,
+    expires 2027-02-28), stored in SSM as `/pm25-forecast/github-issues-token`
+    (SecureString, `alias/aws/ssm`; checked by name and type only);
+  - the zip rebuilt from `1708c39` (17.8 MB, sha256 `5f0e200a…`);
+  - plan: 0 added, 2 changed (the Lambda, the role's policy), read line by line, then
+    applied at 17:23 UTC. A second plan showed no changes. The Lambda's `CodeSha256` equals
+    the zip's.
+  - a real verify invoke for 12-10: `"record": "present"`, `"lock": "not due"`,
+    `"drift": "not due"`, `"flags": {}`. No email; its log line holds no token.
+- **#235's boxes:** three ticked. The fourth (the token's TOKENS.md row) is met by this records
+  branch; #235 closes when it merges (owner's choice).
+
+### Traps found
+
+- **`"failed" in message` passes for every error:** each error email starts "The watchdog
+  failed". Refusal tests now compare the whole message.
+- **Measure before fixing a slow suite.** Twice I guessed first and was wrong: the longest file
+  (the split didn't help) and client creation (54 ms of the fixture's 317 ms, and only on a
+  cold start). cProfile also inflates fixture times, so I compared each step's time by hand.
+- **moto's SNS signs every delivery with a fresh RSA key per subscription.** Share the
+  subscription; the bucket and parameters can stay per test.
+- **moto enforces SQS's one purge a minute** (`PurgeQueueInProgress`): drain by receive and
+  delete instead.
+- **`-p no:randomly` does nothing here:** pytest-randomly isn't installed, and pytest accepts a
+  missing plugin without a word. Order independence was checked with a scratch plugin that
+  reverses the order, and with `--dist load`.
+- **`gh pr merge --match-head-commit` needs the full SHA:** a short one fails (GraphQL
+  coercion) and merges nothing.
+- **A test that deletes a shared resource breaks the tests after it:** the failing-email test
+  now publishes to a missing topic.
+- **The watchdog zip is 17.8 MB**, not the guide's "a few MB". The guide now says so; Lambda
+  takes up to 50 MB uploaded directly.
+
+### Next
+
+1. **Records PR** for this branch (last night's two commits and this entry), on the owner's
+   ask; after its merge, tick #235's last box and close it.
+2. **#236, the drill:** propose its wording update first (the page shows the verdict, D-088).
+3. **The mutmut job's issue** (module-list input, longer limit, DEVELOPMENT.md and D-048
+   updated), on the owner's OK.
+4. **12-11 and 12-12:** the first score with persistence beside it (12-11), then the TCN's own
+   first score (12-12): `method`, `persistence`, and the retrain rule's log line.
+5. **Monday 2026-12-14:** the first scheduled drift run (13:00 UTC): its summary, the public
+   `drift/latest.json` and its minutes. Then the watchdog's first Monday on the new code: the
+   14:00 and 15:00 checks, the 15:00 drift-summary check, and the relay of any flag.
+6. #239, #240 and #246 are fill-ins. LEARNING.md's Step 95 is written. The cut line is
+   2026-12-16.

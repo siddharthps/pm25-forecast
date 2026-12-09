@@ -56,7 +56,8 @@ prefect_deployment_id = "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
 uv run python -m airwatch.watchdog.build
 ```
 
-It prints `infra/build/watchdog.zip`, its size (a few MB) and a SHA-256. Running it again gives
+It prints `infra/build/watchdog.zip`, its size (about 18 MB on 2026-12-09; Lambda takes up to 50
+MB uploaded directly) and a SHA-256. Running it again gives
 the same SHA-256.
 
 ## 5. Plan and apply (5 min)

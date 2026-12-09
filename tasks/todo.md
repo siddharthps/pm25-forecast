@@ -39,7 +39,7 @@ line** (2026-12-16) · **D: Complete**.
 | T20 | [#26](https://github.com/siddharthps/pm25-forecast/issues/26) | LSTM (CV only) | C | closed (merged #182, 2026-12-04 UTC, D-075) |
 | T21 | [#27](https://github.com/siddharthps/pm25-forecast/issues/27) | TCN (CV only), first on the cut line | C | closed (merged #185, 2026-12-04 UTC, D-076) |
 | T22 | [#28](https://github.com/siddharthps/pm25-forecast/issues/28) | Skew measurements | C | closed 2026-12-05 (#189, #197; D-077) |
-| T23 | [#29](https://github.com/siddharthps/pm25-forecast/issues/29) | Select the headline and promote it (selection by D-010/D-081 merged #205, 2026-12-06: the TCN; final fit merged #213; promoted 2026-12-08 15:31 UTC, `tcn_final.bin`, run `e3270f9e…`; the first live forecast is 12-09's run) | C | open |
+| T23 | [#29](https://github.com/siddharthps/pm25-forecast/issues/29) | Select the headline and promote it (selection by D-010/D-081 merged #205, 2026-12-06: the TCN; final fit merged #213; promoted 2026-12-08 15:31 UTC, `tcn_final.bin`, run `e3270f9e…`; the first live forecast, for 2026-12-10, made by 12-09's run `aspiring-robin`; closed 2026-12-09) | C | closed |
 | T24 | [#30](https://github.com/siddharthps/pm25-forecast/issues/30) | Weekly drift and flags | C | open |
 | T25 | [#31](https://github.com/siddharthps/pm25-forecast/issues/31) | Page map and track-record charts (cut line 2) | C | open |
 | T26 | [#32](https://github.com/siddharthps/pm25-forecast/issues/32) | AQS re-scoring (cut line 3) | C | open |
@@ -110,10 +110,11 @@ line** (2026-12-16) · **D: Complete**.
 | [#232](https://github.com/siddharthps/pm25-forecast/issues/232) | T24a: Evidently with a pandas 3.1 stub, and the calibrated drift thresholds (D-086; merged #237, 2026-12-08 UTC) | #30's scoping (T24, split on the owner's choice), 2026-12-08 | C |
 | [#233](https://github.com/siddharthps/pm25-forecast/issues/233) | T24b: Persistence scored beside the model, the retrain rule, the scoring-failure note (D-087; merged #241, 2026-12-08 UTC) | #30's scoping (T24, split on the owner's choice), 2026-12-08 | C |
 | [#234](https://github.com/siddharthps/pm25-forecast/issues/234) | T24c: The weekly drift deployment and its report (D-088; merged #243, deployed and closed 2026-12-09 UTC) | #30's scoping (T24, split on the owner's choice), 2026-12-08 | C |
-| [#235](https://github.com/siddharthps/pm25-forecast/issues/235) | T24d: The watchdog relays flags (email and GitHub issue) | #30's scoping (T24, split on the owner's choice), 2026-12-08 | C |
+| [#235](https://github.com/siddharthps/pm25-forecast/issues/235) | T24d: The watchdog relays flags (email and GitHub issue) (merged #245, 2026-12-09 UTC, D-089; applied 17:23 UTC) | #30's scoping (T24, split on the owner's choice), 2026-12-08 | C |
 | [#236](https://github.com/siddharthps/pm25-forecast/issues/236) | T24e: The drill end to end, the first report, the page's link | #30's scoping (T24, split on the owner's choice), 2026-12-08 | C |
 | [#239](https://github.com/siddharthps/pm25-forecast/issues/239) | Evidently's dry-month corrcoef warning, and a NaN distance that never flags (fill-in, D-050) | #232's calibration rerun, 2026-12-08 | C |
 | [#240](https://github.com/siddharthps/pm25-forecast/issues/240) | Test the daily job's real-edge builders offline (fill-in, D-050) | #233's mutmut run, 2026-12-08 | C |
+| [#246](https://github.com/siddharthps/pm25-forecast/issues/246) | CI's core suite has little headroom under its 135 s limit on slow runners (fill-in, D-050; D-070) | #245's CI runs, 2026-12-09 | C |
 
 The **State** column is a snapshot. GitHub is the source of truth, and this column is not kept in
 sync.

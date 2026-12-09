@@ -144,7 +144,8 @@ def test_an_applied_upload_writes_once() -> None:
 
 def test_an_upload_refuses_bytes_that_arent_the_committed_ones() -> None:
     store = MemoryStore()
-    with pytest.raises(DriftRuleError, match="isn't the frozen one"):
+    message = r"^the reference built here isn't the frozen one \(drift_reference\.json\)$"
+    with pytest.raises(DriftRuleError, match=message):
         drift_reference.upload(store, b"other", sha=drift_reference.digest(b"ref"), apply=True)
     assert store.objects == {}
 
@@ -155,3 +156,20 @@ def test_an_upload_refuses_a_different_stored_reference() -> None:
     data = b"reference bytes"
     with pytest.raises(DriftRuleError, match="a different reference"):
         drift_reference.upload(store, data, sha=drift_reference.digest(data), apply=False)
+
+
+def test_the_frozen_source_is_the_calibrations_table() -> None:
+    expected = "ce8c11e2730ccf96aafeee1de3855bf48dfb0a1aa6c20fe7f657ca00d3aa6fe0"
+    assert drift_reference.frozen_source_sha() == expected
+
+
+class _Raced(MemoryStore):
+    def create_if_absent(self, _key: str, _data: bytes) -> bool:
+        return False
+
+
+def test_an_upload_that_loses_a_race_is_refused_by_key() -> None:
+    data = b"reference bytes"
+    key = drift_reference.REFERENCE_KEY
+    with pytest.raises(DriftRuleError, match=rf"^{key} was written by another run meanwhile$"):
+        drift_reference.upload(_Raced(), data, sha=drift_reference.digest(data), apply=True)

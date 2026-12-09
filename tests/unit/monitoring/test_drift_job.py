@@ -220,3 +220,33 @@ def test_a_short_window_is_logged_as_a_warning(caplog: pytest.LogCaptureFixture)
     assert warning.getMessage() == (
         f"drift 2026-12-14: short, 5 of 28 days (needs {drift.MIN_DAYS}); not scored"
     )
+
+
+def test_every_drifted_column_is_named_in_the_warning(caplog: pytest.LogCaptureFixture) -> None:
+    def two(
+        _reference: pd.DataFrame, _current: pd.DataFrame, _thresholds: Mapping[str, float]
+    ) -> weekly.Built:
+        distances = dict.fromkeys(drift.DRIFT_COLUMNS, 0.0) | {"temp_mean": 1e9, "rh_mean": 1e9}
+        return weekly.Built(distances=distances, drift_count=2, html=b"<html></html>")
+
+    private, sha = _private()
+    with caplog.at_level(logging.WARNING, logger="airwatch"):
+        _job(private, sha, build=two)
+    [warning] = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
+    assert warning.endswith("2 of 17 columns drifted (temp_mean, rh_mean), FLAG")
+
+
+def test_a_failure_before_the_day_is_known_names_only_the_type() -> None:
+    def broken_clock() -> datetime:
+        raise RuntimeError("clock")
+
+    with pytest.raises(drift_job.DriftJobFailedError, match=r"^weekly drift failed: RuntimeError$"):
+        drift_job.drift_job(
+            Settings(),
+            run_id=RUN,
+            scheduled_start=SCHEDULED,
+            publish=False,
+            stores=(MemoryStore(), MemoryStore()),
+            now=broken_clock,
+            build=_quiet,
+        )

@@ -48,7 +48,7 @@ def test_a_clock_behind_the_scheduled_start_counts_no_negative_time() -> None:
 
 
 def test_naive_times_are_refused() -> None:
-    with pytest.raises(ValueError, match="naive"):
+    with pytest.raises(ValueError, match=r"^naive datetime: compute times must carry a zone$"):
         billed_minutes(START.replace(tzinfo=None), START)
 
 
@@ -57,10 +57,15 @@ def test_entries_are_filed_by_utc_month() -> None:
     assert entry_key(RUN, late_chicago) == f"{PREFIX}month=2026-12/run={RUN}.json"
 
 
-@pytest.mark.parametrize("bad", ["", "../records/x", "not a uuid", RUN.upper(), RUN + "/"])
+@pytest.mark.parametrize("bad", ["", "../records/x", "not a uuid", RUN + "/"])
 def test_a_run_id_must_be_a_uuid(bad: str) -> None:
-    with pytest.raises(ValueError, match="run id"):
+    with pytest.raises(ValueError, match=r"^run id must be a UUID$"):
         entry_key(bad, START)
+
+
+def test_a_run_id_must_be_lower_case() -> None:
+    with pytest.raises(ValueError, match=r"^run id must be a lower-case UUID$"):
+        entry_key(RUN.upper(), START)
 
 
 def test_a_run_is_recorded_and_the_month_summed() -> None:
@@ -154,5 +159,5 @@ class _NoOffset(tzinfo):
 
 
 def test_a_zone_without_an_offset_is_refused() -> None:
-    with pytest.raises(ValueError, match="naive"):
+    with pytest.raises(ValueError, match=r"^naive datetime: compute times must carry a zone$"):
         record_run(MemoryStore(), RUN, START.replace(tzinfo=_NoOffset()), START)

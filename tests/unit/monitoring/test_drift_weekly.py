@@ -219,7 +219,7 @@ def test_a_dry_run_writes_nothing() -> None:
     before = dict(private.objects)
     out = _run(private, public, FakeBuild(_drifting("temp_mean")), write=False)
     assert (private.objects, public.objects) == (before, {})
-    assert out.written == ()
+    assert (out.written, out.published) == ((), False)
     assert out.flag
     assert out.summary["status"] == "scored"
 
@@ -319,7 +319,7 @@ def test_the_public_verdict_rounds_distances_to_4_places() -> None:
     _run(private, public, FakeBuild(_drifting() | {"temp_mean": 0.123456789}))
     columns = _json(public, weekly.PUBLIC_KEY)["columns"]
     temp = next(c for c in columns if c["column"] == "temp_mean")
-    assert temp["distance"] == 0.1235
+    assert (temp["distance"], temp["threshold"]) == (0.1235, 0.5)
 
 
 def test_the_public_schema_refuses_an_extra_field() -> None:
@@ -349,3 +349,51 @@ def test_a_later_week_replaces_the_public_verdict() -> None:
     assert out.published
     later = (RUN_DAY + timedelta(days=7)).isoformat()
     assert _json(public, weekly.PUBLIC_KEY)["run_day"] == later
+
+
+def test_a_changed_verdict_for_the_same_week_replaces_the_public_one() -> None:
+    private, public = _stores()
+    _run(private, public, FakeBuild())
+    current = public.objects[weekly.PUBLIC_KEY]
+    public.objects[weekly.PUBLIC_KEY] = current.replace(b'"flag": false', b'"flag": true')
+    out = _run(private, public, FakeBuild())
+    assert out.published
+    assert public.objects[weekly.PUBLIC_KEY] == current
+
+
+class RaceStore(MemoryStore):
+    """Another run writes the summary between this run's read and its write."""
+
+    def __init__(self, base: MemoryStore, winner: bytes | None) -> None:
+        super().__init__()
+        self.objects = dict(base.objects)
+        self.winner = winner
+
+    def create_if_absent(self, key: str, data: bytes) -> bool:
+        if key == weekly.summary_key(RUN_DAY):
+            if self.winner is not None:
+                self.objects[key] = self.winner
+            return False
+        return super().create_if_absent(key, data)
+
+
+def test_a_summary_written_by_another_run_meanwhile_is_the_one_used() -> None:
+    base, public = _stores()
+    winner = MemoryStore()
+    winner.objects = dict(base.objects)
+    _run(winner, MemoryStore(), FakeBuild(_drifting("temp_mean")))
+    stored = winner.objects[weekly.summary_key(RUN_DAY)]
+    private = RaceStore(base, stored)
+    out = _run(private, public, FakeBuild())
+    assert out.summary == json.loads(stored)
+    assert out.written == (weekly.html_key(RUN_DAY), weekly.flag_key(RUN_DAY))
+    assert _json(public, weekly.PUBLIC_KEY)["flag"] is True
+
+
+def test_a_summary_that_exists_but_cant_be_read_is_refused_by_key() -> None:
+    base, public = _stores()
+    private = RaceStore(base, None)
+    key = weekly.summary_key(RUN_DAY)
+    with pytest.raises(DriftRuleError, match=rf"^{key} exists but can't be read$"):
+        _run(private, public, FakeBuild())
+    assert public.objects == {}

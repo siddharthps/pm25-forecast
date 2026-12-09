@@ -24,10 +24,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
-import boto3
 import pytest
 from botocore.exceptions import ClientError
-from moto import mock_aws
 
 from airwatch.forecast.record import record_key
 from airwatch.monitoring import compute
@@ -35,18 +33,21 @@ from airwatch.storage import S3Store
 from airwatch.watchdog import handler as wd
 from tests.process_zone import CAN_MOVE_ZONE, SKIP_REASON, process_zone
 from tests.project_files import import_roots
+from tests.unit.watchdog.moto_aws import (
+    BUCKET,
+    GH_PARAM,
+    GH_TOKEN,
+    ISSUES_PARAM,
+    KEY,
+    PARAM,
+    Aws,
+)
 
-REGION = "us-east-1"
-BUCKET = "pm25-forecast-data-test"
-PARAM = "/pm25-forecast/prefect-api-key"
-KEY = "pnu_" + "x" * 36
 API = "https://api.prefect.cloud/api/accounts/a/workspaces/w"
 DEPLOYMENT = "4a5b6c7d-8e9f-4a0b-9c1d-2e3f4a5b6c7d"
 AT_0800 = "2026-11-21T14:00:00Z"
 AT_0900 = "2026-11-21T15:00:00Z"
 TARGET = date(2026, 11, 22)
-GH_PARAM = "/pm25-forecast/github-lock-token"
-GH_TOKEN = "github_pat_" + "y" * 40
 REPO = "siddharthps/pm25-forecast"
 WORKFLOW = "uv-lock-upgrade.yml"
 MONDAY = date(2026, 11, 30)
@@ -71,58 +72,6 @@ class FakePrefect:
         return self.status, json.dumps(RUN).encode()
 
 
-@dataclass
-class Aws:
-    s3: Any
-    ssm: Any
-    sns: Any
-    topic: str
-    queue: Any
-    queue_url: str
-
-    def emails(self) -> list[dict[str, str]]:
-        """Every message the topic delivered, read back through an SQS subscriber."""
-        out: list[dict[str, str]] = []
-        while True:
-            got = self.queue.receive_message(QueueUrl=self.queue_url, MaxNumberOfMessages=10)
-            batch = got.get("Messages", [])
-            if not batch:
-                return out
-            for m in batch:
-                note = json.loads(m["Body"])
-                out.append({"subject": note.get("Subject", ""), "message": note["Message"]})
-                self.queue.delete_message(QueueUrl=self.queue_url, ReceiptHandle=m["ReceiptHandle"])
-
-
-@pytest.fixture(scope="module")
-def _moto() -> Iterator[None]:
-    with mock_aws():
-        yield
-
-
-@pytest.fixture
-def aws(_moto: None) -> Iterator[Aws]:
-    s3 = boto3.client("s3", region_name=REGION)
-    s3.create_bucket(Bucket=BUCKET)
-    s3.put_bucket_versioning(Bucket=BUCKET, VersioningConfiguration={"Status": "Enabled"})
-    ssm = boto3.client("ssm", region_name=REGION)
-    ssm.put_parameter(Name=PARAM, Value=KEY, Type="SecureString", Overwrite=True)
-    ssm.put_parameter(Name=GH_PARAM, Value=GH_TOKEN, Type="SecureString", Overwrite=True)
-    sns = boto3.client("sns", region_name=REGION)
-    topic = sns.create_topic(Name="pm25-forecast-alerts")["TopicArn"]
-    sqs = boto3.client("sqs", region_name=REGION)
-    queue_url = sqs.create_queue(QueueName="alerts-inbox")["QueueUrl"]
-    queue_arn = sqs.get_queue_attributes(QueueUrl=queue_url, AttributeNames=["QueueArn"])
-    sns.subscribe(TopicArn=topic, Protocol="sqs", Endpoint=queue_arn["Attributes"]["QueueArn"])
-    yield Aws(s3, ssm, sns, topic, sqs, queue_url)
-    listing = s3.list_object_versions(Bucket=BUCKET)
-    for v in listing.get("Versions", []) + listing.get("DeleteMarkers", []):
-        s3.delete_object(Bucket=BUCKET, Key=v["Key"], VersionId=v["VersionId"])
-    s3.delete_bucket(Bucket=BUCKET)
-    sqs.delete_queue(QueueUrl=queue_url)
-    sns.delete_topic(TopicArn=topic)
-
-
 def _config(aws: Aws) -> wd.Config:
     return wd.Config(
         data_bucket=BUCKET,
@@ -133,6 +82,7 @@ def _config(aws: Aws) -> wd.Config:
         github_token_parameter=GH_PARAM,
         github_repo=REPO,
         lock_workflow=WORKFLOW,
+        issues_token_parameter=ISSUES_PARAM,
     )
 
 
@@ -186,11 +136,12 @@ def test_record_absent_starts_one_publishing_run_then_emails(aws: Aws) -> None:
     result = _handle(aws, RETRY, prefect)
     assert result["record"] == "missing"
     assert result["retry"] == "started"
+    assert (result["mode"], result["target_day"]) == ("retry", "2026-11-22")
     [(url, body, headers)] = prefect.calls
     assert url == f"{API}/deployments/{DEPLOYMENT}/create_flow_run"
     assert body["parameters"] == {"publish": True, "target_day": "2026-11-22"}
     assert body["idempotency_key"] == "watchdog-2026-11-22"
-    assert headers["Authorization"] == f"Bearer {KEY}"
+    assert headers == {"Authorization": f"Bearer {KEY}", "Content-Type": "application/json"}
     assert body["tags"] == ["watchdog"]
     [email] = aws.emails()
     assert "2026-11-22" in email["message"]
@@ -311,9 +262,10 @@ def test_verify_does_not_check_minutes(aws: Aws) -> None:
 
 def test_a_failing_email_fails_the_run(aws: Aws) -> None:
     """The Lambda's error alarm is then the last line (fail closed)."""
-    aws.sns.delete_topic(TopicArn=aws.topic)
+    config = dataclasses.replace(_config(aws), topic_arn=f"{aws.topic}-deleted")
+    clients = wd.Clients(s3=aws.s3, ssm=aws.ssm, sns=aws.sns, post=FakePrefect(), get=_no_get)
     with pytest.raises(Exception):  # noqa: B017  (whatever SNS raises must propagate)
-        _handle(aws, VERIFY)
+        wd.handle(VERIFY, config=config, aws=clients, now=datetime(2026, 11, 21, 15, tzinfo=UTC))
 
 
 @pytest.mark.parametrize(
@@ -378,6 +330,7 @@ def test_config_comes_from_the_environment() -> None:
         "GITHUB_TOKEN_PARAMETER": GH_PARAM,
         "GITHUB_REPO": REPO,
         "LOCK_WORKFLOW": WORKFLOW,
+        "GITHUB_ISSUES_TOKEN_PARAMETER": ISSUES_PARAM,
     }
     config = wd.Config.from_env(env)
     assert (config.deployment_id, config.github_repo, config.lock_workflow) == (
@@ -425,8 +378,9 @@ def test_an_aws_error_emails_its_code(aws: Aws) -> None:
     clients = wd.Clients(s3=aws.s3, ssm=aws.ssm, sns=aws.sns, post=FakePrefect(), get=_no_get)
     with pytest.raises(ClientError):
         wd.handle(VERIFY, config=config, aws=clients)
-    [email] = aws.emails()
-    assert "NoSuchBucket" in email["message"]
+    emails = aws.emails()
+    assert len(emails) == 2, "the record check and the flag relay each fail"
+    assert all("NoSuchBucket" in e["message"] for e in emails)
 
 
 class RefusingPut:
@@ -440,6 +394,15 @@ class RefusingPut:
 
     def put_object(self, **_: Any) -> None:
         raise ClientError({"Error": {"Code": "AccessDenied", "Message": "no"}}, "PutObject")
+
+
+@pytest.mark.parametrize("code", ["PreconditionFailed", "412"])
+def test_either_code_for_a_failed_condition_means_already_written(code: str) -> None:
+    class Taken:
+        def put_object(self, **_: Any) -> None:
+            raise ClientError({"Error": {"Code": code, "Message": "exists"}}, "PutObject")
+
+    assert wd._created_once(Taken(), BUCKET, "k", b"{}") is False
 
 
 def test_a_refused_marker_write_is_an_error_not_already_sent(aws: Aws) -> None:
@@ -614,6 +577,8 @@ class FakeWeb:
 def _monday(
     aws: Aws, event: dict[str, Any], web: FakeWeb, now: datetime | None = None
 ) -> dict[str, Any]:
+    """A Monday check; the week's drift summary is there, so only the lock check can email."""
+    aws.s3.put_object(Bucket=BUCKET, Key=wd.drift_summary_key(MONDAY), Body=b"{}")
     clients = wd.Clients(s3=aws.s3, ssm=aws.ssm, sns=aws.sns, post=web.post, get=web.get)
     at = now or datetime(2026, 11, 30, 15, 30, tzinfo=UTC)
     return wd.handle(event, config=_config(aws), aws=clients, now=at)
@@ -887,6 +852,7 @@ def test_github_not_answering_at_0900_emails_its_type(aws: Aws) -> None:
     def broken(url: str, headers: Mapping[str, str]) -> tuple[int, bytes]:
         raise TimeoutError(f"timed out at {url} with {headers}")
 
+    aws.s3.put_object(Bucket=BUCKET, Key=wd.drift_summary_key(MONDAY), Body=b"{}")
     clients = wd.Clients(s3=aws.s3, ssm=aws.ssm, sns=aws.sns, post=FakeWeb().post, get=broken)
     at = datetime(2026, 11, 30, 15, 30, tzinfo=UTC)
     with pytest.raises(wd.WatchdogError, match=r"^GitHub didn't answer: TimeoutError$"):
@@ -945,7 +911,7 @@ def test_each_check_logs_one_watchdog_line(aws: Aws, caplog: pytest.LogCaptureFi
     lines = [r.getMessage() for r in caplog.records if r.name == wd.__name__]
     assert lines == [
         'watchdog {"mode": "verify", "target_day": "2026-11-22", "record": "present", '
-        '"lock": "not due"}'
+        '"lock": "not due", "drift": "not due", "flags": {}}'
     ]
 
 
@@ -978,6 +944,7 @@ def test_config_reads_every_setting_and_trims_the_api_url() -> None:
         "GITHUB_TOKEN_PARAMETER": GH_PARAM,
         "GITHUB_REPO": REPO,
         "LOCK_WORKFLOW": WORKFLOW,
+        "GITHUB_ISSUES_TOKEN_PARAMETER": ISSUES_PARAM,
     }
     config = wd.Config.from_env(env)
     assert config == wd.Config(
@@ -989,6 +956,7 @@ def test_config_reads_every_setting_and_trims_the_api_url() -> None:
         github_token_parameter=GH_PARAM,
         github_repo=REPO,
         lock_workflow=WORKFLOW,
+        issues_token_parameter=ISSUES_PARAM,
     )
 
 

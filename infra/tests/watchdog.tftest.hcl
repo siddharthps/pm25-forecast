@@ -80,14 +80,15 @@ run "the_lambda_runs_the_zipped_handler" {
 
   assert {
     condition = aws_lambda_function.watchdog.environment[0].variables == tomap({
-      DATA_BUCKET            = aws_s3_bucket.private.bucket
-      ALERT_TOPIC_ARN        = aws_sns_topic.alerts.arn
-      PREFECT_KEY_PARAMETER  = "/pm25-forecast/prefect-api-key"
-      PREFECT_API_URL        = "https://api.prefect.cloud/api/accounts/1d2c3b4a-5f6e-4a7b-8c9d-0e1f2a3b4c5d/workspaces/2e3d4c5b-6a7f-4b8c-9d0e-1f2a3b4c5d6e"
-      PREFECT_DEPLOYMENT_ID  = "3f4e5d6c-7b8a-4c9d-8e1f-2a3b4c5d6e7f"
-      GITHUB_TOKEN_PARAMETER = "/pm25-forecast/github-lock-token"
-      GITHUB_REPO            = "siddharthps/pm25-forecast"
-      LOCK_WORKFLOW          = "uv-lock-upgrade.yml"
+      DATA_BUCKET                   = aws_s3_bucket.private.bucket
+      ALERT_TOPIC_ARN               = aws_sns_topic.alerts.arn
+      PREFECT_KEY_PARAMETER         = "/pm25-forecast/prefect-api-key"
+      PREFECT_API_URL               = "https://api.prefect.cloud/api/accounts/1d2c3b4a-5f6e-4a7b-8c9d-0e1f2a3b4c5d/workspaces/2e3d4c5b-6a7f-4b8c-9d0e-1f2a3b4c5d6e"
+      PREFECT_DEPLOYMENT_ID         = "3f4e5d6c-7b8a-4c9d-8e1f-2a3b4c5d6e7f"
+      GITHUB_TOKEN_PARAMETER        = "/pm25-forecast/github-lock-token"
+      GITHUB_REPO                   = "siddharthps/pm25-forecast"
+      LOCK_WORKFLOW                 = "uv-lock-upgrade.yml"
+      GITHUB_ISSUES_TOKEN_PARAMETER = "/pm25-forecast/github-issues-token"
     })
     error_message = "The Lambda's settings: names and IDs only, never the key or the token."
   }
@@ -136,8 +137,9 @@ run "the_lambda_may_only_check_start_and_email" {
       ]) == [
       "arn:aws:s3:::pm25-forecast-data-65bc08/reports/compute-alerts/*",
       "arn:aws:s3:::pm25-forecast-data-65bc08/reports/lock-runs/*",
+      "arn:aws:s3:::pm25-forecast-data-65bc08/reports/flag-relay/*",
     ]
-    error_message = "It writes only the alert and lock-run markers, outside the ledger and the records."
+    error_message = "It writes only its own markers (alerts, lock runs, flag relay): never a flag, the ledger or a record."
   }
 
   assert {
@@ -147,8 +149,10 @@ run "the_lambda_may_only_check_start_and_email" {
       ]) == [
       "arn:aws:s3:::pm25-forecast-data-65bc08/reports/compute/*",
       "arn:aws:s3:::pm25-forecast-data-65bc08/reports/lock-runs/*",
+      "arn:aws:s3:::pm25-forecast-data-65bc08/reports/flags/*",
+      "arn:aws:s3:::pm25-forecast-data-65bc08/reports/flag-relay/*",
     ]
-    error_message = "It reads only the ledger and its lock runs (records are checked by listing)."
+    error_message = "It reads only the ledger, its lock runs, the flag files and its relay markers (records and drift summaries are checked by listing)."
   }
 
   assert {
@@ -158,8 +162,20 @@ run "the_lambda_may_only_check_start_and_email" {
       ]) == [
       "arn:aws:ssm:us-east-1:123456789012:parameter/pm25-forecast/prefect-api-key",
       "arn:aws:ssm:us-east-1:123456789012:parameter/pm25-forecast/github-lock-token",
+      "arn:aws:ssm:us-east-1:123456789012:parameter/pm25-forecast/github-issues-token",
     ]
-    error_message = "It reads exactly two parameters: the Prefect key and the GitHub lock token."
+    error_message = "It reads exactly three parameters: the Prefect key and the GitHub lock and issues tokens."
+  }
+
+  assert {
+    condition = one([
+      for s in jsondecode(aws_iam_role_policy.watchdog.policy).Statement : s.Condition.StringLike["s3:prefix"]
+      if s.Action == "s3:ListBucket"
+      ]) == [
+      "records/*", "reports/compute/*", "reports/lock-runs/*", "reports/flags/*",
+      "reports/flag-relay/*", "reports/drift/*",
+    ]
+    error_message = "It lists only the prefixes it checks: records, the ledger, lock runs, flags, its relay markers and drift summaries."
   }
 
   assert {

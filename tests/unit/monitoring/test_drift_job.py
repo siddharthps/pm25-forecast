@@ -332,6 +332,21 @@ def test_an_absolute_path_inside_data_is_saved(
     assert (tmp_path / "data" / "r.html").read_bytes() == b"<html></html>"
 
 
+def test_a_save_into_an_existing_folder_logs_its_size(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "data/reports/drift").mkdir(parents=True)
+    (tmp_path / "data/reports/drift/older.html").write_bytes(b"kept")
+    private, sha = _private()
+    with caplog.at_level(logging.INFO, logger="airwatch"):
+        _local(private, sha, Path("data/reports/drift/second.html"))
+    assert (tmp_path / "data/reports/drift/second.html").read_bytes() == b"<html></html>"
+    assert (tmp_path / "data/reports/drift/older.html").read_bytes() == b"kept"
+    lines = [r.getMessage() for r in caplog.records]
+    assert "drift 2026-12-14: report saved locally (13 bytes)" in lines
+
+
 def test_an_existing_file_is_never_overwritten(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

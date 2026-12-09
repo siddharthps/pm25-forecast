@@ -87,6 +87,7 @@ class WeeklyOutcome:
     written: tuple[str, ...]
     published: bool
     html: bytes | None = None
+    """The report a dry run built, for a local save; None otherwise."""
 
 
 def summary_key(run_day: date) -> str:
@@ -287,5 +288,4 @@ def run(  # noqa: PLR0913  (each argument is one injected edge or the run's cont
         flag=summary["flag"],
         written=tuple(written),
         published=published,
-        html=html,
     )

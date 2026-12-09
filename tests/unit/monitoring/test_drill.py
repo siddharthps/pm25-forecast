@@ -57,6 +57,7 @@ def test_apply_writes_exactly_the_one_drill_file() -> None:
     store = MemoryStore()
     out = drill.write(store, run_day=DAY, written_at=AT, apply=True)
     assert out.written is True
+    assert out.exists is True
     assert store.objects == {out.key: out.body}
 
 
@@ -65,6 +66,7 @@ def test_a_second_drill_for_the_same_week_never_overwrites_the_first() -> None:
     first = drill.write(store, run_day=DAY, written_at=AT, apply=True)
     again = drill.write(store, run_day=DAY, written_at=AT + timedelta(hours=1), apply=True)
     assert again.written is False
+    assert again.exists is True
     assert store.objects == {first.key: first.body}
 
 

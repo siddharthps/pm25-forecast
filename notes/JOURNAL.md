@@ -4383,3 +4383,68 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
 4. Monday 2026-12-14 13:00 UTC, the first scheduled drift run: check its summary, the public
    `drift/latest.json` and its minutes.
 5. #239 and #240 are fill-ins. LEARNING.md's Step 94 is written. The cut line is 2026-12-16.
+
+## 2026-12-08 night: #235 built and pushed; the apply waits for the 06:00 run (CST, 21:19 to 22:05)
+
+- **Start:** the evening entry's Next 2 (Next 1, the 12-09 06:00 run, was 9 hours off).
+- **#235, on branch `235-watchdog-relays-flags`** (`c549c72` code and tests, `39e6958`
+  records; pushed, no PR yet):
+  - the relay in `watchdog/handler.py`, at both checks: every flag file not yet relayed is
+    checked field by field, emailed, and for a drift or retrain flag opens a GitHub issue;
+    Mondays at 09:00 a missing drift summary emails (D-089);
+  - at most once, step by step: a create-once attempt marker under `reports/flag-relay/`, the
+    call, a done marker. A refused email (SNS 4xx) is resent at the next check; an unknown
+    outcome never is. An issue is looked up (`since` the first attempt) before any retry;
+  - drill flags under `reports/flags/drill/` say DRILL and keep their own markers;
+  - Terraform: the third parameter and least-privilege grants, 20 tests pass;
+  - tests: `tests/unit/watchdog/test_relay.py` (new), the moto fixtures moved to `conftest.py`
+    and `moto_aws.py`; `handler.py` 100% covered, the core suite passes;
+  - 10 planted mistakes in the relay: 8 caught at once, 2 after their tests were strengthened;
+    2 planted grant mistakes caught;
+  - records: D-089, D-041/D-087/D-088 Status lines, the token's TOKENS.md row ("to be
+    created"), the T9 guide's step 10 and a note in step 9.4.3.
+- **Owner's call: the apply waits for the 06:00 run.** The watchdog is that run's backup, and
+  the TCN's first live forecast shouldn't share a morning with a change to its backup. Nothing
+  is lost meanwhile: no flag file exists, and a flag written before the apply is relayed at
+  the first check after it.
+- **mutmut on `handler.py`** (WSL, clone-only list, script `~/mutmut_235.sh`): 1,644 mutants,
+  about 45 min. At 1,195 done: 105 survived, 44 `no tests` (the real-network edges). The
+  results stay in `~/pm25-mut`; read them with `uv run mutmut results` there under the same
+  narrowed `only_mutate` (the script restores `pyproject.toml` on exit, so narrow it again
+  first, as the script does).
+- **Owner's choice: mutmut on GitHub (`mutmut.yml`) by default from now on,** to keep the PC
+  free. The job can't do it yet: it mutates the whole list (40+ modules) under a 30-minute
+  limit and cancels a running dispatch. It needs a module-list input and a longer limit first,
+  as its own issue (proposed, not opened). Until then, WSL.
+
+### Traps found
+
+- **A test can pass with its rule removed because its data never set up the case:** the fake
+  pull request's body held the bare key, not the full marker line, so taking a PR for the issue
+  passed. Only planting the mistake showed it.
+- **Both sides of a boundary need a test:** nothing had SNS answer 5xx, so reading 5xx as
+  "refused" (and resending) passed.
+- **`terraform test -filter=tests/...` matched nothing on Windows** ("0 passed, 0 failed",
+  exit 0): two planted grant mistakes read as missed. Run it without the filter.
+- **Section dividers are comments:** `# --- … ---` in a new test file failed the comment ban
+  (D-037).
+- **A new Monday 09:00 check changes every Monday test:** the shared `_monday` helper now puts
+  the week's drift summary, so only the lock check can email.
+
+### Next
+
+1. **After 06:00 (12-09), log in to AWS fresh, then check the run** (the afternoon entry's
+   Next 1 list: `method: tcn`, `latest.json`'s forecaster, the score's `method` and
+   `persistence`, "retrain rule judged through", the run time, no alert). Then #29's second box
+   on the owner's OK. Let the 08:00 and 09:00 checks pass on the old code.
+2. **#235:** read mutmut's survivors (this entry's mutmut note says how), kill each with a test or
+   explain it on the PR; rerun the suite. Then the PR on the owner's ask, CI, the owner's merge.
+3. **The owner's T9 step 10:** token, SSM, rebuild the zip, plan (2 changes) and apply, a
+   quick verify (`"flags": {}`). Then close #235 on the owner's OK, fill in the token's
+   created date, a records branch (this entry's follow-up, `todo.md`, LEARNING.md's step for
+   #235, still owed).
+4. **#236, the drill:** propose its wording update first (the page shows the verdict, D-088).
+5. **The mutmut job's issue** (module-list input, longer limit, DEVELOPMENT.md and D-048
+   updated), on the owner's OK.
+6. Monday 2026-12-14 13:00 UTC, the first scheduled drift run: check its summary, the public
+   `drift/latest.json` and its minutes. #239 and #240 are fill-ins. The cut line is 2026-12-16.

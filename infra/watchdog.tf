@@ -4,11 +4,14 @@
 # for today's record in S3 and, if missing, starts the Prefect deployment (key from SSM) and
 # emails; it also emails once a month when Prefect minutes pass 300. At 09:00 it only checks, and
 # emails if the record is still missing. On Mondays it also starts the weekly uv lock workflow at
-# 08:00 (GitHub's API, token from SSM) and checks that run at 09:00 (#113, D-058). Any error
+# 08:00 (GitHub's API, token from SSM) and checks that run at 09:00 (#113, D-058). At both checks
+# it relays the pipeline's flag files: an email each, and a GitHub issue for a drift or retrain flag
+# (a second token, Issues only); Mondays at 09:00 it emails if the weekly drift summary is missing
+# (#235, D-089). Any error
 # emails, and a CloudWatch alarm on the Lambda's errors emails too (fail closed). Code: src/airwatch/watchdog/handler.py, zipped by
 # `uv run python -m airwatch.watchdog.build` into infra/build/ before plan.
 #
-# The Prefect key and the GitHub token are created by the owner with the AWS CLI
+# The Prefect key and the GitHub tokens are created by the owner with the AWS CLI
 # (notes/guides/T9-WATCHDOG.md), so their values never enter Terraform's state. Terraform only
 # knows the parameters' names.
 
@@ -20,6 +23,8 @@ locals {
   prefect_key_arn    = "arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter${local.prefect_key_param}"
   github_token_param = "/pm25-forecast/github-lock-token"
   github_token_arn   = "arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter${local.github_token_param}"
+  issues_token_param = "/pm25-forecast/github-issues-token"
+  issues_token_arn   = "arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter${local.issues_token_param}"
   github_repo        = "siddharthps/pm25-forecast"
   lock_workflow      = "uv-lock-upgrade.yml"
   watchdog_log_group = "/aws/lambda/${local.watchdog_name}"
@@ -65,31 +70,40 @@ resource "aws_iam_role_policy" "watchdog" {
     Version = "2012-10-17"
     Statement = [
       {
-        Sid      = "ListRecordsLedgerAndLockRuns"
+        Sid      = "ListWhatItChecks"
         Effect   = "Allow"
         Action   = "s3:ListBucket"
         Resource = local.private_arn
         Condition = {
-          StringLike = { "s3:prefix" = ["records/*", "reports/compute/*", "reports/lock-runs/*"] }
+          StringLike = { "s3:prefix" = [
+            "records/*", "reports/compute/*", "reports/lock-runs/*", "reports/flags/*",
+            "reports/flag-relay/*", "reports/drift/*",
+          ] }
         }
       },
       {
-        Sid      = "ReadLedgerAndLockRuns"
-        Effect   = "Allow"
-        Action   = "s3:GetObject"
-        Resource = ["${local.private_arn}/reports/compute/*", "${local.private_arn}/reports/lock-runs/*"]
+        Sid    = "ReadLedgerLockRunsAndFlags"
+        Effect = "Allow"
+        Action = "s3:GetObject"
+        Resource = [
+          "${local.private_arn}/reports/compute/*", "${local.private_arn}/reports/lock-runs/*",
+          "${local.private_arn}/reports/flags/*", "${local.private_arn}/reports/flag-relay/*",
+        ]
       },
       {
-        Sid      = "WriteAlertAndLockMarkers"
-        Effect   = "Allow"
-        Action   = "s3:PutObject"
-        Resource = ["${local.private_arn}/reports/compute-alerts/*", "${local.private_arn}/reports/lock-runs/*"]
+        Sid    = "WriteItsOwnMarkers"
+        Effect = "Allow"
+        Action = "s3:PutObject"
+        Resource = [
+          "${local.private_arn}/reports/compute-alerts/*", "${local.private_arn}/reports/lock-runs/*",
+          "${local.private_arn}/reports/flag-relay/*",
+        ]
       },
       {
-        Sid      = "ReadPrefectKeyAndGitHubToken"
+        Sid      = "ReadPrefectKeyAndGitHubTokens"
         Effect   = "Allow"
         Action   = "ssm:GetParameter"
-        Resource = [local.prefect_key_arn, local.github_token_arn]
+        Resource = [local.prefect_key_arn, local.github_token_arn, local.issues_token_arn]
       },
       {
         Sid      = "Email"
@@ -126,14 +140,15 @@ resource "aws_lambda_function" "watchdog" {
 
   environment {
     variables = {
-      DATA_BUCKET            = aws_s3_bucket.private.bucket
-      ALERT_TOPIC_ARN        = aws_sns_topic.alerts.arn
-      PREFECT_KEY_PARAMETER  = local.prefect_key_param
-      PREFECT_API_URL        = "https://api.prefect.cloud/api/accounts/${var.prefect_account_id}/workspaces/${var.prefect_workspace_id}"
-      PREFECT_DEPLOYMENT_ID  = var.prefect_deployment_id
-      GITHUB_TOKEN_PARAMETER = local.github_token_param
-      GITHUB_REPO            = local.github_repo
-      LOCK_WORKFLOW          = local.lock_workflow
+      DATA_BUCKET                   = aws_s3_bucket.private.bucket
+      ALERT_TOPIC_ARN               = aws_sns_topic.alerts.arn
+      PREFECT_KEY_PARAMETER         = local.prefect_key_param
+      PREFECT_API_URL               = "https://api.prefect.cloud/api/accounts/${var.prefect_account_id}/workspaces/${var.prefect_workspace_id}"
+      PREFECT_DEPLOYMENT_ID         = var.prefect_deployment_id
+      GITHUB_TOKEN_PARAMETER        = local.github_token_param
+      GITHUB_REPO                   = local.github_repo
+      LOCK_WORKFLOW                 = local.lock_workflow
+      GITHUB_ISSUES_TOKEN_PARAMETER = local.issues_token_param
     }
   }
 

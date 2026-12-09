@@ -12,22 +12,33 @@ EventBridge Scheduler calls it twice a day, after the 06:00 Chicago issue time (
   09:00, that run is read back and anything but a success emails. "Monday" is Chicago's date of
   the scheduled time. The forecast checks and the lock checks run independently: a failure in
   one is emailed and raised after the other has run.
+- **Mondays at 09:00 (#235, D-089):** if the 07:00 weekly drift run left no summary, email.
+  Nothing is started.
+- **The flag relay, at both checks (#235, D-089):** every flag file under `reports/flags/` not
+  yet relayed is checked field by field, then emailed; a drift or retrain flag also opens a
+  GitHub issue (an Issues-only token from SSM). Each step writes a create-once attempt marker
+  under `reports/flag-relay/` first, then acts, then a done marker: a flag is sent at most once.
+  A refused email is sent again at the next check; an email whose outcome is unknown never is.
+  An issue is looked up on GitHub before any retry. A flag under `reports/flags/drill/` says
+  DRILL and keeps its own markers.
 - **A drill** (`"drill": true`, the owner's test invoke): its own idempotency key, so it
   never uses up a real day's, and DRILL in every email. A drill retry must target a day
   whose issue time hasn't come, so the run it starts refuses as too early and can't publish.
 
 "Done" is the S3 record (D-011), never Prefect's run state. Any error emails its type and is
 re-raised, so the Lambda's error alarm fires too: the watchdog fails closed. The Prefect key and
-the GitHub token are read from SSM at call time and never logged or emailed.
+the GitHub tokens are read from SSM at call time and never logged or emailed.
 
 The zip ships this file alone as `handler.py`, with boto3 and tzdata from
 `requirements/watchdog.txt` (`airwatch.watchdog.build`). So it imports only the standard library
 and boto3. Its record key, ledger rules and target day are tested against the forecast's own.
 """
 
+import contextlib
 import json
 import logging
 import os
+import re
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Mapping
@@ -42,13 +53,19 @@ from botocore.exceptions import ClientError
 __all__ = [
     "ALERT_MINUTES",
     "ALERT_PREFIX",
+    "DRIFT_PREFIX",
+    "FLAGS_PREFIX",
     "FREE_MINUTES",
+    "ISSUE_PAGE",
     "LEDGER_PREFIX",
     "LOCK_PREFIX",
+    "MAX_ISSUE_PAGES",
+    "RELAY_PREFIX",
     "Clients",
     "Config",
     "WatchdogError",
     "configure_logging",
+    "drift_summary_key",
     "handle",
     "lambda_handler",
     "lock_day",
@@ -74,6 +91,17 @@ HTTP_EXISTING = 200
 SUBJECT = "[pm25-forecast]"
 SDK_LOGGERS = ("boto3", "botocore", "s3transfer", "urllib3")
 MAX_SHOWN = 60
+FLAGS_PREFIX = "reports/flags/"
+RELAY_PREFIX = "reports/flag-relay/"
+DRIFT_PREFIX = "reports/drift/"
+DRILL_DIR = "drill/"
+ISSUE_PAGE = 100
+MAX_ISSUE_PAGES = 10
+LOOKUP_SLACK = timedelta(minutes=5)
+HTTP_CLIENT_ERRORS = range(400, 500)
+NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,63}")
+RULE = re.compile(r"D-[0-9]{3}")
+DATE = r"[0-9]{4}-[0-9]{2}-[0-9]{2}"
 
 log = logging.getLogger(__name__)
 
@@ -100,6 +128,7 @@ class Config:
     github_token_parameter: str
     github_repo: str
     lock_workflow: str
+    issues_token_parameter: str
 
     @classmethod
     def from_env(cls, env: Mapping[str, str]) -> "Config":
@@ -116,6 +145,7 @@ class Config:
             github_token_parameter=env["GITHUB_TOKEN_PARAMETER"],
             github_repo=env["GITHUB_REPO"],
             lock_workflow=env["LOCK_WORKFLOW"],
+            issues_token_parameter=env["GITHUB_ISSUES_TOKEN_PARAMETER"],
         )
 
 
@@ -300,12 +330,12 @@ def _lock_keys(day: date, *, drill: bool) -> tuple[str, str]:
     return f"{base}dispatch{suffix}.json", f"{base}run{suffix}.json"
 
 
-def _github_headers(config: Config, ssm: Any) -> dict[str, str]:
+def _github_headers(ssm: Any, parameter: str, name: str = "GitHub token") -> dict[str, str]:
     try:
-        reply = ssm.get_parameter(Name=config.github_token_parameter, WithDecryption=True)
+        reply = ssm.get_parameter(Name=parameter, WithDecryption=True)
         token = reply["Parameter"]["Value"]
     except Exception as exc:
-        raise WatchdogError(f"couldn't read the GitHub token: {_kind(exc)}") from None
+        raise WatchdogError(f"couldn't read the {name}: {_kind(exc)}") from None
     return {
         "Authorization": f"Bearer {token}",
         "Accept": "application/vnd.github+json",
@@ -315,7 +345,7 @@ def _github_headers(config: Config, ssm: Any) -> dict[str, str]:
 
 
 def _dispatched_run_id(config: Config, aws: Clients) -> int:
-    headers = _github_headers(config, aws.ssm)
+    headers = _github_headers(aws.ssm, config.github_token_parameter)
     url = (
         f"{GITHUB_API}/repos/{config.github_repo}/actions/workflows/"
         f"{config.lock_workflow}/dispatches"
@@ -377,7 +407,7 @@ def _lock_verify(config: Config, aws: Clients, at: datetime, *, drill: bool) -> 
         return {"lock": "missing"}
     stored = aws.s3.get_object(Bucket=config.data_bucket, Key=run_key)["Body"].read()
     run_id = int(json.loads(stored)["run_id"])
-    headers = _github_headers(config, aws.ssm)
+    headers = _github_headers(aws.ssm, config.github_token_parameter)
     url = f"{GITHUB_API}/repos/{config.github_repo}/actions/runs/{run_id}"
     try:
         status, reply = aws.get(url, headers)
@@ -403,6 +433,362 @@ def _lock_verify(config: Config, aws: Clients, at: datetime, *, drill: bool) -> 
     return {"lock": shown, "lock_run_id": run_id}
 
 
+def drift_summary_key(day: date) -> str:
+    """The weekly drift run's durable record (D-088; tested equal to airwatch.monitoring.weekly)."""
+    return f"{DRIFT_PREFIX}week={day.isoformat()}/summary.json"
+
+
+def _drift_verify(config: Config, aws: Clients, at: datetime, *, drill: bool) -> dict[str, Any]:
+    """Monday 09:00: email if the 07:00 weekly drift run left no summary. Nothing is started."""
+    day = lock_day(at)
+    if day is None:
+        return {"drift": "not due"}
+    if _exists(aws.s3, config.data_bucket, drift_summary_key(day)):
+        return {"drift": "present"}
+    _email(
+        aws.sns,
+        config.topic_arn,
+        f"weekly drift check missing ({day})",
+        f"No weekly drift summary for Monday {day} by 09:00 Chicago: the 07:00 weekly-drift run "
+        "didn't finish. Check its runs in Prefect Cloud. The watchdog starts nothing for it.",
+        drill=drill,
+    )
+    return {"drift": "missing"}
+
+
+@dataclass(frozen=True)
+class Flag:
+    """A flag file, checked field by field, and what the email and the issue say about it."""
+
+    key: str
+    drill: bool
+    opens_issue: bool
+    title: str
+    text: str
+
+    @property
+    def name(self) -> str:
+        return self.key.removeprefix(FLAGS_PREFIX)
+
+    @property
+    def base(self) -> str:
+        return _base(self.name)
+
+
+FLAG_FILES = {
+    "retrain": ("retrain/day=", "flag.json", True),
+    "drift": ("drift/week=", "flag.json", True),
+    "scoring_failed": ("scoring/forecast_date=", "note.json", False),
+}
+FLAG_FIELDS = {
+    "retrain": {"kind", "day", "streak_start", "streak_days", "rule", "written_at_utc"},
+    "drift": {"kind", "run_day", "columns", "count", "rule", "written_at_utc"},
+    "scoring_failed": {"kind", "forecast_date", "failed", "written_at_utc"},
+}
+STEPS = ("email", "issue")
+
+
+def _base(name: str) -> str:
+    """Where a flag's relay markers live: under its own path, so a drill keeps its own."""
+    return f"{RELAY_PREFIX}{name.removesuffix('.json')}/"
+
+
+def _flag_kind(key: str) -> tuple[str, date, bool]:
+    """A flag file's kind, day and drill mark from its key; anything else is refused."""
+    rest = key.removeprefix(FLAGS_PREFIX)
+    drill = rest.startswith(DRILL_DIR)
+    rest = rest.removeprefix(DRILL_DIR)
+    for kind, (folder, filename, _) in FLAG_FILES.items():
+        found = re.fullmatch(f"{re.escape(folder)}({DATE})/{re.escape(filename)}", rest)
+        if found is not None:
+            with contextlib.suppress(ValueError):
+                return kind, date.fromisoformat(found[1]), drill
+    raise WatchdogError(f"{key.removeprefix(FLAGS_PREFIX)}: not a flag file this relay knows")
+
+
+def _steps(key: str) -> tuple[str, ...]:
+    return STEPS if FLAG_FILES[_flag_kind(key)[0]][2] else STEPS[:1]
+
+
+class _FlagFields:
+    """Reads a flag's fields, refusing by field name, never echoing a value (#56)."""
+
+    def __init__(self, name: str, body: Mapping[str, Any]) -> None:
+        self.name = name
+        self.body = body
+
+    def refuse(self, field_name: str, why: str) -> WatchdogError:
+        return WatchdogError(f"{self.name}: {field_name} {why}")
+
+    def day(self, field_name: str) -> date:
+        raw = self.body[field_name]
+        if isinstance(raw, str) and re.fullmatch(DATE, raw):
+            with contextlib.suppress(ValueError):
+                return date.fromisoformat(raw)
+        raise self.refuse(field_name, "isn't a date")
+
+    def count(self, field_name: str) -> int:
+        raw = self.body[field_name]
+        if isinstance(raw, int) and not isinstance(raw, bool) and raw >= 1:
+            return raw
+        raise self.refuse(field_name, "isn't a positive whole number")
+
+    def rule(self) -> str:
+        raw = self.body["rule"]
+        if isinstance(raw, str) and RULE.fullmatch(raw):
+            return raw
+        raise self.refuse("rule", "isn't a decision's number")
+
+    def names(self, field_name: str) -> list[str]:
+        raw = self.body[field_name]
+        if (
+            isinstance(raw, list)
+            and raw
+            and all(isinstance(n, str) and NAME.fullmatch(n) for n in raw)
+            and len(set(raw)) == len(raw)
+        ):
+            return list(raw)
+        raise self.refuse(field_name, "isn't a list of distinct names")
+
+    def written(self) -> None:
+        raw = self.body["written_at_utc"]
+        with contextlib.suppress(TypeError, ValueError):
+            if datetime.fromisoformat(raw).utcoffset() == timedelta(0):
+                return
+        raise self.refuse("written_at_utc", "isn't a UTC time")
+
+
+def _read_flag(s3: Any, bucket: str, key: str) -> Flag:
+    kind, key_day, drill = _flag_kind(key)
+    name = key.removeprefix(FLAGS_PREFIX)
+    try:
+        body = json.loads(s3.get_object(Bucket=bucket, Key=key)["Body"].read())
+    except ValueError:
+        raise WatchdogError(f"{name}: isn't JSON") from None
+    if not isinstance(body, dict) or set(body) != FLAG_FIELDS[kind] or body["kind"] != kind:
+        raise WatchdogError(f"{name}: its fields aren't a {kind} file's")
+    fields = _FlagFields(name, body)
+    fields.written()
+    title, text = _describe(kind, fields, key_day)
+    return Flag(key=key, drill=drill, opens_issue=FLAG_FILES[kind][2], title=title, text=text)
+
+
+def _describe(kind: str, fields: _FlagFields, key_day: date) -> tuple[str, str]:
+    """The flag's title and text: dates, counts, rule numbers and identifier names only."""
+    day_field = {"retrain": "day", "drift": "run_day", "scoring_failed": "forecast_date"}[kind]
+    if fields.day(day_field) != key_day:
+        raise fields.refuse(day_field, "isn't the day in its key")
+    if kind == "retrain":
+        start, days, rule = fields.day("streak_start"), fields.count("streak_days"), fields.rule()
+        if start >= key_day:
+            raise fields.refuse("streak_start", "isn't before the flagged day")
+        return (
+            f"retrain flag: the model trailed persistence {days} days (to {key_day})",
+            f"The retrain rule ({rule}) flagged {key_day}: on {days} compared days in a row, from "
+            f"{start}, the model's rolling error was worse than persistence's. Time to retrain.",
+        )
+    if kind == "drift":
+        columns, count, rule = fields.names("columns"), fields.count("count"), fields.rule()
+        if count != len(columns):
+            raise fields.refuse("count", "isn't the number of columns")
+        return (
+            f"drift flag: {count} inputs drifted (week of {key_day})",
+            f"The weekly drift check ({rule}) for the week ending {key_day} found {count} inputs "
+            f"at or over their thresholds: {', '.join(columns)}. Its report is in the private "
+            f"bucket under {DRIFT_PREFIX}week={key_day}/.",
+        )
+    failed = fields.body["failed"]
+    if not (
+        isinstance(failed, list)
+        and failed
+        and all(isinstance(f, dict) and set(f) == {"day", "error"} for f in failed)
+    ):
+        raise fields.refuse("failed", "isn't a list of days and errors")
+    lines = []
+    for item in failed:
+        entry = _FlagFields(fields.name, item)
+        error = item["error"]
+        if not (isinstance(error, str) and NAME.fullmatch(error)):
+            raise fields.refuse("failed", "holds an error that isn't a type name")
+        lines.append(f"{entry.day('day')}: {error}")
+    plural = "day" if len(lines) == 1 else "days"
+    return (
+        f"scoring failed for {len(lines)} {plural} (run of {key_day})",
+        f"The daily run of {key_day} couldn't score these days (D-087):\n" + "\n".join(lines),
+    )
+
+
+def _list_keys(s3: Any, bucket: str, prefix: str) -> list[str]:
+    pages = s3.get_paginator("list_objects_v2").paginate(Bucket=bucket, Prefix=prefix)
+    return sorted(o["Key"] for page in pages for o in page.get("Contents", []))
+
+
+def _attempts(keys: set[str], base: str, step: str) -> int:
+    pattern = re.compile(f"{re.escape(base)}{step}-attempt-([0-9]+)\\.json")
+    found = [int(m[1]) for k in keys if (m := pattern.fullmatch(k)) is not None]
+    return max(found, default=0)
+
+
+def _stamp(s3: Any, bucket: str, key: str, data: Mapping[str, Any]) -> None:
+    s3.put_object(Bucket=bucket, Key=key, Body=json.dumps(dict(data)).encode("utf-8"))
+
+
+def _refused(exc: Exception) -> bool:
+    """Only an AWS answer of 4xx says the email wasn't accepted; anything else may have sent it."""
+    response = getattr(exc, "response", None)
+    if not isinstance(response, dict):
+        return False
+    return response.get("ResponseMetadata", {}).get("HTTPStatusCode") in HTTP_CLIENT_ERRORS
+
+
+def _relay_email(config: Config, aws: Clients, flag: Flag, keys: set[str], now: datetime) -> str:
+    """Email the flag at most once. A refusal is retried at the next check; an unknown outcome
+    never is, because SNS can't be asked whether it sent."""
+    base, bucket = flag.base, config.data_bucket
+    tried = _attempts(keys, base, "email")
+    if tried and f"{base}email-refused-{tried}.json" not in keys:
+        return "unknown"
+    attempt = tried + 1
+    stamp = {"at_utc": now.isoformat()}
+    if not _created_once(aws.s3, bucket, f"{base}email-attempt-{attempt}.json", _json(stamp)):
+        return "claimed"
+    message = f"{flag.text}\n\nFlag file (private bucket): {flag.key}"
+    if flag.opens_issue:
+        message += "\nThe watchdog opens a GitHub issue for it too."
+    try:
+        _email(aws.sns, config.topic_arn, flag.title, message, drill=flag.drill)
+    except Exception as exc:
+        if _refused(exc):
+            refused = {**stamp, "error": _kind(exc)}
+            _stamp(aws.s3, bucket, f"{base}email-refused-{attempt}.json", refused)
+            raise WatchdogError(
+                f"{flag.name}: its email was refused ({_kind(exc)}); the next check sends it again"
+            ) from None
+        raise WatchdogError(
+            f"{flag.name}: its email may not have gone out ({_kind(exc)}). It isn't sent again: "
+            "read the flag file in the private bucket."
+        ) from None
+    _stamp(aws.s3, bucket, f"{base}email-done.json", stamp)
+    return "sent"
+
+
+def _json(data: Mapping[str, Any]) -> bytes:
+    return json.dumps(dict(data)).encode("utf-8")
+
+
+def _issue_marker(key: str) -> str:
+    """The line in the issue's body the lookup finds it by."""
+    return f"Flag file (private bucket): `{key}`"
+
+
+def _find_issue(
+    config: Config, get: Get, headers: Mapping[str, str], key: str, since: datetime
+) -> int | None:
+    """The issue already opened for `key` since `since`, if any (issues and PRs, by last update)."""
+    stamp = since.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    marker = _issue_marker(key)
+    for page in range(1, MAX_ISSUE_PAGES + 1):
+        url = (
+            f"{GITHUB_API}/repos/{config.github_repo}/issues?state=all&since={stamp}"
+            f"&per_page={ISSUE_PAGE}&page={page}"
+        )
+        try:
+            status, reply = get(url, headers)
+        except Exception as exc:
+            raise WatchdogError(
+                f"GitHub didn't answer the issue lookup: {type(exc).__name__}"
+            ) from None
+        if status != HTTP_OK:
+            raise WatchdogError(f"GitHub refused the issue lookup: HTTP {status}")
+        items = json.loads(reply)
+        for item in items:
+            if "pull_request" not in item and marker in str(item.get("body") or ""):
+                return int(item["number"])
+        if len(items) < ISSUE_PAGE:
+            return None
+    raise WatchdogError(
+        f"more than {ISSUE_PAGE * MAX_ISSUE_PAGES} issues to search since {stamp}; "
+        "open the flag's issue by hand"
+    )
+
+
+def _relay_issue(config: Config, aws: Clients, flag: Flag, keys: set[str], now: datetime) -> str:
+    """Open the flag's issue at most once: after any failed attempt, look it up before retrying."""
+    base, bucket = flag.base, config.data_bucket
+    done = f"{base}issue-done.json"
+    headers = _github_headers(aws.ssm, config.issues_token_parameter, "GitHub issues token")
+    tried = _attempts(keys, base, "issue")
+    if tried:
+        first = aws.s3.get_object(Bucket=bucket, Key=f"{base}issue-attempt-1.json")["Body"].read()
+        since = datetime.fromisoformat(json.loads(first)["at_utc"]) - LOOKUP_SLACK
+        number = _find_issue(config, aws.get, headers, flag.key, since)
+        if number is not None:
+            _stamp(aws.s3, bucket, done, {"number": number, "at_utc": now.isoformat()})
+            return "found"
+    stamp = {"at_utc": now.isoformat()}
+    if not _created_once(aws.s3, bucket, f"{base}issue-attempt-{tried + 1}.json", _json(stamp)):
+        return "claimed"
+    label = "[DRILL] " if flag.drill else ""
+    issue = {
+        "title": f"{label}{flag.title[:1].upper()}{flag.title[1:]}",
+        "body": f"{flag.text}\n\n{_issue_marker(flag.key)}\n\nOpened by the watchdog's flag "
+        "relay (#235). Close it once the flag is handled.",
+    }
+    url = f"{GITHUB_API}/repos/{config.github_repo}/issues"
+    try:
+        status, reply = aws.post(url, _json(issue), headers)
+    except Exception as exc:
+        raise WatchdogError(
+            f"{flag.name}: GitHub didn't answer ({type(exc).__name__}); the next check looks for "
+            "the issue before opening it"
+        ) from None
+    if status != HTTP_CREATED:
+        raise WatchdogError(
+            f"{flag.name}: GitHub refused the issue: HTTP {status}; the next check tries again"
+        )
+    try:
+        number = int(json.loads(reply)["number"])
+    except (KeyError, TypeError, ValueError):
+        raise WatchdogError(f"{flag.name}: GitHub's reply named no issue number") from None
+    _stamp(aws.s3, bucket, done, {"number": number, "at_utc": now.isoformat()})
+    return "opened"
+
+
+def _relay(config: Config, aws: Clients, now: datetime) -> dict[str, Any]:
+    """Every flag file not yet relayed: emailed, and a drift or retrain flag's issue opened. Each
+    failure is emailed; the others still go; then one error says how many failed."""
+    keys = set(_list_keys(aws.s3, config.data_bucket, RELAY_PREFIX))
+    relays = {"email": _relay_email, "issue": _relay_issue}
+    outcomes: dict[str, dict[str, str]] = {}
+    failed = 0
+    for key in _list_keys(aws.s3, config.data_bucket, FLAGS_PREFIX):
+        name = key.removeprefix(FLAGS_PREFIX)
+        drill = name.startswith(DRILL_DIR)
+        try:
+            pending = [s for s in _steps(key) if f"{_base(name)}{s}-done.json" not in keys]
+            if not pending:
+                continue
+            flag = _read_flag(aws.s3, config.data_bucket, key)
+        except Exception as exc:
+            _report(exc, config, aws, drill=drill)
+            outcomes[name] = {"file": "refused"}
+            failed += 1
+            continue
+        for step in pending:
+            try:
+                outcome = relays[step](config, aws, flag, keys, now)
+            except Exception as exc:
+                _report(exc, config, aws, drill=drill)
+                outcome = "failed"
+                failed += 1
+            outcomes.setdefault(name, {})[step] = outcome
+    if failed:
+        error = WatchdogError(f"the flag relay failed {failed} step(s), each emailed")
+        error.emailed = True
+        raise error
+    return {"flags": outcomes}
+
+
 def _drill(event: Mapping[str, Any], mode: object, at: datetime, now: datetime) -> bool:
     """Whether this is a drill; a drill retry may only target a day not yet issued."""
     drill: object = event.get("drill", False)
@@ -424,23 +810,28 @@ def handle(
     aws: Clients,
     now: datetime | None = None,
 ) -> dict[str, Any]:
-    """Run the forecast check, then the lock check. Each failure is emailed; the first is
-    re-raised once both have run (fail closed, and neither check skips the other)."""
+    """Run the forecast check, the lock check, on Monday at 09:00 the drift check, then the flag
+    relay. Each failure is emailed; the first is re-raised once all have run (fail closed, and no
+    check skips another)."""
     drill = event.get("drill") is True
+    current = now or datetime.now(UTC)
     try:
         at = _scheduled_time(event)
         mode = event.get("mode")
-        drill = _drill(event, mode, at, now or datetime.now(UTC))
-        checks: tuple[Check, Check]
+        drill = _drill(event, mode, at, current)
+        checks: tuple[Check, ...]
         if mode == "retry":
             checks = (
                 lambda: _retry(config, aws, at, drill=drill),
                 lambda: _lock_dispatch(config, aws, at, drill=drill),
+                lambda: _relay(config, aws, current),
             )
         elif mode == "verify":
             checks = (
                 lambda: _verify(config, aws, at, drill=drill),
                 lambda: _lock_verify(config, aws, at, drill=drill),
+                lambda: _drift_verify(config, aws, at, drill=drill),
+                lambda: _relay(config, aws, current),
             )
         else:
             raise WatchdogError(f"unknown mode {mode!r}: expected 'retry' or 'verify'")

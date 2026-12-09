@@ -17,11 +17,10 @@ import pandas as pd
 import pytest
 
 from airwatch.config import Settings
-from airwatch.features.daily import keep_rows
 from airwatch.monitoring import compute, drift, drift_job, drift_reference, weekly
 from airwatch.monitoring.drift import DriftRuleError
 from tests.process_zone import process_zone
-from tests.unit.forecast.fakes import MemoryStore, feature_rows
+from tests.unit.forecast.fakes import MemoryStore, feature_rows, keep_days
 
 RUN = "0f8c2a5e-6a3b-4b9e-9a51-3d2f0c7e1b44"
 SITES = ("040130019", "040134003")
@@ -40,9 +39,7 @@ def _quiet(
 
 def _private(days: int = 28) -> tuple[MemoryStore, str]:
     store = MemoryStore()
-    for back in range(days):
-        day = RUN_DAY - timedelta(days=back)
-        keep_rows(store, day, feature_rows([day], SITES))
+    keep_days(store, [RUN_DAY - timedelta(days=back) for back in range(days)], SITES)
     reference = drift.complete_rows(feature_rows([date(2024, 12, 1)], SITES))
     data = drift_reference.encode(reference[["target_day", *drift.DRIFT_COLUMNS]])
     store.put(drift_reference.REFERENCE_KEY, data)

@@ -23,7 +23,7 @@ from airwatch.features.daily import keep_rows
 from airwatch.forecast.publish import PublishRefusedError, check_public
 from airwatch.monitoring import drift, weekly
 from airwatch.monitoring.drift import DriftRuleError
-from tests.unit.forecast.fakes import MemoryStore, feature_rows
+from tests.unit.forecast.fakes import MemoryStore, feature_rows, keep_days
 
 RUN_DAY = date(2026, 12, 14)
 AT = datetime(2026, 12, 14, 13, 0, tzinfo=UTC)
@@ -36,8 +36,7 @@ def _days(n: int, end: date = RUN_DAY) -> list[date]:
 
 
 def _kept(store: MemoryStore, days: list[date], *, pm: float = 10.0) -> None:
-    for day in days:
-        keep_rows(store, day, feature_rows([day], SITES, pm=pm))
+    keep_days(store, days, SITES, pm=pm)
 
 
 def _reference() -> pd.DataFrame:

@@ -94,8 +94,9 @@ PYTHONUTF8=1 uv run prefect --no-prompt deploy --all
 PYTHONUTF8=1 uv run prefect deployment ls
 ```
 
-Expect one deployment, `daily-forecast/daily-forecast`. In the UI, its **Schedules** should show
-`0 6 * * *` in America/Chicago, active.
+Expect two deployments, `daily-forecast/daily-forecast` and `weekly-drift/weekly-drift` (D-088).
+In the UI, their **Schedules** should show `0 6 * * *` and `0 7 * * 1` in America/Chicago, both
+active. A redeploy keeps an existing deployment's id, which the watchdog uses.
 
 ## 7. A manual dry run (5 min)
 

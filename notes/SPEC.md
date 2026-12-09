@@ -333,8 +333,9 @@ V1 is done when all of the following hold. Each is checkable.
    secret scanning, all in CI.
 7. **Cost:** the AWS bill stays under **$5 a month**, with a billing alarm set at $5. Prefect
    managed minutes stay **≤ 300 a month** (60% of the free 500).
-8. **Monitoring:** a weekly Evidently drift report is linked from the page, and at least one flag
-   has been exercised end to end (a test flag produces an email and a GitHub issue).
+8. **Monitoring:** a weekly Evidently drift verdict is shown on the page (`drift/latest.json`;
+   the full report stays private, D-088), and at least one flag has been exercised end to end
+   (a test flag produces an email and a GitHub issue).
 9. **Documented:** every tool choice traces to a D-entry, and the README explains in prose what v1
    got wrong and how v2 avoids it, without linking to v1 (D-002).
 

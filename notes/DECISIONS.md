@@ -398,6 +398,9 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
   (#232, D-086):* the weekly drift rule and its thresholds are set (any one of 17 columns over
   a threshold calibrated on 2009–2024); the weekly job is #234. *2026-12-08 (#233, D-087):* the
   retrain rule is set, with persistence scored beside the model on the same monitor-days.
+  *2026-12-08 (#234, D-088):* the weekly job runs as its own deployment, Mondays 07:00 Chicago.
+  The page gets the weekly verdict (`drift/latest.json`); the full Evidently report stays
+  private (owner's choice).
 
 ---
 
@@ -3294,6 +3297,11 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   page); the verdict now and the HTML in a later issue.
 - **Status:** Active. 2026-12-08. Refines D-086 (where the weekly rule runs and what it
   publishes) and D-013 (the weekly drift check). The relay of the flag file is #235.
+  *2026-12-09 UTC (#234 closed):* deployed (`weekly-drift`, id `5d7ec188…`; `daily-forecast`
+  kept its id). The reference was uploaded once and checked against its sha256. A manual dry
+  run in Prefect Cloud completed: the install took 1 min 49 s, the check 9 s, and it billed
+  **5 min** with the same verdict as the local dry run (28 of 28 days, no column drifted). It
+  wrote no report, flag or public file. Weekly, that is about 20 to 25 min a month.
 
 ---
 

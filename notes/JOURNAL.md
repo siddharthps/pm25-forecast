@@ -4323,3 +4323,63 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
 3. Then #235 (the relay; the owner makes the token and runs Terraform) and #236 (the drill).
    #239 and #240 are fill-ins after the cut line's work. LEARNING.md's Steps 92 and 93 are
    written. The cut line is 2026-12-16.
+
+## 2026-12-08 evening: #234 merged, deployed and closed (CST, 19:40 to 21:15)
+
+- **Start:** the afternoon entry's Next 2; Next 1 (the 12-09 06:00 run) was 10 hours off.
+- **Owner's choice, against the midday plan:** the full Evidently report stays private and a
+  verdict goes public, `drift/latest.json` (D-088). A probe on synthetic rows showed why:
+  - the report is a 4.8 MB page of bundled React, MUI and Plotly;
+  - our secret scan's word pattern matches that code 178 times;
+  - the pipeline role may only put `*.json` publicly.
+- **#234** (PR #243, `19a9d6a`, merged on the owner's go):
+  - the weekly check (`monitoring/weekly.py`), the frozen reference (`drift_reference.py`, its
+    sha256 committed), the job and flow, and the `weekly-drift` deployment with its own
+    `prefect-drift.txt`; the lock job regenerates the new export;
+  - 20 planted mistakes, 19 caught; the 20th is held by a second guard, and breaking both was
+    caught;
+  - mutmut: 43 survivors, 22 killed by new tests, 21 equivalent (listed on PR #243);
+  - suite: setup caching (`fakes.kept_day`) took the new files from 33 s to 12 s of test time.
+    Medians of 3 alternating: 58.77 s against `main`'s 56.80 s. `main` itself was 8 s slower
+    than in the afternoon (48.76 s), so tonight's PC state, not the branch.
+- **The owner's steps, guided one at a time** (UTC 12-09):
+  1. the reference uploaded (03:02), then a dry run confirmed "already there";
+  2. a local dry run of the job: `scored, 28 of 28 days, 0 of 17 columns drifted, no flag`;
+  3. `prefect --no-prompt deploy --all`: `weekly-drift` created (`5d7ec188…`), `daily-forecast`
+     kept its id; the stored pull steps and schedules match `prefect.yaml`;
+  4. a manual dry run in Prefect Cloud: completed, the same verdict, **5 min** billed (32 of
+     500 this month), nothing written but the ledger entry.
+- **#234 closed** with an evidence comment (owner's go). The records found stale were updated
+  here: D-013's Status (missed in #243), D-088's facts, SPEC's success criterion 8, OUTLINE,
+  the T8 guide (two deployments) and DEVELOPMENT's mutmut timing.
+
+### Traps found
+
+- **The Prefect CLI crashes printing on the Windows console after it has acted:**
+  `prefect deployment run` created the run, then raised `UnicodeEncodeError` (cp1252). The
+  run list showed exactly one run, so nothing was retried. Prefix Prefect commands with
+  `PYTHONUTF8=1`, as the T8 guide already does.
+- **`prefect deploy` warns that `clone.directory` has no value** for a deployment's own `pull`
+  steps. The stored template was unchanged (read back through the API): the warning is
+  harmless. It also says "created" for an update; the unchanged id is what shows it.
+- **A run's last log line can land after the run is Completed:** the `compute:` line arrived
+  seconds later. The ledger entry in S3 is the record.
+- **`pytest.raises(match=...)` is `re.search`:** mutants wrapping a message in `XX` survive
+  unless the pattern is anchored (`^…$`).
+- **A value checked only against itself pins nothing** (again): `frozen_source_sha()` returning
+  `None` passed until pinned to its known hash.
+- **Small tests are mostly setup:** re-encoding 28 kept days per test was 0.19 of 0.35 s. Cache
+  the encoded inputs, never the code under test.
+- **Git Bash has no `bc`:** take timings from pytest's own summary line.
+
+### Next
+
+1. Check the 12-09 06:00 run, as the afternoon entry's Next 1 lists. Log in to AWS fresh
+   first: tonight's login ends about 04:13.
+2. #235: the watchdog relays flags (the owner makes the token and runs Terraform). The drift
+   flag is `reports/flags/drift/week=<run day>/flag.json`, kind `drift`.
+3. #236, the drill: its wording ("the first report, the page's link") predates D-088. At its
+   start, propose the update (the page shows the verdict) on the owner's OK.
+4. Monday 2026-12-14 13:00 UTC, the first scheduled drift run: check its summary, the public
+   `drift/latest.json` and its minutes.
+5. #239 and #240 are fill-ins. LEARNING.md's Step 94 is written. The cut line is 2026-12-16.

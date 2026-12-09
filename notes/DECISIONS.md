@@ -1335,6 +1335,9 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
   lists only the files the zip ships. jmespath's left-out console script kept a hash that
   changed with the building interpreter's path. New hash `8a32d6ba…`; in force once the
   owner applies it.
+  *Refined 2026-12-09 UTC (D-089, #235):* at both checks it relays the pipeline's flag files
+  (an email, and a GitHub issue for a drift or retrain flag), and on Mondays at 09:00 it emails
+  if the weekly drift summary is missing.
 
 ---
 
@@ -3234,7 +3237,7 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   (every flag a week late); a mean of daily MAEs (weights a day with 3 monitors like one with
   10); a scoring failure that also opens an issue.
 - **Status:** Active. 2026-12-08. Refines D-013 (the retrain trigger) and D-042 (the email
-  for a failed scoring). The relay is #235.
+  for a failed scoring). The relay: D-089 (#235).
 
 ---
 
@@ -3296,12 +3299,80 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   `.html` key, a scan that skips Evidently's bundled code, a banner put into Evidently's
   page); the verdict now and the HTML in a later issue.
 - **Status:** Active. 2026-12-08. Refines D-086 (where the weekly rule runs and what it
-  publishes) and D-013 (the weekly drift check). The relay of the flag file is #235.
+  publishes) and D-013 (the weekly drift check). The relay of the flag file: D-089 (#235).
   *2026-12-09 UTC (#234 closed):* deployed (`weekly-drift`, id `5d7ec188…`; `daily-forecast`
   kept its id). The reference was uploaded once and checked against its sha256. A manual dry
   run in Prefect Cloud completed: the install took 1 min 49 s, the check 9 s, and it billed
   **5 min** with the same verdict as the local dry run (28 of 28 days, no column drifted). It
   wrote no report, flag or public file. Weekly, that is about 20 to 25 min a month.
+  *2026-12-09 UTC:* the flag file's relay and a Monday 09:00 email if the summary is missing:
+  D-089 (#235).
+
+---
+
+## D-089 · 2026-12-09 · The watchdog relays flags: markers first, at most once, issues looked up (#235)
+
+- **Decision** (the owner's choice at #30's scoping, 2026-12-08, made concrete here as
+  defaults; the owner may revisit at the PR):
+  - **Where:** the watchdog Lambda (D-041), at both daily checks, after its other checks; a
+    failure in one never skips another. The pipeline only writes flag files (D-087, D-088).
+  - **What is relayed:** every file under `reports/flags/` without its done markers: a drift
+    flag (`drift/week=<D>/flag.json`) and a retrain flag (`retrain/day=<D>/flag.json`) get an
+    email and a GitHub issue in this repo; a scoring note (`scoring/forecast_date=<D>/note.json`)
+    gets an email only (D-087).
+  - **Checked field by field first:** exact field sets; ISO dates, the key's date equal to the
+    body's; whole counts of at least 1, a drift count equal to its columns; rule numbers
+    `D-NNN`; column and error names identifier-shaped; a UTC write time. Any other file under
+    the prefix, or a field out of shape, is refused by its key and field name, never its
+    value (#56), and nothing is sent for it.
+  - **At most once, step by step:** each step (email, issue) writes a create-once
+    `<step>-attempt-<n>.json` under `reports/flag-relay/<flag path>/` before it acts and
+    `<step>-done.json` after. An attempt taken by another check is left to it.
+    - **Email:** only a 4xx answer from SNS means it wasn't sent: a `refused-<n>` marker is
+      written and the next check sends again. Any other failure (a timeout, a 5xx, a lost
+      reply) leaves the outcome unknown, and the email is **never resent**; the error email
+      names the flag instead.
+    - **Issue:** after any failed attempt, the next check first lists the repo's issues updated
+      since the first attempt (less 5 minutes) and looks for the flag's key in a body, pull
+      requests excluded. If it is there, the done marker is written; if not, a new attempt opens
+      it. Past 10 pages of 100, the check fails and emails instead.
+  - **Every failure emails and re-raises** (D-041): each failed flag or step is emailed as it
+    happens, the others still go, then one error ("the flag relay failed N step(s)") fails the
+    invocation, so the error alarm fires too.
+  - **Drill:** a flag file under `reports/flags/drill/` relays like a real one, says DRILL in
+    its email and `[DRILL]` in its issue's title, and keeps its markers under its own path, so
+    it can't use up a real flag's (#236 writes one).
+  - **Mondays at 09:00:** if `reports/drift/week=<Monday>/summary.json` (D-088's durable record)
+    is missing, one email. Nothing is started: the weekly run has no backup trigger.
+  - **The token:** a fine-grained token, this repo only, Issues read and write, at the SSM
+    SecureString `/pm25-forecast/github-issues-token`, created by the owner (TOKENS.md). The
+    Lambda's role may additionally list `reports/flags/`, `reports/flag-relay/` and
+    `reports/drift/`, read the first two, write only `reports/flag-relay/`, and read that one
+    parameter (`terraform test`).
+- **Why:** "record before the outward action" and "at most once" only meet a retry where the
+  relay can tell "it didn't happen" from "it may have": GitHub can be asked, SNS can't. A lost
+  flag email is still covered, because the error email names the flag. The strict schema keeps
+  a measurement from riding into a public issue, whatever a future writer puts in a file.
+- **Facts (2026-12-09 UTC):**
+  - GitHub's "List repository issues" filters `since` on the last update time, returns pull
+    requests too (marked `pull_request`), at most 100 a page; "Create an issue" answers 201
+    ([GitHub REST docs](https://docs.github.com/en/rest/issues/issues), read 2026-12-09).
+  - The SNS pages read (FIFO topics, message deduplication) describe deduplication for FIFO
+    topics only, with the subscribe page pointing FIFO topics to SQS; none offers it for a
+    standard topic with an email subscription (read 2026-12-09). So no email is deduplicated
+    by SNS here.
+  - No flag file or drift summary was in the private bucket at the time, so the first deploy
+    relays no backlog.
+  - 10 planted mistakes in the relay: 8 caught at once; 2 (a 5xx read as refused, a pull
+    request taken for the issue) passed until their tests were strengthened, then caught. 2
+    planted grant mistakes (the role writing flag files, any parameter) were caught by
+    `terraform test`.
+- **Alternatives (considered, not offered: the global rule decides):** resend every failed
+  email (a lost reply would send it twice); never retry (a throttled email would need the
+  owner); an issue label as the lookup key (GitHub drops labels silently without push access,
+  per the same docs).
+- **Status:** Active. 2026-12-09 UTC. Refines D-041 (the watchdog), D-087 and D-088 (the flag
+  files' relay).
 
 ---
 

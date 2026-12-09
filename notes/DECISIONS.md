@@ -1552,6 +1552,7 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   *2026-12-01:* the 75 s limit now fails at random on CI (one commit 44 to 93 s); the fix is
   #163, chosen by the owner from measured runs. The limit is unchanged until then.
   *Refined 2026-12-02 (D-070):* CI's limit is 135 s, by this entry's own 1.45 rule.
+  *Refined 2026-12-09 UTC (D-090, #246):* 213 s, the same rule on seven measured runs.
 
 ---
 
@@ -2447,6 +2448,7 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   *2026-12-09 UTC:* its headroom is #246's question. `main`'s core step took 73 to 129 s on CI
   across the last five merges (the same tests ran in both 73 s and 117 s), and #245 went over
   twice (142 s, 147 s) before a fixture fix brought it to 97.5 s. The limit is unchanged.
+  *Superseded 2026-12-09 UTC by D-090 (#246):* the same rule on seven measured runs, 213 s.
 
 ---
 
@@ -3391,6 +3393,35 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   `monitoring.drill`: the weekly run's own flag body, its one column named `drill`, at the
   weekly run's key under `reports/flags/drill/`, create-once, a dry run unless `--apply`. The
   watchdog's next scheduled check relays it; a test reads it through the relay's `_read_flag`.
+
+---
+
+## D-090 · 2026-12-09 · CI's suite limit: 213 s, D-046's rule on seven measured runs (#246)
+
+- **Decision (owner's choice, 2026-12-09, the recommended option):** CI fails the core test
+  step past **213 s** (`SUITE_BUDGET_S`): D-046's rule, 1.45 × the slowest run measured,
+  146.8 s. It supersedes D-070's 135 s, which rested on one slowest run (93.2 s). The plugin,
+  the tests and the local goal (D-085's 50 s median on the owner's PC) are unchanged.
+- **Facts (2026-12-09 UTC, #246's measurement):**
+  - `main` at `44b8e89`, its CI dispatched six times one after another (the workflow's
+    `concurrency` cancels a run on the same ref), 4 workers each, 1,920 tests passing every
+    time: 99.9, 129.9, **146.8** (over 135), 131.5, 96.5 and 79.5 s. A seventh, on a probe
+    branch with `--durations` added and never merged, took 98.7 s. The same day, #250 took
+    138.9 s and `main`'s records push 145.1 s, every test passing.
+  - The probe's test time: 294 s summed (255 s in test bodies, 37.5 s in setup); the property
+    tests 105 s, the rest 189 s. The largest setups were one-off imports (Prefect, 4.7 s) and
+    the watchdog's moto inbox (1.6 to 2.2 s a file, after #245). No per-test cost like #245's
+    RSA key was found.
+- **Why:** the spread is the runner's (1.85× on unchanged code, as D-070 also found), not the
+  code's. Keeping 135 s with D-046's headroom needs the slowest run under about 93 s, a cut of
+  about 37% that would fall mostly on the must-never property tests. A rerun until green would
+  be chance. D-046's rule exists for this noise; it now rests on seven runs instead of one.
+- **Cost:** on a fast runner (about 80 s) the suite could grow about 2.7× before this fails.
+  D-085's goal on the owner's PC stays the guard against creep.
+- **Alternatives (offered, not chosen):** the property tests in their own required job (the
+  core job's slowest about 94 s, so 1.45× is about 137 s: the limit would still rise a
+  little, and the ruleset gains a check); that job and both limits set by this rule.
+- **Status:** Active. 2026-12-09 UTC. Supersedes D-070; refines D-046.
 
 ---
 

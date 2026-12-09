@@ -291,7 +291,7 @@ def test_no_workflow_runs_on_a_schedule(path: Path) -> None:
 
 def test_the_mlflow_tests_run_in_their_own_ci_job() -> None:
     """D-068: tests that build a real MLflow store (about 10 s) run on every PR, outside the core
-    suite's 135 s budget."""
+    suite's time budget."""
     jobs = [j for j in load_yaml(CI)["jobs"].values() if j.get("name") == "MLflow tests"]
     assert len(jobs) == 1, "ci.yml needs exactly one job named 'MLflow tests' (D-068)"
     runs = [s.get("run", "") for s in jobs[0]["steps"]]

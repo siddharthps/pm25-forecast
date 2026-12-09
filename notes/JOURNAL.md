@@ -4682,3 +4682,57 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
    `drift/latest.json`, the watchdog's 14:00 and 15:00 UTC checks, and part B.
 5. Fill-ins (owner's order): #248, #240, then #249. The check-in is Saturday 2026-12-12; the
    cut line 2026-12-16.
+
+## 2026-12-09 evening: #248 merged, #255 opened (CST, about 14:25 to 17:45)
+
+- **Start:** the late-afternoon entry's Next 1: records PR #254 merged as `09457a1`; then #248.
+- **PR #256**, squash-merged as `cf210ec` (23:39 UTC; CI's "Lint, types, tests" 5 min 7 s):
+  - `mutmut.yml` takes `modules` (paths from `only_mutate`; empty for the whole list), passed to
+    the job only through the env var `MUTMUT_MODULES` (no `${{` in a `run:` line).
+  - `airwatch.devtools.mutmut_select` turns the paths into name patterns
+    (`src/airwatch/timeutil.py` to `airwatch.timeutil.*`) for `mutmut run`, refuses a path not
+    in `only_mutate` and a choice with no path in it, and filters `mutmut results` to the
+    chosen modules. `pyproject.toml` is never rewritten.
+  - Runs queue one at a time repo-wide (`concurrency: mutmut`, `queue: max`, no cancel). The
+    limit is 90 min for chosen modules, 360 for the whole list (owner's choice).
+  - The summary names the modules, the minutes and the survivors; the survivor list is
+    `tee`d to the log, since no API or CLI reads a run's summary.
+  - DEVELOPMENT.md: GitHub is the default, WSL the fallback with the same patterns; D-048's
+    status line.
+- **The runs on GitHub** (all on the branch):
+  - Known-number check, `watchdog/handler.py`, twice: 1,653 mutants and 44 `no tests`, as
+    #235 in WSL, in 17 min. 33 survivors against WSL's 31: the extras,
+    `x__scheduled_time__mutmut_14` and `x__find_issue__mutmut_3`, swap in
+    `astimezone(None)`, which equals `astimezone(UTC)` on a UTC machine. Planted by hand,
+    both pass under `TZ=UTC` and fail on Chicago time. Opened **#255** (fill-in, phase-3,
+    milestone C), owner's choice.
+  - The queue: a second dispatch sat pending until the first finished.
+  - `timeutil.py` alone: about 9 min, one survivor (`x__require_date__mutmut_4`), only that
+    module's listed.
+  - A dispatch with `modules=' '` reached the job empty and ran the whole list: 13,594
+    mutants in 128 min, 542 survived, 1,514 `no tests`, 16 timeouts. Not sorted; the
+    per-change runs cover the modules each change touches.
+
+### Traps found
+
+- **A blank `modules` reaches the job empty,** so it runs the whole list under the whole
+  list's limit. The selector's refusal of a blank choice guards the WSL path.
+- **Dispatched runs read the inputs from the branch's own `mutmut.yml`,** so a new input can be
+  tried before the merge.
+- **`$(…)` unquoted in a shell command splits and globs its output,** and a refusal's empty
+  output would run the whole list: write the patterns to a file, join with `&&`, read with
+  `mapfile`.
+- **GitHub's runners are on UTC:** a test that drops a zone passes there and here differently;
+  a survivor only on GitHub is a zone gap until shown otherwise (#255).
+
+### Next
+
+1. **#248's boxes and close**, with the owner's OK (merged #256).
+2. **The drill's relay, 2026-12-10 after 08:00 Chicago time**: the email and the `[DRILL]`
+   issue, the markers under `reports/flag-relay/drill/drift/week=2026-12-09/flag/`, then
+   #236's boxes.
+3. **12-11 and 12-12:** the first score with persistence beside it, then the TCN's first score.
+4. **Monday 2026-12-14:** the first scheduled drift run (13:00 UTC), its public
+   `drift/latest.json`, the watchdog's 14:00 and 15:00 UTC checks, and part B.
+5. Fill-ins: #255 (new), #240, then #249; mutmut now by dispatch (`-f modules=…`). The
+   check-in is Saturday 2026-12-12; the cut line 2026-12-16.

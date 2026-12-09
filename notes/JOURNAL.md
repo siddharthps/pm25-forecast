@@ -4407,10 +4407,15 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
   the TCN's first live forecast shouldn't share a morning with a change to its backup. Nothing
   is lost meanwhile: no flag file exists, and a flag written before the apply is relayed at
   the first check after it.
-- **mutmut on `handler.py`** (WSL, clone-only list, script `~/mutmut_235.sh`): 1,644 mutants,
-  about 45 min. At 1,195 done: 105 survived, 44 `no tests` (the real-network edges). The
-  results stay in `~/pm25-mut`; read them with `uv run mutmut results` there under the same
-  narrowed `only_mutate` (the script restores `pyproject.toml` on exit, so narrow it again
+- **mutmut on `handler.py`** (WSL, clone-only list, script `~/mutmut_235.sh`): 1,644 mutants
+  in 22 min: 1,469 killed, **131 survived**, 44 `no tests` (the real-network edges), no
+  timeouts. Survivors by function: `_describe` 34 (mostly the text's wording), the relay's
+  steps 36 (`_relay` 11, `_relay_email` 8, `_relay_issue` 7, `_find_issue` 4, the rest
+  smaller), the field checks about 20 (`_FlagFields`, `_read_flag`), and about 30 in code
+  older than tonight (`_start_run`, `_retry`, the lock checks, `from_env`, the HTTP senders):
+  compare those with #113's explained survivors before triaging. The results stay in
+  `~/pm25-mut`; read them with `uv run mutmut results` there under the same narrowed
+  `only_mutate` (the script restores `pyproject.toml` on exit, so narrow it again
   first, as the script does).
 - **Owner's choice: mutmut on GitHub (`mutmut.yml`) by default from now on,** to keep the PC
   free. The job can't do it yet: it mutates the whole list (40+ modules) under a 30-minute

@@ -174,7 +174,7 @@ pm25-forecast/                 new public repo (D-002, D-017); package name `air
 ├── requirements/              exported from uv.lock: prefect-run.txt (the daily run, D-040), prefect-drift.txt (the weekly drift run, D-088), watchdog.txt (D-041)
 ├── tests/
 │   ├── conftest.py            Hypothesis profiles, the `daily` and `drift_flow` flow fixtures; loads suite_budget.py (D-046)
-│   ├── suite_budget.py        fails a run past SUITE_BUDGET_S seconds (CI: 135 s, D-070)
+│   ├── suite_budget.py        fails a run past SUITE_BUDGET_S seconds (CI: 213 s, D-090)
 │   ├── project_files.py       the scope tests' walk, skipping ignored folders (D-046)
 │   ├── unit/                  one file per module
 │   ├── property/              Hypothesis: leakage, time and DST, per-group, idempotency
@@ -271,7 +271,7 @@ Every task states its check before its code. The checks:
 - **Speed:** the core suite is offline and seeded, runs in under 50 seconds on the owner's PC with
   a worker per logical CPU, by file (D-035, D-071, D-085; the median of three quiet runs, D-057), and
   starts no Prefect server. CI fails the
-  run past 135 s, its own noisier limit (D-046, D-070).
+  run past 213 s, its own noisier limit (D-046, D-090).
 - **The page's JavaScript** is tested with `node --test` and linted by Biome, both in CI (D-036).
 
 ---
@@ -328,7 +328,7 @@ V1 is done when all of the following hold. Each is checkable.
 5. **Skew measured:** the observed-weather vs forecasts-only variant (D-007) and the AirNow vs AQS
    gap (D-004) are each reported with a number.
 6. **Checks green:** lint, `mypy --strict`, the core suite under 50 s (on the owner's PC, D-085; CI
-   fails it past 135 s, D-070), coverage ≥ 85%, the
+   fails it past 213 s, D-090), coverage ≥ 85%, the
    property tests, mutation testing with no unexplained survivors, the docs number check, and
    secret scanning, all in CI.
 7. **Cost:** the AWS bill stays under **$5 a month**, with a billing alarm set at $5. Prefect

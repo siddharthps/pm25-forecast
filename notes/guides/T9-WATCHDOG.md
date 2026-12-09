@@ -221,12 +221,45 @@ the lock run (at most one missed Monday).
    3. **09:00 with the run finished → silent for the lock.** Once the run has finished:
       `{"mode":"verify","scheduled_time":"MONDAYT15:00:00Z","drill":true}`. Expect
       `"lock": "succeeded"` and no lock email. (The forecast half emails "DRILL forecast for …
-      still missing", because Monday's forecast doesn't exist yet. That one is expected.)
+      still missing", because Monday's forecast doesn't exist yet, and from #235 on "DRILL
+      weekly drift check missing", because that Monday's drift run hasn't happened. Both are
+      expected.)
    4. **09:00 with no run → one email.** The same verify for the Monday after (MONDAY + 7 days).
       Expect `"lock": "missing"` and an email "DRILL weekly lock run missing".
 5. **The first real Monday:** silent if all is well. At 09:00 a failed, cancelled or unfinished
    run emails its state and link; a missing run or a refused dispatch emails how to start it by
    hand (`gh workflow run uv-lock-upgrade.yml --ref main`).
+
+## 10. The flag relay (#235, D-089; owner, about 20 min)
+
+From #235 on, the watchdog relays the pipeline's flag files at both checks: an email for each,
+and for a drift or retrain flag a GitHub issue in this repo. On Mondays at 09:00 it also emails
+if the 07:00 weekly drift run left no summary. Opening issues needs a second token in SSM, Issues
+only. Do this **after #235's PR is merged**, from an up-to-date `main`. Until the apply, flag
+files wait in the bucket and are relayed at the first check after it (none exist yet).
+
+**Golden rule, as before:** the token goes **only** into the AWS console box.
+
+1. **Create the token** (5 min, in the browser). GitHub → Settings → Developer settings →
+   Personal access tokens → **Fine-grained tokens** → **Generate new token**.
+   - Name `pm25-forecast-watchdog-issues`. Expiration: **custom, 2027-02-28**, the other keys'
+     day (TOKENS.md).
+   - Repository access: **Only select repositories** → `siddharthps/pm25-forecast`.
+   - Repository permissions: **Issues: Read and write** (Metadata: read is added for you).
+     Nothing else.
+   - **Generate**, copy it, keep the tab open.
+2. **Put it in Parameter Store** (3 min): as step 2, with Name
+   `/pm25-forecast/github-issues-token`, SecureString, `alias/aws/ssm`. Paste, **Create
+   parameter**, close the GitHub tab.
+3. **Rebuild the zip, plan and apply** (5 min): steps 4 and 5. The plan shows 2 changes: the
+   Lambda (its code and one new setting, `GITHUB_ISSUES_TOKEN_PARAMETER`) and the watchdog
+   role's policy (the new parameter; listing `reports/flags/`, `reports/flag-relay/` and
+   `reports/drift/`; reading the first two; writing only `reports/flag-relay/`). Nothing is
+   added or destroyed.
+4. **A quick check** (2 min): invoke a verify for today, not a drill, as in step 7.2 with
+   today's date. Expect `"flags": {}` in the result and no flag email. Tell me the result;
+   I'll read the log line.
+5. **The drill** that sends a real email and opens a `[DRILL]` issue is #236's.
 
 ---
 

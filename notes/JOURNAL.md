@@ -4616,3 +4616,69 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
    `drift/latest.json`, the watchdog's 14:00 and 15:00 UTC checks, and part B.
 5. Fill-ins (owner's order): #239, #248, #240, then #249. #246 is done. The check-in is
    Saturday 2026-12-12; the cut line 2026-12-16.
+
+## 2026-12-09 late afternoon: #239 merged and closed, #248 refined (CST, about 13:35 to 14:20)
+
+- **Start:** the afternoon entry's Next 5, the first fill-in, #239. Next 1 was already met:
+  the records PR #252 merged; #246 closed.
+- **The warning, traced first:** a dry window (`precip_total` all zero) run through
+  `drift.column_distances` raised four `RuntimeWarning`s, "invalid value encountered in
+  divide", from `numpy.lib._function_base_impl` lines 3037 and 3038 (`np.corrcoef`'s two
+  divisions by the standard deviation; numpy 2.5.5). `drift_calibrate` runs its windows in
+  processes, so a `warnings.catch_warnings` block is safe there.
+- **PR #253**, squash-merged as `3a45830` (20:07 UTC; CI's "Lint, types, tests" 3 min 35 s):
+  - `drift.drifted` refuses a `NaN` or infinite distance, every such column named in the
+    rule's order. The weekly run already refused one (D-088); the rule itself now does, so
+    the calibration's path does too.
+  - `drift.zero_spread_quiet()` hides that one message, by category and numpy's module, only
+    around the Evidently call in `drift.report`.
+  - Tests: the refusal per case (`nan`, `inf`, `-inf`); the block hides only that warning (a
+    different numpy warning from the same module, the same message from our own code, and a
+    `UserWarning` still show) and leaves no filter behind; in the Evidently job, a real dry
+    month raises no `RuntimeWarning`, and with the block off it does, with exactly equal
+    distances.
+  - Five planted mistakes, all caught; two first passed (see Traps).
+  - D-086's status line records the refinement.
+  - mutmut (WSL, `drift.py` only, 13:51 to 13:59): 192 mutants, 184 killed, 7 survived,
+    1 suspicious. Every mutant of the new code was killed. The suspicious one (`and` to `or`
+    in `_positive_finite`, exit code 35) fails four of the bad-thresholds-file tests when
+    planted by hand. The 7 survivors are equivalent: `WINDOW_DAYS // 2` to `/ 2` in `_middle`
+    and `season_reference` (28 is even); `encoding="utf-8"` to `None` or `"UTF-8"` in
+    `load_thresholds`; `report`'s `columns=` set to `None` or removed (`_dataset` already
+    holds only the drift columns); `column_distances`' placeholder `1.0` to `2.0` (thresholds
+    never change the distances).
+- **#239 closed** (owner's OK), its four boxes ticked.
+- **#248 refined** (owner's OK): select mutants by name pattern, not by narrowing
+  `only_mutate`. mutmut 3.9.0's `mutmut run [MUTANT_NAMES]...` matches names with `fnmatch`
+  and stops when a pattern matches nothing (`mutmut/__main__.py`, lines 1030 to 1036). The
+  owner asked whether #248's design is best practice: per change, on CI and reporting
+  survivors rather than gating is the usual way. Choosing modules from the PR's diff and a
+  scheduled full run, split across runners, were noted as common extras, not added.
+
+### Traps found
+
+- **`pytest.warns` outranks a leaked filter:** it adds its own `always` filter in front, so a
+  check that a warning still shows after a block must use `pytest.raises` under the suite's
+  `error` filter. A planted "filter left on" passed the first version.
+- **A warning filter's `module` names the module that triggered it** (numpy's, not
+  Evidently's). A narrow filter needs a test with a different warning from that same module:
+  a planted "any message" filter passed until `np.cov`'s "overflow encountered in dot" case.
+- **`pytest.warns` re-emits the warnings it didn't match,** and the pyproject filters
+  scoped to Evidently's module no longer match those (its pandas deprecation failed the
+  test). Record warnings with `catch_warnings(record=True)` instead.
+- **`sed` on a multi-line `only_mutate` breaks `pyproject.toml`:** narrow it with the
+  script's regex, or (after #248) not at all.
+- **`gh pr checks --watch` right after `gh pr create` reports "no checks"** and exits 0:
+  wait in a loop until none is pending.
+
+### Next
+
+1. **Records PR** for this branch; then #248, after the owner's questions.
+2. **The drill's relay, 2026-12-10 after 08:00 Chicago time**, as the afternoon entry's Next 2
+   lists: the email and the `[DRILL]` issue, the markers under
+   `reports/flag-relay/drill/drift/week=2026-12-09/flag/`, then #236's boxes.
+3. **12-11 and 12-12:** the first score with persistence beside it, then the TCN's first score.
+4. **Monday 2026-12-14:** the first scheduled drift run (13:00 UTC), its public
+   `drift/latest.json`, the watchdog's 14:00 and 15:00 UTC checks, and part B.
+5. Fill-ins (owner's order): #248, #240, then #249. The check-in is Saturday 2026-12-12; the
+   cut line 2026-12-16.

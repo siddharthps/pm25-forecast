@@ -168,6 +168,8 @@ UTC, #171 and #174 merged (#172, #175; #174 applied), and the `semver` fix, #164
 
 ### Checkpoint C: Cut line (2026-12-16)
 
+- [ ] Every open issue labelled `fill-in` moves to milestone D (D-050 allows it after the
+  freeze); the issues left open in C are the unfinished required work
 - [ ] Anything unfinished from T21, T25, T26 is cut in that order, by calendar, and reported as
   "not evaluated" or "deferred"
 - [ ] Every remaining variant has CV results; no test numbers seen anywhere
@@ -193,7 +195,9 @@ The skill's shared `definition-of-done.md` wasn't installed, so this is ours, fr
 3. Branch per issue → PR → the owner asks to merge; the task is done **only once merged**.
 4. No secrets, credentialed URLs or test-period results in code, logs, outputs or commits.
 5. The journal has an entry for the session; any new decision is in DECISIONS.md.
-6. New work found along the way gets its own issue; it is never a silent addition.
+6. New work found along the way gets its own issue; it is never a silent addition. Every new
+   issue gets, when it is opened, its milestone and its phase label on GitHub, the same
+   milestone in `todo.md`, and the `fill-in` label if D-050 makes it one (owner, 2026-12-09).
 
 ## Time budget (estimates are a guide, not a cap)
 

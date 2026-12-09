@@ -262,9 +262,10 @@ def test_verify_does_not_check_minutes(aws: Aws) -> None:
 
 def test_a_failing_email_fails_the_run(aws: Aws) -> None:
     """The Lambda's error alarm is then the last line (fail closed)."""
-    aws.sns.delete_topic(TopicArn=aws.topic)
+    config = dataclasses.replace(_config(aws), topic_arn=f"{aws.topic}-deleted")
+    clients = wd.Clients(s3=aws.s3, ssm=aws.ssm, sns=aws.sns, post=FakePrefect(), get=_no_get)
     with pytest.raises(Exception):  # noqa: B017  (whatever SNS raises must propagate)
-        _handle(aws, VERIFY)
+        wd.handle(VERIFY, config=config, aws=clients, now=datetime(2026, 11, 21, 15, tzinfo=UTC))
 
 
 @pytest.mark.parametrize(

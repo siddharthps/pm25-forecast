@@ -40,10 +40,13 @@ from airwatch.timeutil import ensure_utc
 __all__ = [
     "NOTICE",
     "PUBLIC_KEY",
+    "RULE",
     "Build",
     "Built",
     "WeeklyOutcome",
+    "encode",
     "evidently_build",
+    "flag_body",
     "flag_key",
     "html_key",
     "judge",
@@ -55,6 +58,7 @@ __all__ = [
 
 PREFIX = "reports/drift/"
 PUBLIC_KEY = "drift/latest.json"
+RULE = "D-086"
 SCHEMA = "drift_latest"
 VERSION = 1
 PLACES = 4
@@ -147,7 +151,7 @@ def judge(
     info = _window_info(current, run_day)
     summary: dict[str, Any] = {
         "version": VERSION,
-        "decision": "D-086",
+        "decision": RULE,
         "run_day": run_day.isoformat(),
         "window": info,
     }
@@ -198,11 +202,11 @@ def public_payload(summary: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
-def _encode(data: Mapping[str, Any]) -> bytes:
+def encode(data: Mapping[str, Any]) -> bytes:
     return (json.dumps(data, indent=2, sort_keys=True) + "\n").encode("utf-8")
 
 
-def _flag_body(summary: Mapping[str, Any], written_at: datetime) -> dict[str, Any]:
+def flag_body(summary: Mapping[str, Any], written_at: datetime) -> dict[str, Any]:
     return {
         "kind": "drift",
         "run_day": summary["run_day"],
@@ -215,7 +219,7 @@ def _flag_body(summary: Mapping[str, Any], written_at: datetime) -> dict[str, An
 
 def _publish(public: Store, payload: dict[str, Any]) -> bool:
     check_public(payload, SCHEMA)
-    data = _encode(payload)
+    data = encode(payload)
     stored = public.get(PUBLIC_KEY)
     if stored is not None:
         if stored == data:
@@ -232,7 +236,7 @@ def _record(
     written = []
     if html is not None and private.create_if_absent(html_key(run_day), html):
         written.append(html_key(run_day))
-    if private.create_if_absent(summary_key(run_day), _encode(summary)):
+    if private.create_if_absent(summary_key(run_day), encode(summary)):
         written.append(summary_key(run_day))
         return summary, written
     stored = private.get(summary_key(run_day))
@@ -274,7 +278,7 @@ def run(  # noqa: PLR0913  (each argument is one injected edge or the run's cont
     if stored is None:
         summary, written = _record(private, run_day, summary, html)
     if summary["flag"] and private.create_if_absent(
-        flag_key(run_day), _encode(_flag_body(summary, written_at))
+        flag_key(run_day), encode(flag_body(summary, written_at))
     ):
         written.append(flag_key(run_day))
     published = _publish(public, public_payload(summary))

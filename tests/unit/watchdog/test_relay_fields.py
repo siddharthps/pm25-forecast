@@ -191,7 +191,7 @@ def test_it_relays_the_files_the_pipeline_writes(aws: Aws) -> None:
     written = datetime(2026, 12, 14, 13, 5, tzinfo=UTC)
     summary = {"run_day": MONDAY.isoformat(), "drifted": ["pm25_lag1"], "decision": "D-086"}
     store.create_if_absent(
-        weekly.flag_key(MONDAY), json.dumps(weekly._flag_body(summary, written)).encode()
+        weekly.flag_key(MONDAY), json.dumps(weekly.flag_body(summary, written)).encode()
     )
     flag = retrain.RetrainFlag(day=date(2026, 12, 13), streak_start=date(2026, 11, 30))
     store.create_if_absent(

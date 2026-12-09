@@ -3187,6 +3187,14 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   the flag file and the relay are #234 and #235.
   *2026-12-08 (#234):* the weekly job, its frozen reference and what goes public are D-088;
   the live window uses this rule's complete-row filter (`drift.complete_rows`).
+  *2026-12-09 (#239):* the rule itself (`drift.drifted`) refuses a distance that is not a
+  finite number by column name (`DriftRuleError`), never compared: `nan >=` any threshold is
+  False, so the column would never drift. The weekly run already refused one (D-088); now the
+  calibration's path does too. And `drift.report` hides one numpy warning, around the
+  Evidently call only: "invalid value encountered in divide" from `np.corrcoef`'s module,
+  raised by Evidently's correlation display when a column has no spread (`precip_total` in a
+  dry month). The distances never read that matrix, and are unchanged with the warning left
+  on. Every other warning still shows; D-067's test-only filters are unchanged.
 
 ---
 

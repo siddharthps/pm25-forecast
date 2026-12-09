@@ -13,12 +13,15 @@ compares), and one drifted column is a flag. The thresholds come from `drift_cal
 once on development data only, and are never re-tuned after a live result (D-086).
 
 The rule itself loads no Evidently; `report` and `column_distances` do, through
-`evidently_compat`.
+`evidently_compat`. A distance that is not a finite number is refused, never compared: `nan >=`
+any threshold is False, so such a column would never drift (#239).
 """
 
 import json
 import math
-from collections.abc import Mapping
+import warnings
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
@@ -51,6 +54,7 @@ __all__ = [
     "report_drift_count",
     "season_reference",
     "window_days",
+    "zero_spread_quiet",
 ]
 
 DRIFT_NUMERIC = (*PM_FEATURES, *WEATHER_FEATURES)
@@ -122,6 +126,9 @@ def drifted(distances: Mapping[str, float], thresholds: Mapping[str, float]) -> 
     missing = [c for c in DRIFT_COLUMNS if c not in distances]
     if missing:
         raise DriftRuleError(f"no distance for {', '.join(missing)}")
+    broken = [c for c in DRIFT_COLUMNS if not math.isfinite(distances[c])]
+    if broken:
+        raise DriftRuleError(f"distance for {', '.join(broken)} is not a finite number")
     return tuple(c for c in DRIFT_COLUMNS if distances[c] >= thresholds[c])
 
 
@@ -164,6 +171,24 @@ def _dataset(rows: pd.DataFrame) -> Any:
     return evidently.Dataset.from_pandas(rows[list(DRIFT_COLUMNS)], data_definition=definition)
 
 
+@contextmanager
+def zero_spread_quiet() -> Iterator[None]:
+    """Hides numpy's "invalid value encountered in divide" from `np.corrcoef`'s own module only.
+
+    Evidently's legacy drift code correlates every numeric column for its display before it
+    scores any; a column with no spread (`precip_total` in a dry month) divides by zero there.
+    The distances never read that matrix (#239). Every other warning still shows.
+    """
+    with warnings.catch_warnings():
+        warnings.filterwarnings(
+            "ignore",
+            message="invalid value encountered in divide",
+            category=RuntimeWarning,
+            module=r"numpy\.lib\._function_base_impl$",
+        )
+        yield
+
+
 def report(reference: pd.DataFrame, current: pd.DataFrame, thresholds: Mapping[str, float]) -> Any:
     """Evidently's drift report on the frozen columns, methods and thresholds (a Snapshot)."""
     evidently = load_evidently()
@@ -174,9 +199,10 @@ def report(reference: pd.DataFrame, current: pd.DataFrame, thresholds: Mapping[s
         cat_method=CATEGORICAL_METHOD,
         per_column_threshold={c: float(thresholds[c]) for c in DRIFT_COLUMNS},
     )
-    return evidently.Report([preset]).run(
-        current_data=_dataset(current), reference_data=_dataset(reference)
-    )
+    with zero_spread_quiet():
+        return evidently.Report([preset]).run(
+            current_data=_dataset(current), reference_data=_dataset(reference)
+        )
 
 
 def _metrics(snapshot: Any) -> list[dict[str, Any]]:

@@ -20,7 +20,7 @@ sheet is [STYLE.md](STYLE.md).
 | The data | `docs/data.md` | Where the data comes from, and what the checks found | validation counts; `skew.airnow_vs_aqs_mae_gap`, stated as AirNow a day or more after the hour, not the live first version (D-077) | D-004, D-006, D-030 to D-033, D-054, D-077 | T12b, T28 |
 | Models and evaluation | `docs/models.md` | Which variants, how the headline was chosen, the test result | CV MAE per variant; `test_vs.*`; **charts 1, 2, 4** | D-007 to D-010, D-045 | T16 to T23, T27, T28 |
 | The live record | `docs/live.md` | How the daily forecasts have scored, by forecaster | `live.*`; **chart 3** | D-042, D-044 | T28, after T29 |
-| How it runs | `docs/how-it-runs.md` | How the daily job stays up and acts once | job, watchdog, drill, tests, cost; the daily feature rows, kept once; the weekly drift report (linked after go-live) and its flags | D-011, D-013, D-019, D-040 to D-042, D-083, D-086 | T28 |
+| How it runs | `docs/how-it-runs.md` | How the daily job stays up and acts once | job, watchdog, drill, tests, cost; the daily feature rows, kept once; the weekly drift verdict (shown after go-live; the full report private) and its flags | D-011, D-013, D-019, D-040 to D-042, D-083, D-086, D-088 | T28 |
 | Limits and next steps | `docs/limits.md` | What would change the answer; what v2 doesn't do | `skew.*`; the backfilled days' stand-in inputs (D-083) | SPEC § Out of scope, D-083 | T28 |
 
 A page is added to `docs/` (and the nav) in the task that writes its skeleton. The docs check

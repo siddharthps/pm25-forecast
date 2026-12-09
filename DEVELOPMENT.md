@@ -72,6 +72,8 @@ one (`forecast/publish.py`; 329 mutants) about 7 min. On 2026-12-08 UTC, #221's 
 On 2026-12-08 UTC, #232's three (`evidently_compat.py`, `drift.py`, `drift_calibrate.py`; 542
 mutants) about 8 min; #233's four (`score.py`, `retrain.py`, `flags.py`, `job.py`; 932 mutants, 62
 of them `job.py`'s real edges' `no tests`) 15 to 17 min.
+On 2026-12-09 UTC, #234's four (`weekly.py`, `drift_reference.py`, `drift_job.py`, `compute.py`;
+145 of them `main()`'s and `_real_stores`' `no tests`) about 12.5 min, twice.
 A fixture shared by several tests
 (`scope="module"`) credits only the first test using it, so mutmut runs no other test on its
 mutants: keep fixtures per test in mutated modules' tests. To run only the modules a change touched,

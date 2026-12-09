@@ -122,4 +122,5 @@ def test_the_summary_names_the_modules_the_minutes_and_only_their_survivors() ->
     text = str(report["run"])
     assert "airwatch.devtools.mutmut_select describe" in text
     assert "Minutes" in text
-    assert "uv run mutmut results | uv run python -m airwatch.devtools.mutmut_select filter" in text
+    filtered = "uv run mutmut results | uv run python -m airwatch.devtools.mutmut_select filter"
+    assert f"{filtered} | tee /dev/stderr" in text, "the log keeps it too: no API reads a summary"

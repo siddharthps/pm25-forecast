@@ -68,6 +68,6 @@ jobs:
             echo "## Mutants not killed"
             echo
             echo '```'
-            uv run mutmut results | uv run python -m airwatch.devtools.mutmut_select filter
+            uv run mutmut results | uv run python -m airwatch.devtools.mutmut_select filter | tee /dev/stderr
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"

@@ -75,7 +75,7 @@ comment.
 | Concern | Choice |
 | --- | --- |
 | Language | Python 3.12, the version the Prefect Managed image uses (D-026) |
-| Packaging | `uv`, `pyproject.toml`, `uv.lock`. The only `requirements` file is exported from `uv.lock` for the Prefect run (`requirements/prefect-run.txt`, D-040) |
+| Packaging | `uv`, `pyproject.toml`, `uv.lock`. The `requirements` files are exported from `uv.lock`: the daily Prefect run's (`requirements/prefect-run.txt`, D-040), the weekly drift run's (`prefect-drift.txt`, D-088) and the watchdog's (`watchdog.txt`, D-041) |
 | Orchestration | Prefect 3 + Prefect Cloud Hobby, Prefect Managed work pool (D-011) |
 | Tracking and registry | MLflow, local store on the owner's PC; promotion through `models/production.json` (D-066) |
 | Models | scikit-learn (Ridge, RF), XGBoost, LightGBM, PyTorch (LSTM, TCN), all on CPU |
@@ -170,10 +170,10 @@ pm25-forecast/                 new public repo (D-002, D-017); package name `air
 ├── infra/                     Terraform (D-018); the watchdog's zip is built into infra/build/ (gitignored)
 ├── site/                      static page (HTML/JS/CSS; deployed only after the go-live switch, D-036)
 ├── biome.json, .nvmrc         Biome lint/format for the page's JS and CSS; Node version for its tests
-├── prefect.yaml               the Prefect deployment: schedule, image, pull steps (D-040)
-├── requirements/              exported from uv.lock: prefect-run.txt (the Prefect run, D-040), watchdog.txt (D-041)
+├── prefect.yaml               the Prefect deployments, daily and weekly drift: schedules, image, pull steps (D-040, D-088)
+├── requirements/              exported from uv.lock: prefect-run.txt (the daily run, D-040), prefect-drift.txt (the weekly drift run, D-088), watchdog.txt (D-041)
 ├── tests/
-│   ├── conftest.py            Hypothesis profiles, the `daily` flow fixture; loads suite_budget.py (D-046)
+│   ├── conftest.py            Hypothesis profiles, the `daily` and `drift_flow` flow fixtures; loads suite_budget.py (D-046)
 │   ├── suite_budget.py        fails a run past SUITE_BUDGET_S seconds (CI: 135 s, D-070)
 │   ├── project_files.py       the scope tests' walk, skipping ignored folders (D-046)
 │   ├── unit/                  one file per module

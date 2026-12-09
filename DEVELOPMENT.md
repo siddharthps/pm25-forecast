@@ -109,6 +109,9 @@ AWS_PROFILE=pm25 uv run python -m airwatch.training.final_fit --reproduce 2024  
 AWS_PROFILE=pm25 uv run python -m airwatch.training.final_fit   # the headline (results.json) fitted for 2025 by D-082, about 10 min; data/models/<name>_final.bin, one MLflow run
 AWS_PROFILE=pm25 uv run python -m airwatch.training.skew      # T22's weather skew, six monthly folds (D-077), about 30 s; reproduces T19's 2024 MAE first; data/reports/skew/weather.*, one MLflow run
 uv run python -m airwatch.monitoring.drift_calibrate   # the drift thresholds from 2009–2024 only (D-086), about 9 min on 12 CPUs (8 min 40 s, 2026-12-08) (reads the local feature tables; writes src/airwatch/monitoring/drift_thresholds.json); run once, never re-tuned after a live result
+uv run python -m airwatch.monitoring.drift_reference --record   # the drift reference's sha256 into drift_reference.json (D-088; reads the local feature table only)
+AWS_PROFILE=pm25 uv run python -m airwatch.monitoring.drift_reference   # the frozen reference to models/drift/ in the private bucket: dry run; --apply uploads it once (D-088)
+AWS_PROFILE=pm25 uv run python -m airwatch.monitoring.drift_job   # the weekly drift check on the real data, a dry run (--run-day D); needs the reference uploaded; files no minutes
 uv run python -m airwatch.evaluation.results   # results/results.json and chart 1's data from data/reports/ (D-080; reads only the reports, refuses a missing or stale one)
 AWS_PROFILE=pm25 uv run python -m airwatch.training.airnow_gap  # T22's AirNow-vs-AQS gap (D-077; reads only; refuses an unfinished download); data/reports/skew/airnow.*
 uv run mlflow ui --backend-store-uri sqlite:///data/mlflow/mlflow.db   # the training logbook at http://localhost:5000 (D-066)

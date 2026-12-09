@@ -1607,6 +1607,18 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   must-never modules are mutated too, and the test selection includes `tests/integration`.
   D-060 (2026-11-25): the validation properties have no deadline, so a timing failure under
   mutmut is never counted as a kill.
+  *2026-12-09 (#248, owner's choices):* GitHub is the default, WSL the fallback (the PC stays
+  free). A dispatch names the modules a change touched (`modules`, empty for the whole list);
+  the job picks their mutants by name pattern (`mutmut run "airwatch.<module>.*"`, mutmut
+  3.9.0's `fnmatch` filter) through `airwatch.devtools.mutmut_select`, which refuses a path not
+  in `only_mutate`, and never rewrites `pyproject.toml`. Runs wait in line, one at a time
+  repo-wide (`queue: max`, first in first out). The limit is 90 min for chosen modules and 360
+  for the whole list (13,594 mutants: 128 min on 2026-12-09, 542 survivors, 1,514 `no tests`,
+  16 timeouts, never yet sorted). A blank `modules` reaches the job empty, so it runs the whole
+  list under the whole list's limit. The summary names the modules, the minutes
+  and their survivors, and the log keeps the list too. The known-number run on `handler.py`
+  reproduced #235's 1,653 mutants and 44 `no tests` in 17 min; 2 more survivors than WSL's 31
+  pass only on UTC, this entry's zone lesson again (#255).
 
 ---
 

@@ -10,10 +10,12 @@
 
 import json
 import math
+import warnings
 from collections.abc import Callable
 from datetime import date, timedelta
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -190,3 +192,62 @@ def test_a_december_day_is_in_season_for_a_january_middle() -> None:
     rows = _rows([date(2014, 12, 6), date(2014, 12, 7), date(2015, 3, 5), date(2015, 3, 6)], ("a",))
     kept = drift.season_reference(rows, date(2027, 2, 3))
     assert list(kept["target_day"]) == [date(2014, 12, 7), date(2015, 3, 5)]
+
+
+@pytest.mark.parametrize("broken", [math.nan, math.inf, -math.inf], ids=["nan", "inf", "-inf"])
+def test_a_distance_that_is_not_a_finite_number_is_refused_and_named(broken: float) -> None:
+    """`nan >= threshold` is False, so without the refusal a broken column would never drift."""
+    distances = _thresholds(0.5)
+    distances["precip_total"] = broken
+    with pytest.raises(DriftRuleError, match=r"^distance for precip_total is not a finite number$"):
+        drift.drifted(distances, _thresholds())
+
+
+def test_every_non_finite_distance_is_named_in_the_rules_order() -> None:
+    distances = _thresholds(0.5)
+    distances["monitor"], distances["temp_mean"] = math.nan, math.inf
+    with pytest.raises(DriftRuleError, match=r"^distance for temp_mean, monitor is not a finite"):
+        drift.drifted(distances, _thresholds())
+
+
+def _flat_corrcoef() -> None:
+    np.corrcoef(np.array([[1.0, 2.0, 3.0], [0.0, 0.0, 0.0]]))
+
+
+def test_the_quiet_block_hides_numpys_zero_spread_corrcoef_warning() -> None:
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        with drift.zero_spread_quiet():
+            _flat_corrcoef()
+    assert caught == []
+
+
+def test_numpys_zero_spread_warning_still_shows_outside_the_quiet_block() -> None:
+    """Under the suite's `error` filter, not `pytest.warns`: its own `always` filter would
+    outrank one the block failed to remove."""
+    with drift.zero_spread_quiet():
+        pass
+    with pytest.raises(RuntimeWarning, match=r"^invalid value encountered in divide$"):
+        _flat_corrcoef()
+
+
+@pytest.mark.parametrize(
+    ("emit", "category", "message"),
+    [
+        (lambda: np.cov(np.array([[1e200, -1e200, 0.0]])), RuntimeWarning, "overflow"),
+        (lambda: np.array([1.0]) / np.array([0.0]), RuntimeWarning, "divide by zero"),
+        (lambda: np.array([0.0]) / np.array([0.0]), RuntimeWarning, "invalid value"),
+        (lambda: warnings.warn("other", UserWarning, stacklevel=1), UserWarning, "other"),
+    ],
+    ids=[
+        "same-numpy-module-other-message",
+        "numpy-divide-by-zero",
+        "same-message-from-our-code",
+        "another-category",
+    ],
+)
+def test_any_other_warning_still_shows_inside_the_quiet_block(
+    emit: Callable[[], object], category: type[Warning], message: str
+) -> None:
+    with drift.zero_spread_quiet(), pytest.raises(category, match=message):
+        emit()

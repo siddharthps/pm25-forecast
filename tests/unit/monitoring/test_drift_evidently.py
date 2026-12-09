@@ -4,9 +4,13 @@
   check before any threshold built on it is trusted.
 - The report uses the frozen methods and each column's own threshold, and the columns it calls
   drifted are exactly the rule's: the published report and the flag can't disagree.
+- A dry month (a column with no spread) adds no warning and changes no distance (#239).
 """
 
+import contextlib
 import importlib
+import math
+import warnings
 from collections.abc import Callable
 
 import numpy as np
@@ -88,3 +92,35 @@ def test_the_report_names_the_frozen_methods_and_thresholds(monitor_as_number: b
     for column, threshold in thresholds.items():
         method = "jensenshannon" if column == "monitor" else "wasserstein"
         assert f"ValueDrift(column={column},method={method},threshold={threshold})" in names
+
+
+def _dry_month() -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Phoenix's dry season: no rain on any of the window's 28 days, so `precip_total` has no
+    spread and Evidently's correlation display divides by zero (#239)."""
+    rng = np.random.default_rng(239)
+    reference, current = _table(rng, 200), _table(rng, 28)
+    current["precip_total"] = 0.0
+    return reference, current
+
+
+def test_a_dry_month_raises_no_runtime_warning() -> None:
+    reference, current = _dry_month()
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        drift.report(reference, current, dict.fromkeys(drift.DRIFT_COLUMNS, 0.5))
+    assert [str(w.message) for w in caught if issubclass(w.category, RuntimeWarning)] == []
+
+
+def test_a_dry_months_distances_are_those_computed_with_the_warning_left_on(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    reference, current = _dry_month()
+    quiet = drift.column_distances(reference, current)
+    monkeypatch.setattr(drift, "zero_spread_quiet", contextlib.nullcontext)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        loud = drift.column_distances(reference, current)
+    runtime = {str(w.message) for w in caught if issubclass(w.category, RuntimeWarning)}
+    assert runtime == {"invalid value encountered in divide"}
+    assert quiet == loud
+    assert all(math.isfinite(d) for d in quiet.values())

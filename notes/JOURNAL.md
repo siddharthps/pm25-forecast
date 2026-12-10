@@ -4736,3 +4736,45 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
    `drift/latest.json`, the watchdog's 14:00 and 15:00 UTC checks, and part B.
 5. Fill-ins: #255 (new), #240, then #249; mutmut now by dispatch (`-f modules=…`). The
    check-in is Saturday 2026-12-12; the cut line 2026-12-16.
+
+## 2026-12-09 night: #248 closed, #255 and #240 merged and closed (CST, about 18:30 to 19:40)
+
+- **Start:** the evening entry's Next 1 and 5: the owner's OK to close #248, then #255.
+- **#248 closed** (owner's OK): five boxes ticked, the closing comment citing #256. The
+  known-number run matched in mutants (1,653, 44 `no tests`); its 33 survivors against WSL's
+  31 are the two zone mutants that #255 covers.
+- **PR #258**, squash-merged as `e673b4f` (01:01 UTC on 12-10), closed #255:
+  - Two tests in `tests/unit/watchdog/test_handler.py` move the process zone to Asia/Kolkata
+    and check `_scheduled_time`'s `isoformat()` and the lookup URL's `since=…Z`.
+  - Planted in WSL under `TZ=UTC` (never committed): `astimezone(None)` in either spot fails
+    one of them.
+  - mutmut on `handler.py` from the branch (run 48441099561, 21 min): 31 survivors and 44
+    `no tests`, as #235's WSL run; `_scheduled_time`'s 14 and `_find_issue`'s 3 killed.
+- **PR #260**, squash-merged as `542dc37` (01:37 UTC on 12-10), closed #240:
+  - A test per real-edge builder in `tests/unit/forecast/test_job_edges.py`, each outside
+    call swapped for a recorder; settings on Asia/Tokyo. The four `pragma: no cover`
+    marks removed; coverage 95.98%, `job.py` fully covered.
+  - Six planted mistakes (never committed) each failed one test.
+  - mutmut on `job.py` (run 48442857683, 32 min, queued behind #255's): the builders' 62
+    mutants killed, `no tests` 0. Left: 25 survivors and 1 timeout in `daily_job` and
+    `_run`, #211's explained fake-or-real edges (25 at #212 too), matched by count and
+    function, not one by one.
+
+### Traps found
+
+- **WSL's uv (0.11.28) is below the project's floor (0.13.9):** prefix each `uv` with
+  `uvx --from uv==0.13.9`, as DEVELOPMENT.md says.
+- **Two aware datetimes compare equal across offsets:** a test of a UTC conversion checks the
+  string (`isoformat()`), not `==`.
+- **A zone test needs a zone whose day spans other UTC dates:** Phoenix and Chicago days both
+  fall on the same two UTC dates, so a CAMS query built in either looks the same. Tokyo's
+  doesn't.
+
+### Next
+
+1. **The drill's relay, 2026-12-10 after 08:00 Chicago time**, as the evening entry's Next 2,
+   then #236's boxes. Log in to AWS fresh first.
+2. **12-11 and 12-12:** the first score with persistence beside it, then the TCN's first
+   score. The check-in is Saturday 2026-12-12.
+3. **Monday 2026-12-14:** the first scheduled drift run, as the evening entry's Next 4.
+4. Fill-ins: #249. The cut line is 2026-12-16.

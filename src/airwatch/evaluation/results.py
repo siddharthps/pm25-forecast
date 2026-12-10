@@ -11,7 +11,8 @@ shows up as a changed checksum. The design counts come from the code that define
 from each variant's own CV folds (T23, D-081). The test-period values (the rest of `headline`, and
 `test_vs`) are written only by T27's single test read (D-008) and the live keys by T29's snapshot
 (D-044); here they are always null. A schema refuses any key
-not planned, and any planned key missing.
+not planned, and any planned key missing, and `write` refuses a filled test-period key without
+T27's key (D-091).
 
 Chart 1 (D-044) is written beside it, in full precision, as two panels: the variants with
 persistence and climatology on the main CV rows, and the variants again with both baselines
@@ -37,6 +38,7 @@ import pandas as pd
 
 from airwatch.errors import ReportableError
 from airwatch.evaluation.bootstrap import BLOCK_DAYS, LEVEL, RESAMPLES
+from airwatch.evaluation.guard import TestRead, filled_test_keys, require_key
 from airwatch.logutil import configure
 from airwatch.training.baselines import MAIN, WITH_CAMS
 from airwatch.training.run_models import MODELS
@@ -269,8 +271,9 @@ def _text(data: dict[str, Any]) -> bytes:
     return (json.dumps(data, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
 
 
-def write(built: Built, out_dir: Path = RESULTS_DIR) -> list[Path]:
+def write(built: Built, out_dir: Path = RESULTS_DIR, *, key: TestRead | None = None) -> list[Path]:
     """Check, then write `results.json` and `chart_models.json` into `out_dir`."""
+    require_key("results.json", filled_test_keys(built.results), key)
     check(built.results)
     out_dir.mkdir(parents=True, exist_ok=True)
     paths = [out_dir / "results.json", out_dir / "chart_models.json"]

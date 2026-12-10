@@ -83,8 +83,8 @@ def mae_gap_interval(  # noqa: PLR0913  (the rows, the D-045 parameters, and T27
 ) -> GapInterval:
     """The gap, its percentile interval over `resamples` block resamples, and the verdict."""
     days = np.asarray(dates, dtype="datetime64[D]")
-    years = days.astype("datetime64[Y]").astype(np.int64) + 1970
-    require_key("bootstrap", int((years == TEST_YEAR).sum()), key)
+    in_test = days.astype("datetime64[Y]") == np.datetime64(str(TEST_YEAR), "Y")
+    require_key("bootstrap", int(in_test.sum()), key)
     baseline = np.asarray(baseline_error, dtype=np.float64)
     model = np.asarray(model_error, dtype=np.float64)
     if not len(days) == len(baseline) == len(model):

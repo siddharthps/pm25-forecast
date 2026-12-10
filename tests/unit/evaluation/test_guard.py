@@ -136,6 +136,14 @@ def test_write_refuses_each_filled_test_key_without_the_key_and_writes_nothing(
         assert not out.exists()
 
 
+def test_a_headline_off_the_schema_is_left_to_the_schema(tmp_path: Path) -> None:
+    built = results.build(make_reports(tmp_path / "reports"))
+    built.results["headline"] = "tcn"
+    assert filled_test_keys(built.results) == 0
+    with pytest.raises(ReportableError, match=r"^results\.json schema: refused at headline$"):
+        results.write(built, tmp_path / "out")
+
+
 def test_write_with_the_key_passes_the_guard_and_meets_the_schema(tmp_path: Path) -> None:
     built = results.build(make_reports(tmp_path / "reports"))
     built.results["test_vs"]["cams"]["mae"] = 1.5

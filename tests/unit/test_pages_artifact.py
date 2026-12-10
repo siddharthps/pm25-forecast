@@ -252,3 +252,43 @@ def test_main_manifest_prints_hash_and_path_lines(
     lines = capsys.readouterr().out.splitlines()
     assert [line.split("  ")[1] for line in lines] == ["app.js", "index.html", "style.css"]
     assert lines[0] == f"{pa.manifest(tmp_path / '_site')['app.js']}  app.js"
+
+
+def test_it_makes_the_output_folders_parents_as_the_workflow_needs(tmp_path: Path) -> None:
+    out = tmp_path / "_site" / "pm25-forecast"
+    pa.assemble(out, _site(tmp_path), report=None)
+    assert set(pa.manifest(out)) == set(PAGE)
+
+
+@pytest.mark.parametrize("folder", ["boX", "boX/"])
+def test_the_allowed_folder_may_be_written_with_its_trailing_slash(folder: str) -> None:
+    old = {"a": "1"}
+    new = {"a": "1", "boX/page.html": "2", "boX.html": "3"}
+    assert pa.compare(old, new, added_under=folder) == ["added: boX.html"]
+
+
+def test_main_compare_names_the_allowed_folder_once_with_its_slash(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    site = _site(tmp_path)
+    pa.assemble(tmp_path / "off", site, report=None)
+    pa.assemble(tmp_path / "on", site, report=_report(tmp_path))
+    for folder in ("report", "report/"):
+        argv = ["compare", "off", "on", "--added-under", folder]
+        assert _main_in(tmp_path, argv, monkeypatch) == 0
+        assert capsys.readouterr().out == "same files, except added under report/\n"
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [[], ["build", "--report", "false"]],
+    ids=["no command", "build without --out"],
+)
+def test_main_refuses_a_missing_command_or_output_folder(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, argv: list[str]
+) -> None:
+    _site(tmp_path)
+    with pytest.raises(SystemExit) as stopped:
+        _main_in(tmp_path, argv, monkeypatch)
+    assert stopped.value.code == 2
+    assert list(tmp_path.iterdir()) == [tmp_path / "site"]

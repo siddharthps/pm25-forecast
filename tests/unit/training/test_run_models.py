@@ -15,15 +15,15 @@ import json
 import shutil
 from pathlib import Path
 from types import ModuleType
-from typing import Any
 
 import pandas as pd
 import pytest
 
 from airwatch.errors import ReportableError
 from airwatch.features.history import TABLE_NAME
+from airwatch.observations.sites import TRAINING_SITES
 from airwatch.training import run_cv, run_models
-from airwatch.training.cv import Forecaster
+from airwatch.training.cv import Forecaster, fold_means, rescore
 from airwatch.training.models import SEED
 from airwatch.training.sequence import LSTMForecaster, TCNForecaster
 from airwatch.training.split import TestYearError
@@ -40,19 +40,20 @@ CAMS_FIRST = pd.Timestamp("2022-08-01")
 
 def table(last: int = 2024) -> pd.DataFrame:
     out = days_table(2009, last, LABELS | {2025: 50.0})
+    out.insert(0, "site_id", TRAINING_SITES[0])
     out["cams_mean"] = (out["target_day"] >= CAMS_FIRST).map({True: 53.0, False: float("nan")})
     return out
 
 
 @pytest.fixture
-def evaluated() -> tuple[dict[str, Any], pd.DataFrame]:
+def evaluated() -> run_models.Evaluation:
     return run_models.evaluate(table(), "constant", Tuned(GRID, constant))
 
 
 def test_each_year_is_scored_next_to_persistence(
-    evaluated: tuple[dict[str, Any], pd.DataFrame],
+    evaluated: run_models.Evaluation,
 ) -> None:
-    summary, _ = evaluated
+    summary, _, _ = evaluated
     folds = pd.DataFrame(summary["folds"])
     model = folds[folds["forecast"] == "constant"].set_index("fold")["mae"]
     base = folds[folds["forecast"] == "persistence"].set_index("fold")["mae"]
@@ -66,9 +67,9 @@ def test_each_year_is_scored_next_to_persistence(
 
 
 def test_the_same_forecasts_are_scored_on_cams_rows_beside_cams(
-    evaluated: tuple[dict[str, Any], pd.DataFrame],
+    evaluated: run_models.Evaluation,
 ) -> None:
-    summary, _ = evaluated
+    summary, _, _ = evaluated
     folds = pd.DataFrame(summary["cams_rows"]["folds"])
     by = {f: g.set_index("fold")["mae"].to_dict() for f, g in folds.groupby("forecast")}
     assert by == {
@@ -99,15 +100,15 @@ def test_a_table_without_cams_means_is_refused_before_any_fit() -> None:
 
 
 def test_each_years_choice_is_kept_with_its_place_in_the_grid(
-    evaluated: tuple[dict[str, Any], pd.DataFrame],
+    evaluated: run_models.Evaluation,
 ) -> None:
-    summary, _ = evaluated
+    summary, _, _ = evaluated
     assert summary["grid"] == [dict(s) for s in GRID]
     assert summary["chosen"] == {y: {"place": 1, "setting": {"c": 50.0}} for y in YEARS}
 
 
-def test_every_inner_score_is_kept(evaluated: tuple[dict[str, Any], pd.DataFrame]) -> None:
-    _, inner = evaluated
+def test_every_inner_score_is_kept(evaluated: run_models.Evaluation) -> None:
+    _, inner, _ = evaluated
     assert len(inner) == len(YEARS) * 3 * len(GRID)
     assert sorted(inner["year"].unique()) == YEARS
     row = inner[(inner["year"] == 2023) & (inner["inner_year"] == 2022) & (inner["setting"] == 1)]
@@ -150,14 +151,19 @@ Settings (by place in the grid):
 
 
 def test_the_report_holds_the_summary_and_the_inner_scores(
-    evaluated: tuple[dict[str, Any], pd.DataFrame], tmp_path: Path
+    evaluated: run_models.Evaluation, tmp_path: Path
 ) -> None:
     """In a fresh clone `data/reports/` doesn't exist; a second run overwrites the first."""
-    summary, inner = evaluated
+    summary, inner, _ = evaluated
     out = tmp_path / "data" / "reports" / "cv"
-    run_models.save_report(summary, inner, out)
-    paths = run_models.save_report(summary, inner, out)
-    assert [p.name for p in paths] == ["constant.json", "constant.md", "constant_inner.csv"]
+    run_models.save_report(evaluated, out)
+    paths = run_models.save_report(evaluated, out)
+    assert [p.name for p in paths] == [
+        "constant.json",
+        "constant.md",
+        "constant_inner.csv",
+        "constant_forecasts.parquet",
+    ]
     assert sorted(p.name for p in out.iterdir()) == sorted(p.name for p in paths)
     saved = json.loads((out / "constant.json").read_bytes().decode("utf-8"))
     assert saved == json.loads(run_cv.to_json(summary))
@@ -167,6 +173,47 @@ def test_the_report_holds_the_summary_and_the_inner_scores(
     assert raw.splitlines()[0] == b"year,inner_year,setting,n,mae"
     assert b"\r" not in raw
     pd.testing.assert_frame_equal(pd.read_csv(out / "constant_inner.csv"), inner, check_dtype=False)
+
+
+def test_the_saved_forecasts_rescore_to_the_reports_numbers_exactly(
+    evaluated: run_models.Evaluation, tmp_path: Path
+) -> None:
+    """#201's known-number check: the parquet file alone gives back every fold's scores, on all
+    exam rows and on CAMS's, and the CAMS-rows means, with no fit."""
+    summary, _, forecasts = evaluated
+    run_models.save_report(evaluated, tmp_path)
+    saved = pd.read_parquet(tmp_path / "constant_forecasts.parquet")
+    pd.testing.assert_frame_equal(saved, forecasts)
+    assert list(saved.columns) == [
+        "fold",
+        "site_id",
+        "target_day",
+        "label",
+        "persistence",
+        "constant",
+        "cams",
+        "in_subset",
+    ]
+    assert sorted(saved["fold"].unique()) == YEARS
+    main, on_cams = rescore(saved, ("persistence", "constant"), extra=("cams",))
+    pd.testing.assert_frame_equal(main, pd.DataFrame(summary["folds"]))
+    pd.testing.assert_frame_equal(on_cams, pd.DataFrame(summary["cams_rows"]["folds"]))
+    means = {str(k): v for k, v in fold_means(on_cams).to_dict("index").items()}
+    assert json.loads(run_cv.to_json(means)) == json.loads(
+        run_cv.to_json(summary["cams_rows"]["means"])
+    )
+
+
+def test_a_test_year_forecast_is_refused_before_any_file_is_written(
+    evaluated: run_models.Evaluation, tmp_path: Path
+) -> None:
+    """D-008: the CV years only; a 2025 row never reaches data/reports/."""
+    late = evaluated.forecasts.copy()
+    late.loc[late.index[-1], "target_day"] = pd.Timestamp("2025-01-01")
+    out = tmp_path / "cv"
+    with pytest.raises(TestYearError, match=r"^outside_dev_period: 1 target day"):
+        run_models.save_report(evaluated._replace(forecasts=late), out)
+    assert not out.exists()
 
 
 def test_the_command_takes_one_known_model() -> None:
@@ -187,17 +234,20 @@ def test_the_help_names_the_command(capsys: pytest.CaptureFixture[str]) -> None:
 
 @pytest.mark.mlflow
 def test_the_run_is_logged_with_its_folds_choices_and_files(
-    evaluated: tuple[dict[str, Any], pd.DataFrame],
+    evaluated: run_models.Evaluation,
     tracking: ModuleType,
     mlflow_template: Path,
     tmp_path: Path,
 ) -> None:
     db = tmp_path / "mlflow.db"
     shutil.copyfile(mlflow_template, db)
-    summary, inner = evaluated
+    summary = evaluated.summary
     summary["seconds"] = 12.5
     run_id = run_models.log_run(
-        summary, inner, db=db, artifacts=(tmp_path / "files").as_uri(), fixed={"trees": 300}
+        evaluated,
+        db=db,
+        artifacts=(tmp_path / "files").as_uri(),
+        fixed={"trees": 300},
     )
     assert tracking.run_exists(db, run_id)
     mlflow = tracking.mlflow
@@ -224,7 +274,7 @@ def test_the_run_is_logged_with_its_folds_choices_and_files(
         assert sorted(m.step for m in history) == YEARS, metric
         assert {m.step: m.value for m in history} == pytest.approx(expected), metric
     files = {p.name: p.read_bytes() for p in (tmp_path / "files").rglob("*") if p.is_file()}
-    report = run_models.save_report(summary, inner, tmp_path / "report")
+    report = run_models.save_report(evaluated, tmp_path / "report")
     assert files == {p.name: p.read_bytes() for p in report}
 
 

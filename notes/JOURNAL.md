@@ -4935,7 +4935,8 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
   the six sources' sha256s changed; every number and `chart_models.json` unchanged.
 - **#201's first box met by the evidence:** all six `<model>_forecasts.parquet` files have the
   same 20,866 rows; columns fold, site, target day, label, persistence, the model's, CAMS,
-  `in_subset`; target days in 2019–2024 only. Not ticked yet (the owner's ask).
+  `in_subset`; target days in 2019–2024 only. Ticked on the owner's ask, so all of #201's
+  boxes are checked; `results.json` merged as #270, which closed #201.
 - **The drill's relay (#236, T24e):** the email arrived 2026-12-10 08:00 Chicago (14:00 UTC,
   the owner's report) and opened `[DRILL]` issue #269 at 14:00:22 UTC. Under
   `reports/flag-relay/drill/drift/week=2026-12-09/flag/`: one attempt and one done marker
@@ -4950,13 +4951,14 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
   or expect a last-digit difference to come to the owner.
 - **`aws s3 ls` prints local (Chicago) times, the markers UTC:** 08:00:22 and 14:00:20 are the
   same moment.
+- **A `sed` renumbering of today's Next list hit every earlier entry's Next list too:** the
+  journal repeats those lines word for word. Caught in the diff, restored with `git restore`;
+  edit by unique text only.
 
 ### Next
 
-1. **#201:** the owner ticks (or asks me to tick) box 1, then the PR for `201-rerun-results`
-   and this records branch on the owner's go.
-2. **#236's box 4** waits on Monday's first scheduled report; its drill half is done (above).
-3. **12-11 and 12-12:** the first score with persistence beside it, then the TCN's first score.
+1. **#236's box 4** waits on Monday's first scheduled report; its drill half is done (above).
+2. **12-11 and 12-12:** the first score with persistence beside it, then the TCN's first score.
    The check-in is Saturday 2026-12-12 (#79 and #81 are its waypoints).
-4. **Monday 2026-12-14:** the first scheduled drift run; then #30 can close with #236.
-5. Then #262, #80, #82, #31, #32. The cut line is 2026-12-16.
+3. **Monday 2026-12-14:** the first scheduled drift run; then #30 can close with #236.
+4. Then #262, #80, #82, #31, #32. The cut line is 2026-12-16.

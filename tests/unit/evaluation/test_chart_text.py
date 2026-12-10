@@ -340,3 +340,28 @@ def test_the_charts_command_does_nothing_without_pending() -> None:
     with pytest.raises(SystemExit) as caught:
         charts.main([])
     assert caught.value.code == 2
+
+
+@pytest.mark.parametrize("check", [chart_text.is_pending, chart_text.describe, chart_text.check])
+def test_an_undeclared_chart_is_refused_by_name(check: Any) -> None:
+    with pytest.raises(ReportableError, match=r"^chart_maps\.json is not a declared chart$"):
+        check("chart_maps.json", {})
+
+
+def test_a_day_not_scored_mid_record_keeps_the_days_after_it() -> None:
+    data = fresh(FILLED, "chart_live.json")
+    data["days"] = [data["days"][2], *data["days"][:2]]
+    data["days"][0]["day"] = "2026-12-08"
+    alt = chart_text.describe("chart_live.json", data)
+    assert "2026-12-08, TCN: not scored. 2026-12-09, Persistence: forecast 8.00" in alt
+    assert alt.endswith("mean error 0.88 over 9 monitors.")
+
+
+def test_pending_command_reads_results_by_default(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _results_dir(tmp_path / "results", "tcn")
+    monkeypatch.chdir(tmp_path)
+    assert charts.main(["--pending"]) == 0
+    assert capsys.readouterr().out == "wrote 3 pending chart files\n"
+    assert (tmp_path / "results" / "chart_live.json").is_file()

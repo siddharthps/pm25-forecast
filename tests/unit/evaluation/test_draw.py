@@ -238,3 +238,54 @@ def test_each_chart_matches_its_snapshot(key: str) -> None:
 
 def test_every_fixture_chart_has_a_snapshot_and_no_other() -> None:
     assert sorted(chart_snapshots.stored_charts()) == sorted(chart_snapshots.keys())
+
+
+def test_a_live_record_with_no_scored_day_draws_a_note() -> None:
+    data = {
+        "as_of": "2026-12-10",
+        "days": [
+            {
+                "day": "2026-12-10",
+                "method": "tcn",
+                "monitors": 0,
+                "forecast_mean": None,
+                "actual_mean": None,
+                "mae": None,
+            }
+        ],
+    }
+    assert "No day scored up to 2026-12-10." in _texts(draw.draw("chart_live.json", data))
+
+
+def _days(*pairs: tuple[str, str]) -> list[dict[str, str]]:
+    return [{"day": day, "method": method} for day, method in pairs]
+
+
+def test_runs_joins_consecutive_days_and_splits_at_a_gap_or_another_method() -> None:
+    days = _days(
+        ("2026-12-01", "persistence"),
+        ("2026-12-02", "persistence"),
+        ("2026-12-03", "persistence"),
+        ("2026-12-04", "tcn"),
+        ("2026-12-05", "persistence"),
+        ("2026-12-07", "persistence"),
+        ("2026-12-08", "persistence"),
+    )
+    assert draw._runs(days, "persistence") == [(0, 2), (4, 4), (6, 7)]
+    assert draw._runs(days, "tcn") == [(3, 3)]
+    assert draw._runs(days, "lstm") == []
+
+
+def test_accessible_refuses_output_without_an_svg_element() -> None:
+    with pytest.raises(ReportableError, match=r"^the drawn chart has no svg element$"):
+        draw._accessible("<html></html>", "t", "a")
+
+
+def test_main_takes_the_results_and_out_folders(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    results = _results_dir(tmp_path, PENDING, test=False, live=False)
+    out = tmp_path / "elsewhere"
+    assert draw.main(["--results-dir", str(results), "--out", str(out)]) == 0
+    assert len(list(out.glob("*.svg"))) == len(charts.CHARTS)
+    assert capsys.readouterr().out == f"drew 4 charts into {out.as_posix()}\n"

@@ -3595,6 +3595,28 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 
 ---
 
+## D-095 · 2026-12-10 · Each chart's drawing is pinned by a checksum (#80)
+
+- **Decision (owner's choice, 2026-12-10, the recommended option of three):** the sha256 of each
+  chart drawn from the made-up fixtures (four charts, filled and pending) is stored in
+  `tests/unit/evaluation/chart_snapshots.json` with the matplotlib version that made it. A test
+  fails on any changed drawing, and a separate test names a matplotlib version change. After an
+  intended change: `uv run python -m tests.unit.evaluation.chart_snapshots --update`, then look
+  at the charts before committing.
+- **Facts:** the first mutmut run on `draw.py` (GitHub, 15 min) left 393 mutants alive, nearly
+  all cosmetic (a colour, a font size, a padding): the tests checked what a chart says, not how
+  it looks. The eight drawings were byte-identical on Windows and Linux (WSL), 2026-12-10. A
+  planted title font size (11 to 12) passed the 56 older tests and failed all eight snapshots.
+- **Why:** it pins the whole look at once, which no set of content tests can, and keeps
+  `draw.py` in the mutation list (D-029 allows scoping out only files we don't own).
+- **Cost:** an intended style change, or a matplotlib upgrade from the weekly lock job (D-058),
+  fails until the snapshots are refreshed; the failure says how.
+- **Alternatives (offered, not chosen):** kill only the survivors that change what a chart says
+  and explain the rest as cosmetic in the journal; take `draw.py` off the mutation list.
+- **Status:** Active. 2026-12-10. Serves D-094.
+
+---
+
 ## Open questions (to settle, then move into a D-entry)
 
 - Further open items are listed in [SPEC.md](SPEC.md) § Open Questions.

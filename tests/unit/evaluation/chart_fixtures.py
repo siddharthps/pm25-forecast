@@ -155,3 +155,73 @@ def results_json(*, test: bool, live: bool) -> dict[str, Any]:
 def fresh(table: dict[str, Any], name: str) -> dict[str, Any]:
     data: dict[str, Any] = copy.deepcopy(table[name]())
     return data
+
+
+def edge_months_empty() -> dict[str, Any]:
+    data = filled_months()
+    for month in data["months"]:
+        month.update(rows=0, mae={"tcn": None, "persistence": None})
+    return data
+
+
+def edge_months_small() -> dict[str, Any]:
+    data = filled_months()
+    for month in data["months"]:
+        if month["rows"]:
+            month["mae"] = {"tcn": month["month"] / 20, "persistence": month["month"] / 16}
+    return data
+
+
+def edge_bad_air_none() -> dict[str, Any]:
+    data = filled_bad_air()
+    data["bad_air_days"] = 0
+    for bar in data["bars"]:
+        bar.update(called=0, recall=None)
+    return data
+
+
+def _live_day(day: str, method: str, monitors: int, k: int) -> dict[str, Any]:
+    return {
+        "day": day,
+        "method": method,
+        "monitors": monitors,
+        "forecast_mean": 5.0 + (k * 7) % 9,
+        "actual_mean": 4.5 + (k * 5) % 11,
+        "mae": 1.0 + (k * 3) % 4,
+    }
+
+
+def edge_live_long() -> dict[str, Any]:
+    """Thirty days with a gap, two launch runs (one of two days) and one short-staffed day."""
+    days = []
+    for k in range(31):
+        if k == 10:
+            continue
+        method = "persistence" if k < 3 or k in (15, 16) else "tcn"
+        days.append(_live_day(f"2026-12-{k + 1:02d}", method, 8 if k == 5 else 10, k))
+    days[20] = {**days[20], "monitors": 0, "forecast_mean": None, "actual_mean": None, "mae": None}
+    return {"as_of": "2026-12-31", "days": days}
+
+
+def edge_live_unscored() -> dict[str, Any]:
+    days = [
+        {
+            "day": day,
+            "method": "tcn",
+            "monitors": 0,
+            "forecast_mean": None,
+            "actual_mean": None,
+            "mae": None,
+        }
+        for day in ("2026-12-09", "2026-12-10")
+    ]
+    return {"as_of": "2026-12-10", "days": days}
+
+
+EDGE = {
+    "months-empty": ("chart_months.json", edge_months_empty),
+    "months-small": ("chart_months.json", edge_months_small),
+    "bad-air-none": ("chart_bad_air.json", edge_bad_air_none),
+    "live-long": ("chart_live.json", edge_live_long),
+    "live-unscored": ("chart_live.json", edge_live_unscored),
+}

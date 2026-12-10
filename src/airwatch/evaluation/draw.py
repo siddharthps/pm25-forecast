@@ -216,8 +216,6 @@ def _months(name: str, data: Mapping[str, Any]) -> Figure:
 
 def _offsets(days: Sequence[Mapping[str, Any]]) -> list[int]:
     """Each day's distance in days from the first, so a day missing from the scores is a gap."""
-    if not days:
-        return []
     first = date.fromisoformat(days[0]["day"])
     return [(date.fromisoformat(d["day"]) - first).days for d in days]
 
@@ -235,7 +233,19 @@ def _runs(days: Sequence[Mapping[str, Any]], method: str) -> list[tuple[int, int
     return runs
 
 
+def _note(name: str, text: str) -> Figure:
+    fig = _figure(name, 1.6)
+    ax = fig.add_subplot()
+    ax.set_axis_off()
+    ax.text(0.5, 0.5, text, ha="center", va="center", color=INK_2)
+    return fig
+
+
 def _live(name: str, data: Mapping[str, Any]) -> Figure:
+    scored = Counter(d["monitors"] for d in data["days"] if d["mae"] is not None)
+    if not scored:
+        return _note(name, f"No day scored up to {data['as_of']}.")
+    usual_count = scored.most_common(1)[0][0]
     fig = _figure(name, 4.8)
     top, bottom = fig.subplots(2, 1, sharex=True, gridspec_kw={"height_ratios": [3, 2]})
     days = data["days"]
@@ -275,8 +285,6 @@ def _live(name: str, data: Mapping[str, Any]) -> Figure:
     top.legend(loc="lower right", bbox_to_anchor=(1, 1), ncols=2)
     maes = values("mae")
     bottom.bar(xs, maes, width=0.7, color=NEUTRAL)
-    usual = Counter(d["monitors"] for d in days if d["mae"] is not None).most_common(1)
-    usual_count = usual[0][0] if usual else 0
     for x, mae, day in zip(xs, maes, days, strict=True):
         if day["mae"] is not None and day["monitors"] != usual_count:
             bottom.text(
@@ -299,18 +307,7 @@ def _live(name: str, data: Mapping[str, Any]) -> Figure:
 def _bad_air(name: str, data: Mapping[str, Any]) -> Figure:
     days = data["bad_air_days"]
     if not days:
-        fig = _figure(name, 1.6)
-        ax = fig.add_subplot()
-        ax.set_axis_off()
-        ax.text(
-            0.5,
-            0.5,
-            f"No bad-air monitor-day in {data['year']}: no share to show.",
-            ha="center",
-            va="center",
-            color=INK_2,
-        )
-        return fig
+        return _note(name, f"No bad-air monitor-day in {data['year']}: no share to show.")
     bars = data["bars"]
     fig = _figure(name, 1.3 + 0.32 * len(bars))
     ax = fig.add_subplot()
@@ -348,7 +345,7 @@ def _accessible(svg: str, title: str, alt: str) -> str:
     if tag is None:
         raise ReportableError("the drawn chart has no svg element")
     opened = tag.group(0).replace(
-        "<svg ", '<svg role="img" aria-labelledby="chart-title chart-desc" ', 1
+        "<svg ", '<svg role="img" aria-labelledby="chart-title chart-desc" '
     )
     labels = f'\n <title id="chart-title">{escape(title)}</title>\n {desc_element(alt)}'
     return svg[: tag.start()] + opened + labels + svg[tag.end() :]

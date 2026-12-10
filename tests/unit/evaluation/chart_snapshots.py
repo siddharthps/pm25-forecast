@@ -16,24 +16,35 @@ import json
 import sys
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 import matplotlib
 
 from airwatch.evaluation import draw
-from tests.unit.evaluation.chart_fixtures import FILLED, PENDING, fresh
+from tests.unit.evaluation.chart_fixtures import EDGE, FILLED, PENDING, fresh
 
 SNAPSHOTS = Path(__file__).with_name("chart_snapshots.json")
 TABLES = {"filled": FILLED, "pending": PENDING}
 
 
+def fixture(key: str) -> tuple[str, dict[str, Any]]:
+    """The chart name and made-up data behind snapshot `key`."""
+    tag, label = key.split("/")
+    if tag == "edge":
+        name, build = EDGE[label]
+        return name, build()
+    return label, fresh(TABLES[tag], label)
+
+
 def checksum(key: str) -> str:
-    """The sha256 of fixture chart `key` (`filled/chart_models.json`) as drawn now."""
-    tag, name = key.split("/")
-    return hashlib.sha256(draw.draw(name, fresh(TABLES[tag], name))).hexdigest()
+    """The sha256 of fixture chart `key` (`filled/chart_models.json`, `edge/live-long`)."""
+    name, data = fixture(key)
+    return hashlib.sha256(draw.draw(name, data)).hexdigest()
 
 
 def keys() -> list[str]:
-    return [f"{tag}/{name}" for tag, table in TABLES.items() for name in table]
+    tables = [f"{tag}/{name}" for tag, table in TABLES.items() for name in table]
+    return [*tables, *(f"edge/{label}" for label in EDGE)]
 
 
 def stored_version() -> str:

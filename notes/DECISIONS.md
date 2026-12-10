@@ -1619,6 +1619,8 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   and their survivors, and the log keeps the list too. The known-number run on `handler.py`
   reproduced #235's 1,653 mutants and 44 `no tests` in 17 min; 2 more survivors than WSL's 31
   pass only on UTC, this entry's zone lesson again (#255).
+  *2026-12-10 UTC (#255, merged #258):* two watchdog tests move the process zone off UTC, and
+  the rerun on GitHub left WSL's 31 survivors, the two zone mutants killed.
 
 ---
 

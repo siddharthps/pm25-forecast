@@ -91,6 +91,8 @@ On 2026-12-09 UTC, #236's three (`drift_job.py`, `weekly.py`, `drill.py`; 723 mu
 them `main()`'s and `_real_store`'s `no tests`) 12 min, then 11 min.
 On 2026-12-09 UTC, on GitHub (#248): the whole list of 50 modules (13,594 mutants, 1,514 of them
 `no tests`) 128 min; `timeutil.py` alone about 9 min.
+On 2026-12-10 UTC, on GitHub: #255's one (`watchdog/handler.py`; 1,653 mutants, 31 survived)
+21 min; #240's one (`forecast/job.py`; the real edges tested, `no tests` 0, 25 survived) 32 min.
 A fixture shared by several tests (`scope="module"`) credits only the first test using it, so mutmut
 runs no other test on its mutants: keep fixtures per test in mutated modules' tests. A module
 fixture that runs none of the mutated code is safe: the watchdog tests' moto inbox (#245) left the

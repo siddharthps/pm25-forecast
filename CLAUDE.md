@@ -39,7 +39,9 @@ Every command, with how to run it: [DEVELOPMENT.md](DEVELOPMENT.md), imported he
   decision.
 - Nothing goes public before go-live: never set `PAGES_GO_LIVE` or start a Pages deploy unless
   the owner asks (D-025, D-036). The report at `/report/` stays switched off until the owner's
-  go after T28 (D-044). An agent-started `forecast.run --publish` also needs the owner's
+  go after T28 (D-044): never set `REPORT_LIVE` in `pages.yml` to `"true"`, nor open that PR
+  unasked (D-096). Merging any `pages.yml` or `site/` change redeploys the live page, since
+  `PAGES_GO_LIVE` is on. An agent-started `forecast.run --publish` also needs the owner's
   OK (it writes the real record and the public bucket); the scheduled run (T8) doesn't. So
   does `training.registry promote --apply`: it changes what the next daily run forecasts
   with, or stops it (D-066). So does `features.backfill --apply`: its rows are written once

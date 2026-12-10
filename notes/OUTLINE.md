@@ -52,7 +52,7 @@ and kept pending until their results exist: D-094 (the commands are in DEVELOPME
 
 Served at `siddharthps.github.io/pm25-forecast/report/` by the existing Pages deploy. The deploy
 is built and dry-run early but stays switched off until T28's write-up is in, and goes on only
-at the owner's go.
+at the owner's go. The switch, `REPORT_LIVE` in `pages.yml`, and the builder: D-096.
 
 ## The README
 

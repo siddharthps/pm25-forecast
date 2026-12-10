@@ -17,6 +17,7 @@ from tests.unit.devtools import test_comments
 
 ZENSICAL = ROOT / "zensical.toml"
 DOCS_PAGES = ("docs/index.md", "README.md", "DEVELOPMENT.md")
+PAGES_DRY_RUN = "pages_artifact build --out _site/pm25-forecast --report true"
 
 
 def _toml(path: Path) -> dict[str, Any]:
@@ -71,14 +72,16 @@ def test_ci_builds_the_docs_strictly_then_checks_links_offline() -> None:
     steps = workflow("ci.yml")["jobs"]["docs"]["steps"]
     runs = "\n".join(str(s.get("run", "")) for s in steps)
     assert "uv sync --frozen --group docs" in runs
-    assert "uv run --frozen zensical build --strict" in runs
+    assert PAGES_DRY_RUN in runs, "the strict build runs inside the Pages builder (#82)"
     lychee = [s for s in steps if str(s.get("uses", "")).startswith("lycheeverse/lychee-action@")]
     assert len(lychee) == 1
     inputs = lychee[0]["with"]
     assert re.fullmatch(r"v\d+\.\d+\.\d+", inputs["lycheeVersion"])
     args = inputs["args"]
-    for flag in ("--offline", "--include-fragments", "--index-files index.html", "site_build"):
+    for flag in ("--offline", "--include-fragments", "--index-files index.html"):
         assert flag in args, flag
+    assert "--root-dir ${{ github.workspace }}/_site" in args
+    assert args.split()[-1] == "_site"
     assert inputs.get("fail", True) is True
 
 
@@ -142,7 +145,7 @@ def _docs_runs() -> list[str]:
 def test_ci_draws_the_charts_before_the_build() -> None:
     runs = _docs_runs()
     draws = [k for k, run in enumerate(runs) if run.strip() == DRAW]
-    builds = [k for k, run in enumerate(runs) if run.strip() == BUILD]
+    builds = [k for k, run in enumerate(runs) if PAGES_DRY_RUN in run]
     assert len(draws) == 1
     assert len(builds) == 1
     assert draws[0] < builds[0]
@@ -154,7 +157,7 @@ def test_ci_proves_a_chart_not_drawn_fails_the_build() -> None:
     assert len(probe) == 1
     assert BUILD in probe[0]
     assert "chart_live.svg is not drawn" in probe[0]
-    assert runs.index(probe[0]) < next(k for k, r in enumerate(runs) if r.strip() == BUILD)
+    assert runs.index(probe[0]) < next(k for k, r in enumerate(runs) if PAGES_DRY_RUN in r)
 
 
 def test_the_chart_commands_have_their_home_in_development_md() -> None:

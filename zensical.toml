@@ -2,6 +2,7 @@
 site_name = "AirWatch"
 site_description = "Next-day PM2.5 forecasts for the Phoenix metro area, with an honest public track record"
 repo_url = "https://github.com/siddharthps/pm25-forecast"
+site_url = "https://siddharthps.github.io/pm25-forecast/report/"
 docs_dir = "docs"
 site_dir = "site_build"
 strict = true

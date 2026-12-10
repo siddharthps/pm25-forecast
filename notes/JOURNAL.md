@@ -5147,3 +5147,74 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
 5. **After T28, at the owner's go only:** one PR turns `REPORT_LIVE` on, with the page's link
    to `report/`, the nav's link back to `/pm25-forecast/`, and the report's trigger paths, and
    edits `test_the_report_stays_off_until_the_owners_go_after_t28` (D-096).
+
+## 2026-12-10 afternoon: T25 scoped (D-097), #278 and #279 merged (CST, about 13:10 to 16:10)
+
+- **Start:** the early-afternoon entry's Next 1, #31. No file holding 2025 results was opened;
+  no live forecast error was looked at (the coverage counts below are counts of days and
+  monitors only).
+
+### Done
+
+- **#31 scoped, the owner's choices one at a time (D-097):** all three baselines on the page now
+  (*against the agent's recommendation*, persistence and CAMS first); climatology from a frozen
+  2009–2024 table; baselines scored at publish time; one common set of monitor-days; a full
+  7-day rolling window restarting at each forecaster change; no chart library (own SVG);
+  `latest.json` version 3 with each monitor's place; a metro map with a Pinal inset; a
+  Playwright and axe check in CI. D-036 refined, D-087's public line superseded for
+  persistence. Split into #278 (T25a), #279 (T25b), #280 (T25c); #31 keeps the page.
+- **Premise corrected before deciding:** the brief said D-042 kept the scores private until
+  T25; D-042 records that option as rejected, and `history.json` has published scores since
+  November. Persistence's score beside the model was the private part.
+- **#278, the climatology table:** built by calling `baselines.climatology` on every monitor ×
+  every day of 2024 (a leap year: the 366 places), from the feature table joined to its AQS
+  labels as `run_cv` joins them; 22 s. It matched an independent ±15-day mean on 3 monitors ×
+  5 dates within 6e-15. Six planted mistakes failed the tests. mutmut (run 48628901046, then
+  WSL): 22 survivors, 4 after four tests and two simplifications; left: `"UTF-8"` and
+  `encoding=None` on an ASCII file. **PR #281** squash-merged as `09194b4` at 21:00 UTC on the
+  owner's go; #278 closed.
+- **#279, `track.json` and `latest.json` v3:** `forecast/track.py` (`city_day` is now chart
+  3's one definition, `charts.live` calls it), the job's step after `history.json` (a failure
+  held and raised after CAMS), version 3 with places. Eight planted mistakes failed the tests.
+- **The window rule, put to the owner on coverage counts only:** of 19 scored days (11-20 to
+  12-08, all persistence), the 6 before CAMS saves have no common monitor-day and the 13 since
+  have all 10. The owner chose that an empty day breaks the window (recommended), so
+  persistence's line starts on 12-02.
+- **A read-only build on the real bucket before the PR** (counts only, nothing uploaded) failed
+  first: 17 of 19 real scores predate #233's `method`. `track.method_of` reads a missing method
+  as persistence (`score.py`'s default; 17 of 17 are on persistence records); `charts.live` had
+  the same `KeyError` waiting for T29. Rerun: schema and scan pass, 19 days, 130 common
+  monitor-days, 7 rolling points (12-02 to 12-08, 70 monitor-days each); `latest.json` v3 for
+  12-11 passes with all 10 places.
+- **mutmut** (run 48648305487, then WSL on the final code): `track.py` 0 survivors. One real
+  gap killed: the failure's log line was matched as a substring, so an `XX`-wrapped message
+  passed. Left, equivalent or unchanged: `job.py`'s 25 fake-or-real edges (as at #240),
+  `charts.py`'s 5 `to_numpy(None)` and `schema()`'s package and encoding spellings,
+  `encode_public`'s `"UTF-8"`. **PR #282** squash-merged as `e15066b` at 21:58 UTC on the
+  owner's go; #279 closed. No Pages deploy (no `site/` change).
+- Core suite 2,257 passed; ruff, mypy strict and every hook pass.
+
+### Traps found
+
+- **Real records are older than the code's idea of them:** every test used today's score
+  format. Build a new reader of the private records on the real bucket, read-only, before its
+  first scheduled run.
+- **WSL's `mutants/` keeps non-Python files from an earlier run:** a stale copy of
+  `latest.schema.json` failed mutmut's first test run ("refused at version"). Clear
+  `~/pm25-mut/mutants` before a run on a branch that changes a schema or data file.
+- **A substring test on a log line passes mutmut's `XX` wrapping:** match the whole message.
+
+### Next
+
+1. **12-11 06:00 Chicago:** the first run publishing `track.json` and `latest.json` v3. Check
+   both files' schema, version and counts (19 to 20 days), not their errors.
+2. **#31, the page** (map, forecast-vs-actual, rolling MAE), checks first; then **#280**, the
+   browser check. CAMS credit per the Copernicus licence §5.1.2–5.1.3 ("Contains modified
+   Copernicus Atmosphere Monitoring Service information 2026" and the EC/ECMWF statement);
+   recheck the PDF Open-Meteo links. Then #32. Cut line 2026-12-16.
+3. **12-11 and 12-12:** the first score with persistence beside it, then the TCN's first score;
+   the TCN's first rolling point is 12-18 if CAMS misses no day. Check-in Saturday 12-12.
+4. **Monday 2026-12-14:** the first scheduled drift run (Part B); then #30's boxes, and #30
+   and #236 close together on the owner's OK.
+5. #79 (boxes 1, 4, 6) and #81 (box 4) wait on T27. #160 waits upstream.
+6. **After T28, at the owner's go only:** the `REPORT_LIVE` PR (D-096).

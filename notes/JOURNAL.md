@@ -4830,3 +4830,56 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
 4. **Monday 2026-12-14:** the first scheduled drift run; then #30 can close with #236.
 5. Then #81's timing box, #262, #80, #82, #31, #32 (the order the owner was given on
    2026-12-09). The cut line is 2026-12-16.
+
+## 2026-12-09 last: #79's guard merged (#265), charts 2 to 4 on a branch (CST, about 20:55 to 21:50)
+
+- **Start:** the late-night entry's Next 1, #79 with #81's guard. No file holding 2025 results
+  was opened; the CV reports were read for D-092's bad-air day counts (2019 to 2024).
+- **The guard, D-091** (owner's choice, the recommended option of four: a key, a code scan
+  alone, a switch, a separate file). `airwatch.evaluation.guard.TestRead` is the key; only
+  T27's script may create one. Without it the bootstrap refuses any 2025 row and
+  `results.write` refuses any filled test-period key, writing nothing. A scan test of `src/`
+  and `scripts/` fails on any other creator, and is shown to catch each form it looks for.
+  Seven planted mistakes caught; a property test on generated runs of days.
+- **PR #265**, squash-merged as `6de84d7` on the owner's go ("open the PR and merge when
+  green"). Refs #79 and #81, both open; their boxes 5 and 3 wait for the owner to tick.
+  mutmut on `guard.py`, `bootstrap.py` and `results.py` (GitHub, then WSL for the diffs,
+  5 min): one real survivor in the new code (the guard stepping into a non-dict) killed by a
+  new test, planted and caught; one equivalent removed by comparing years directly. The rest
+  equivalent, in unchanged lines (in `1b02a49`'s message).
+- **Charts 2 to 4, D-092** (owner's choices, each the recommended option, no result seen):
+  chart 2 by month with row counts and no interval (the owner asked about quarters: rejected,
+  the seasons cross quarter lines); chart 4 with the headline model and the three baselines,
+  counts on each bar; chart 3 as city means with the day's MAE and monitor count. Branch
+  `79-chart-writers` (`83aa261`): `airwatch.evaluation.charts`, hand-computed answers first,
+  two property tests, ten planted mistakes caught. mutmut on `charts.py` and `guard.py`
+  dispatched on GitHub; no PR yet.
+- **D-091 corrected on that branch:** the key's one creator is `airwatch.training.final_test`,
+  where SPEC § Structure places T27's script; #265 had named `evaluation.final_test`.
+- Core suite 2,026 pass locally on the chart branch (54 s); every hook, ruff and mypy pass.
+
+### Traps found
+
+- **Name a not-yet-written module from SPEC § Structure,** not from where its callers live:
+  the key's creator was first put in `evaluation/`, while SPEC places `final_test.py` in
+  `training/`.
+- **GitHub's mutmut log lists survivors, not their diffs:** `mutmut show` needs the WSL clone
+  (`~/pm25-mut`, its origin this repo; about 5 min for three modules).
+- **A count from a float ratio must be rounded:** 1/49 × 49 is 0.9999999999999999, so `int()`
+  gives 0. A test whose ratio comes out exact (2/3 × 3) can't tell the two apart.
+- **A guard walking a dict must step aside on a wrong type,** so the schema names the problem
+  instead of an `AttributeError`.
+
+### Next
+
+1. **#79's chart branch** (`79-chart-writers`): read its mutmut run (kill or explain every
+   survivor), then the owner's OK to open its PR. Then the live snapshot's writer, the `live`
+   keys and their intervals by forecaster (#79 box 6, #81 box 4), at the end of T29's window.
+   Never open a file with 2025 results.
+2. **The drill's relay, 2026-12-10 after 08:00 Chicago time**, then #236's boxes. Log in to AWS
+   fresh first.
+3. **12-11 and 12-12:** the first score with persistence beside it, then the TCN's first score.
+   The check-in is Saturday 2026-12-12 (#79 and #81 are its waypoints).
+4. **Monday 2026-12-14:** the first scheduled drift run; then #30 can close with #236.
+5. Then #81's timing box, #262, #80, #82, #31, #32 (the order the owner was given on
+   2026-12-09). The cut line is 2026-12-16.

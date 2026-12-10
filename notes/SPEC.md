@@ -160,7 +160,8 @@ pm25-forecast/                 new public repo (D-002, D-017); package name `air
 │   │                          schemas/
 │   ├── forecast/              run.py, job.py (the scheduled job's steps), record.py (conditional
 │   │                          write), publish.py, pointer.py (the model pointer, D-066), model.py
-│   │                          (the promoted model's forecast, D-084), schemas/ (D-036)
+│   │                          (the promoted model's forecast, D-084), track.py (the live record
+│   │                          against the three baselines, D-097), schemas/ (D-036)
 │   ├── monitoring/            compute.py (Prefect minutes ledger), score.py (daily scoring, D-042),
 │   │                          drift.py (the weekly drift rule), drift_calibrate.py (its frozen
 │   │                          thresholds), evidently_compat.py (Evidently on pandas 3.1; D-086),

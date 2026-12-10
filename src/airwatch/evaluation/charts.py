@@ -37,6 +37,7 @@ import pandas as pd
 
 from airwatch.errors import ReportableError
 from airwatch.evaluation.guard import TestRead, require_key
+from airwatch.forecast.track import city_day
 from airwatch.observations.metadata import TEST_YEAR
 from airwatch.training.cv import USG_AQI, score
 from airwatch.training.run_models import MODELS
@@ -114,10 +115,6 @@ def bad_air(rows: pd.DataFrame, headline: str, *, key: TestRead | None = None) -
     return {"year": TEST_YEAR, "usg_aqi": USG_AQI, "bad_air_days": days, "bars": bars}
 
 
-def _mean(values: list[float]) -> float | None:
-    return float(np.mean(values)) if values else None
-
-
 def live(scores: Sequence[dict[str, Any]], *, as_of: date) -> dict[str, Any]:
     """Chart 3's data: each scored day up to `as_of`, the city means and the day's MAE."""
     seen: set[str] = set()
@@ -128,19 +125,7 @@ def live(scores: Sequence[dict[str, Any]], *, as_of: date) -> dict[str, Any]:
     late = sum(date.fromisoformat(day) > as_of for day in seen)
     if late:
         raise ReportableError(f"chart_live: {late} days after {as_of.isoformat()}")
-    days = []
-    for s in sorted(scores, key=lambda s: str(s["forecast_date"])):
-        monitors = s["monitors"]
-        days.append(
-            {
-                "day": s["forecast_date"],
-                "method": s["method"],
-                "monitors": len(monitors),
-                "forecast_mean": _mean([m["forecast_ug_m3"] for m in monitors]),
-                "actual_mean": _mean([m["actual_ug_m3"] for m in monitors]),
-                "mae": s["city"]["mae_ug_m3"],
-            }
-        )
+    days = [city_day(s) for s in sorted(scores, key=lambda s: str(s["forecast_date"]))]
     return {"as_of": as_of.isoformat(), "days": days}
 
 

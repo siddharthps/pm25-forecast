@@ -2,14 +2,16 @@
 
 - `latest.json`: the newest forecast day. The city summary is the **highest monitor** (EPA's
   AQI TAD, p. 13); each monitor shows PM2.5 truncated to 1 decimal, its AQI, category and
-  standard colour, all from `airwatch.aqi`. Labelled preliminary (AirNow inputs, D-025).
+  standard colour, all from `airwatch.aqi`, and its place (`lat`, `lon`, from `sites.py`) for
+  the page's map: version 3 (D-097). Labelled preliminary (AirNow inputs, D-025).
   `forecaster` names who issued the day (its `method`) and what it does, in `names.py`'s words,
   so the page never describes one forecaster under another's numbers (#224).
 - `history.json`: every recorded day, newest first, rebuilt from the private records on each
   run. The records are the source of truth, so the history can't drift from them. A scored
   day (T10, D-042) also carries its `score`: each monitor's actual (truncated like the
   forecast, with its AQI) and error (forecast minus actual, from the unrounded values, to 2
-  decimals), and the city's MAE and bias.
+  decimals), and the city's MAE and bias. Still version 2: no place on a brief.
+- `track.json`: the live record against the baselines, built in `track.py` (D-097).
 
 Only derived values go public, never raw rows or the private records. Before any upload, the
 payload must pass a strict JSON schema (`schemas/`, no field outside the list) and a secret
@@ -40,13 +42,14 @@ from airwatch.aqi import (
 from airwatch.errors import ReportableError
 from airwatch.evaluation.names import DESCRIPTIONS, describe, display
 from airwatch.forecast.record import SCORE_PREFIX, Store
-from airwatch.observations.sites import SITE_NAMES
+from airwatch.observations.sites import SITE_COORDS, SITE_NAMES
 
 __all__ = [
     "HISTORY_KEY",
     "LATEST_KEY",
     "PublishRefusedError",
     "check_public",
+    "encode_public",
     "history_payload",
     "public_payload",
     "publish",
@@ -55,7 +58,8 @@ __all__ = [
 
 LATEST_KEY = "latest.json"
 HISTORY_KEY = "history.json"
-PUBLIC_VERSION = 2
+LATEST_VERSION = 3
+HISTORY_VERSION = 2
 RECORD_FILE = "/forecast.json"
 SCORE_FILE = "/score.json"
 
@@ -70,6 +74,12 @@ class PublishRefusedError(ReportableError):
     """A public payload failed its schema or the secret scan; nothing was written."""
 
 
+def _place(site_id: str) -> dict[str, float]:
+    """Where the monitor is, from sites.py (D-097: the map)."""
+    lat, lon = SITE_COORDS[site_id]
+    return {"lat": lat, "lon": lon}
+
+
 def _monitor(site_id: str, forecast_ug_m3: float) -> dict[str, Any]:
     pm25 = truncate_pm25(forecast_ug_m3)
     aqi = pm25_aqi(pm25)
@@ -77,6 +87,7 @@ def _monitor(site_id: str, forecast_ug_m3: float) -> dict[str, Any]:
     return {
         "site_id": site_id,
         "site_name": SITE_NAMES[site_id],
+        **_place(site_id),
         "pm25_ug_m3": pm25,
         "aqi": aqi,
         "category": category.name,
@@ -101,7 +112,7 @@ def _forecaster(method: str) -> dict[str, str] | None:
 def public_payload(record: dict[str, Any]) -> dict[str, Any]:
     """The public view of one record."""
     return {
-        "version": PUBLIC_VERSION,
+        "version": LATEST_VERSION,
         "forecast_date": record["forecast_date"],
         "issued_at_utc": record["issued_at_utc"],
         "method": record["method"],
@@ -112,7 +123,7 @@ def public_payload(record: dict[str, Any]) -> dict[str, Any]:
         "city": _city(record),
         "forecasts": [_monitor(f["site_id"], f["forecast_ug_m3"]) for f in record["forecasts"]],
         "no_forecast": [
-            {"site_id": m["site_id"], "site_name": SITE_NAMES[m["site_id"]]}
+            {"site_id": m["site_id"], "site_name": SITE_NAMES[m["site_id"]], **_place(m["site_id"])}
             for m in record["no_forecast"]
         ],
     }
@@ -168,7 +179,7 @@ def history_payload(
             day["score"] = _public_score(score)
         days.append(day)
     return {
-        "version": PUBLIC_VERSION,
+        "version": HISTORY_VERSION,
         "preliminary": True,
         "aqi_source": TAD_SOURCE,
         "days": days,
@@ -195,7 +206,8 @@ def check_public(payload: dict[str, Any], schema: str) -> None:
             raise PublishRefusedError(f"{schema}: secret scan matched a forbidden shape")
 
 
-def _encode(payload: dict[str, Any]) -> bytes:
+def encode_public(payload: dict[str, Any]) -> bytes:
+    """The public files' one byte format: sorted keys, 2-space indent, a final newline."""
     return (json.dumps(payload, indent=2, sort_keys=True) + "\n").encode("utf-8")
 
 
@@ -203,7 +215,7 @@ def publish(store: Store, record: dict[str, Any]) -> bool:
     """Write `latest.json` for `record`. True if written; False if unchanged or older."""
     payload = public_payload(record)
     check_public(payload, "latest")
-    data = _encode(payload)
+    data = encode_public(payload)
     current = store.get(LATEST_KEY)
     if current is not None:
         if current == data:
@@ -229,7 +241,7 @@ def publish_history(public: Store, private: Store) -> bool:
             scores[score["forecast_date"]] = score
     payload = history_payload(records, scores)
     check_public(payload, "history")
-    data = _encode(payload)
+    data = encode_public(payload)
     if public.get(HISTORY_KEY) == data:
         return False
     public.put(HISTORY_KEY, data)

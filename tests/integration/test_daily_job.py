@@ -20,12 +20,14 @@ import pytest
 from airwatch.config import Settings
 from airwatch.features.build import FEATURES_VERSION
 from airwatch.features.daily import daily_rows, decode_rows, rows_key
+from airwatch.forecast import job as job_module
 from airwatch.forecast.job import JobFailedError, daily_job
 from airwatch.forecast.model import ModelFallbackError
 from airwatch.forecast.pointer import POINTER_KEY, PointerError
-from airwatch.forecast.publish import HISTORY_KEY, LATEST_KEY
+from airwatch.forecast.publish import HISTORY_KEY, LATEST_KEY, PublishRefusedError, check_public
 from airwatch.forecast.record import record_key, score_key
 from airwatch.forecast.run import NoForecastError
+from airwatch.forecast.track import TRACK_KEY
 from airwatch.monitoring.compute import (
     MONTHLY_ALERT_MIN,
     MONTHLY_FREE_MIN,
@@ -644,3 +646,52 @@ def test_a_failing_model_issues_persistence_then_fails_after_scores_and_cams(
     assert object_versions(s3, PRIVATE, rows_key(TARGET)) == 1
     assert len(_ledger(s3)) == 1
     assert f"{TARGET}: model forecast failed (ModelForecastError)" in _messages(caplog)
+
+
+def test_the_t_plus_2_run_publishes_track_beside_history(s3: Any) -> None:
+    _job(s3, publish=True)
+    _later_job(s3, publish=True)
+    body = S3Store(s3, PUBLIC).get(TRACK_KEY)
+    assert body is not None
+    payload = json.loads(body)
+    check_public(payload, "track")
+    days = {d["day"]: d for d in payload["days"]}
+    assert days[SCORED_DAY.isoformat()]["monitors"] == len(SITES)
+    assert "2026-11-24" not in days
+
+
+def test_a_dry_run_publishes_no_track(s3: Any) -> None:
+    _job(s3, publish=False)
+    _later_job(s3, publish=False)
+    assert object_versions(s3, PUBLIC, TRACK_KEY) == 0
+
+
+def test_a_rerun_never_rewrites_an_unchanged_track(s3: Any) -> None:
+    _job(s3, publish=True)
+    _later_job(s3, publish=True)
+    versions = object_versions(s3, PUBLIC, TRACK_KEY)
+    _later_job(s3, publish=True)
+    assert object_versions(s3, PUBLIC, TRACK_KEY) == versions
+
+
+def test_a_track_failure_fails_the_run_after_cams_and_never_its_forecast(
+    s3: Any, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    _job(s3, publish=True)
+
+    def broken(*_a: Any, **_k: Any) -> bool:
+        raise PublishRefusedError("track schema: refused at (top)")
+
+    monkeypatch.setattr(job_module, "publish_track", broken)
+    with (
+        caplog.at_level(logging.ERROR, logger="airwatch"),
+        pytest.raises(PublishRefusedError, match="track schema"),
+    ):
+        _later_job(s3, publish=True)
+    assert object_versions(s3, PRIVATE, record_key(date(2026, 11, 24))) == 1
+    assert object_versions(s3, PRIVATE, score_key(SCORED_DAY)) == 1
+    assert object_versions(s3, PRIVATE, cams_key(date(2026, 11, 24))) == 1
+    history = json.loads(S3Store(s3, PUBLIC).get(HISTORY_KEY) or b"")
+    assert "score" in {d["forecast_date"]: d for d in history["days"]}["2026-11-21"]
+    assert len(_ledger(s3)) == 2
+    assert any("track.json failed (PublishRefusedError)" in r.getMessage() for r in caplog.records)

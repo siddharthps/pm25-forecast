@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "latest.json: the public forecast for one day (T7, D-036)",
+  "title": "latest.json: the public forecast for one day, each monitor with its place (T7, D-036, D-097)",
   "$comment": "allOf pins each method's forecaster to names.py's words (#224); test_publish keeps them equal",
   "type": "object",
   "allOf": [
@@ -65,7 +65,7 @@
     "no_forecast"
   ],
   "properties": {
-    "version": { "const": 2 },
+    "version": { "const": 3 },
     "forecast_date": { "$ref": "#/$defs/date" },
     "issued_at_utc": { "$ref": "#/$defs/utc" },
     "method": { "enum": ["lstm", "persistence", "tcn"] },
@@ -108,10 +108,12 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["site_id", "site_name"],
+        "required": ["site_id", "site_name", "lat", "lon"],
         "properties": {
           "site_id": { "$ref": "#/$defs/site_id" },
-          "site_name": { "$ref": "#/$defs/name" }
+          "site_name": { "$ref": "#/$defs/name" },
+          "lat": { "$ref": "#/$defs/lat" },
+          "lon": { "$ref": "#/$defs/lon" }
         }
       }
     }
@@ -125,6 +127,8 @@
     "site_id": { "type": "string", "pattern": "^\\d{9}$" },
     "name": { "type": "string", "minLength": 1, "maxLength": 80 },
     "color": { "type": "string", "pattern": "^#[0-9a-f]{6}$" },
+    "lat": { "type": "number", "minimum": -90, "maximum": 90 },
+    "lon": { "type": "number", "minimum": -180, "maximum": 180 },
     "category": {
       "enum": [
         "Good",
@@ -145,7 +149,9 @@
         "aqi",
         "category",
         "color",
-        "text_color"
+        "text_color",
+        "lat",
+        "lon"
       ],
       "properties": {
         "site_id": { "$ref": "#/$defs/site_id" },
@@ -154,7 +160,9 @@
         "aqi": { "type": "integer", "minimum": 0 },
         "category": { "$ref": "#/$defs/category" },
         "color": { "$ref": "#/$defs/color" },
-        "text_color": { "enum": ["#000000", "#ffffff"] }
+        "text_color": { "enum": ["#000000", "#ffffff"] },
+        "lat": { "$ref": "#/$defs/lat" },
+        "lon": { "$ref": "#/$defs/lon" }
       }
     }
   }

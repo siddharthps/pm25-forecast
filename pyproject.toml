@@ -240,6 +240,7 @@ only_mutate = [
     "src/airwatch/training/split.py",
     "src/airwatch/training/labels.py",
     "src/airwatch/training/baselines.py",
+    "src/airwatch/training/climatology_table.py",
     "src/airwatch/training/cv.py",
     "src/airwatch/training/run_cv.py",
     "src/airwatch/forecast/pointer.py",

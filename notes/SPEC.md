@@ -151,7 +151,8 @@ pm25-forecast/                 new public repo (D-002, D-017); package name `air
 │   │                          (mean ± SE, the paired tie, D-073), skew.py and airnow_gap.py (T22's
 │   │                          skews, D-077); final_test.py is a target (T27)
 │   ├── evaluation/            bootstrap.py (the block bootstrap, D-078), results.py (results.json
-│   │                          and chart 1 from the reports, D-080), names.py (each forecaster's
+│   │                          and chart 1 from the reports, D-080), guard.py (T27's key, D-091),
+│   │                          charts.py (charts 2 to 4's data, D-092), names.py (each forecaster's
 │   │                          prose and short name, #208; each daily forecaster's description
 │   │                          for the page, #224), schemas/
 │   ├── forecast/              run.py, job.py (the scheduled job's steps), record.py (conditional

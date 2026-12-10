@@ -2,7 +2,7 @@
 
 Without the key, the bootstrap refuses any 2025 row and `results.write` refuses any filled
 test-period key, writing nothing; with it, both let the values through. A scan of every module
-under `src/` and `scripts/` finds no creator of the key but `airwatch.evaluation.final_test`, and
+under `src/` and `scripts/` finds no creator of the key but `airwatch.training.final_test`, and
 the scan itself is shown to catch a planted creator in each form it looks for.
 """
 
@@ -45,7 +45,7 @@ def _span(first: date, n: int) -> list[date]:
 
 def test_the_test_year_is_d008s() -> None:
     assert TEST_YEAR == 2025
-    assert CREATOR == "airwatch.evaluation.final_test"
+    assert CREATOR == "airwatch.training.final_test"
 
 
 def test_the_bootstrap_refuses_test_year_rows_without_the_key() -> None:

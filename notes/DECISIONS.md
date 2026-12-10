@@ -3479,6 +3479,49 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   question to who writes that file).
 - **Status:** Active. 2026-12-09. Refines D-080 (who may write the test-period keys) and serves
   D-008 (**Frozen**, unchanged).
+  *Corrected 2026-12-09 (#79, the chart writers' branch):* the one creator is
+  `airwatch.training.final_test`, beside `final_fit.py`, where SPEC § Structure places T27's
+  script; `evaluation.final_test` was the implementer's slip, not the owner's choice.
+
+---
+
+## D-092 · 2026-12-09 · Charts 2 to 4's data: months with counts, four on bad air, city means live (#79)
+
+- **Decision (owner's choices, 2026-12-09, each the recommended option; no 2025 or live result
+  seen):** `airwatch.evaluation.charts` builds each declared chart's data (D-044) into
+  `results/`, in full precision, as chart 1's (D-080):
+  1. **Chart 2, error by month** (`chart_months.json`): for each month of 2025, the headline
+     model's and persistence's MAE and the month's row count (monitor-days); **no interval**.
+     A month without rows is kept, with nulls, so a gap shows as a gap.
+  2. **Chart 4, bad-air days** (`chart_bad_air.json`): recall on 2025's days rated
+     Unhealthy for Sensitive Groups or worse, for the headline model, persistence, climatology
+     and CAMS, each with its **counts** (days called, bad-air days). Recall and the day count
+     come from `training.cv.score`, the one home of D-009's rule.
+  3. **Chart 3, the live record** (`chart_live.json`): each scored day up to the snapshot's
+     date, the **city mean** of the issued forecast and of the actual over the monitors
+     scored that day, with the day's MAE (the score's own), its monitor count and its
+     `method`, so the persistence launch days are marked apart.
+  Charts 2 and 4 hold test-period values, so their builders need T27's key (D-091); every row
+  must be in 2025 and none blank. Chart 3 reads the daily scores (T10) and refuses a day past
+  the snapshot or a day twice. `charts.CHARTS` names the four files; a test ties each declared
+  chart to its writer.
+- **Facts:** a month is about four of D-045's seven-day blocks, a quarter about 13. Phoenix's
+  seasons cross quarter lines (winter burning about November to February, summer dust across
+  Q2 and Q3). In 2019 to 2024 there were 3 to 40 bad-air monitor-days a year, about 18
+  typical. Each live day has a forecast and an actual per monitor (10 monitors); the public
+  `history.json` already shows each monitor's actual and error and the city's MAE.
+- **Why:** months show the seasonal shape the chart exists for, the counts show how thin a
+  month is, and the year's interval (D-045) answers how sure; breakdowns stay descriptive.
+  With about 18 bad-air days, one day moves recall by about 6 points, so the counts are shown.
+  The headline model beside the three baselines is the bottom line's line-up, and the main
+  version, not the best-looking variant. A city mean reads as "forecast against what
+  happened"; the day's MAE beside it shows what a mean hides when errors cancel.
+- **Alternatives (offered, not chosen):** chart 2 with a monthly interval, by month without
+  counts, or by quarter with intervals (the owner asked about quarters; rejected for the
+  seasons above), or months with quarterly intervals beside; chart 4 with all six variants or
+  with persistence only; chart 3 as the highest monitor, as a daily MAE line, or one panel per
+  monitor.
+- **Status:** Active. 2026-12-09. Refines D-044 (charts 2 to 4's contents); serves D-091.
 
 ---
 

@@ -4883,3 +4883,37 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
 4. **Monday 2026-12-14:** the first scheduled drift run; then #30 can close with #236.
 5. Then #81's timing box, #262, #80, #82, #31, #32 (the order the owner was given on
    2026-12-09). The cut line is 2026-12-16.
+
+## 2026-12-09 last, continued: #267 and #266 merged, #81's timing box (CST, about 21:45 to 22:10)
+
+- **PR #266** (the records) squash-merged as `1d27583`; **PR #267** (charts 2 to 4's data,
+  D-092; D-091's creator corrected to `airwatch.training.final_test`) as `c5886ba`, both on the
+  owner's go. mutmut on `charts.py` and `guard.py` (GitHub and WSL agree, 17 survivors, all in
+  `charts.py`): six killed by a new test (a nested new folder written twice), six removed with
+  the code they mutated (a dead starting value; `ensure_ascii` and the encoding name), five
+  equivalent (`to_numpy(None)` on float columns); in `c9d173f`. `main` was merged into the
+  branch first; the merge changed none of its files.
+- **Boxes ticked on the owner's ask:** #79 box 5 and #81 box 3 (the guard, #265).
+- **#81's timing box:** one tiny run before the full one, on simulated data only (a gamma
+  draw, seed 7; the year's shape dated 2026, the same 365 days, so no key was needed):
+  - the test year's shape, 365 days × 10 monitors (3,650 rows): 100 resamples 0.011 s,
+    projected 1.1 s for 10,000; the full 10,000 took **0.07 s**, peak 61 MiB;
+  - the live window's, 14 days × 10 monitors (140 rows): under 0.01 s, peak 2 MiB.
+  The projection was about 15 times too high: the tiny run is mostly fixed cost. T27's three
+  comparisons take well under a second; no change to D-045's 10,000.
+
+### Traps found
+
+- **A tiny run's time scaled up overstates a vectorised job:** its fixed cost dominates. Time
+  the full run too once the tiny one shows it's safe.
+
+### Next
+
+1. **The drill's relay, 2026-12-10 after 08:00 Chicago time**, then #236's boxes. Log in to AWS
+   fresh first.
+2. **12-11 and 12-12:** the first score with persistence beside it, then the TCN's first score.
+   The check-in is Saturday 2026-12-12 (#79 and #81 are its waypoints).
+3. **Monday 2026-12-14:** the first scheduled drift run; then #30 can close with #236.
+4. Then #262, #80 (the four charts drawn at build time, now that their data's shape is set),
+   #82, #31, #32. The cut line is 2026-12-16. #79's boxes 1, 4 and 6 and #81's box 4 close at
+   T27 and T29.

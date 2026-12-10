@@ -68,16 +68,14 @@ class JobOutcome:
     rows: DayOutcome | None = None
 
 
-def _real_s3(settings: Settings) -> Any:  # pragma: no cover  (real AWS only)
+def _real_s3(settings: Settings) -> Any:
     import boto3  # noqa: PLC0415
 
     session = boto3.Session(profile_name=settings.aws_profile, region_name=settings.aws_region)
     return session.client("s3")
 
 
-def _real_fetch(
-    settings: Settings, stack: ExitStack, sites: Iterable[str]
-) -> FetchDay:  # pragma: no cover
+def _real_fetch(settings: Settings, stack: ExitStack, sites: Iterable[str]) -> FetchDay:
     import httpx  # noqa: PLC0415
 
     from airwatch.observations.airnow import fetch_local_day  # noqa: PLC0415
@@ -87,9 +85,7 @@ def _real_fetch(
     return lambda d: fetch_local_day(client, d, settings.city_tz, wanted)
 
 
-def _real_cams(
-    settings: Settings, stack: ExitStack, now: Callable[[], datetime]
-) -> FetchCams:  # pragma: no cover  (real Open-Meteo only)
+def _real_cams(settings: Settings, stack: ExitStack, now: Callable[[], datetime]) -> FetchCams:
     import httpx  # noqa: PLC0415
 
     from airwatch.weather.cams import CamsQuery, fetch_live  # noqa: PLC0415
@@ -100,9 +96,7 @@ def _real_cams(
     )
 
 
-def _real_gfs(
-    stack: ExitStack, now: Callable[[], datetime]
-) -> FetchWeather:  # pragma: no cover  (real Open-Meteo only)
+def _real_gfs(stack: ExitStack, now: Callable[[], datetime]) -> FetchWeather:
     import httpx  # noqa: PLC0415
 
     from airwatch.weather.openmeteo import Query, Source, fetch_live  # noqa: PLC0415

@@ -4778,3 +4778,55 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
    score. The check-in is Saturday 2026-12-12.
 3. **Monday 2026-12-14:** the first scheduled drift run, as the evening entry's Next 4.
 4. Fill-ins: #249. The cut line is 2026-12-16.
+
+## 2026-12-09 late night: #249 closed, #201's code merged, #262 opened (CST, about 19:40 to 20:55)
+
+- **Start:** the night entry's Next 4, #249; then the owner's picks, #160 and #201.
+- **Files checked first:** D-048's status and DEVELOPMENT.md's mutmut timings brought up to date
+  for #255 and #240 on the night entry's records branch (#259, merged as `5ac4f91`).
+- **PR #261**, squash-merged as `e51426f`, closed #249: `biome migrate` (the pinned 2.6.8)
+  wrote `"preset": "recommended"` for `rules.recommended`. The same 181 rules are on before and
+  after (`biome rage --linter`); five planted mistakes in `app.js` gave the same five findings.
+- **#160 kept waiting** (owner's choice, the recommended option): pytest-xdist 3.8.0 is still
+  the latest release, and its release request (#1407) is open. Under `loadfile` (D-085) groups
+  don't apply anyway; D-069's status line says so.
+- **PR #263**, squash-merged as `be25fae`; #201 stays open on box 1 (owner's choice, the
+  recommended option: the code now, the files at the next rerun of the six):
+  - `cv.cross_validate_keeping_forecasts` also returns every exam row's forecasts, built only
+    when asked; `cv.rescore` scores them again exactly. `run_models` writes
+    `<model>_forecasts.parquet` beside the report, refusing a non-CV day before any file, and
+    the MLflow run logs it. `evaluate` returns an `Evaluation` (summary, inner, forecasts).
+  - The known-number test re-scores the saved file to the report's folds, CAMS rows and means
+    exactly. Seven planted mistakes each failed a test.
+  - mutmut on `cv.py` and `run_models.py` (GitHub, 13 min a run): 38 survivors, then 32 after
+    three new checks; the rest explained in #263's body.
+- **Opened #262** (owner's OK, fill-in, milestone C): `test_cv_leakage`'s fold property failed
+  in 2 of 6 full runs with coverage, and passed alone. Per-example times match `main`'s.
+
+### Traps found
+
+- **A new output made a contract stricter:** building the kept table in every CV call needed
+  `site_id`, and the leakage properties call `cross_validate` on bare tables. Build an extra
+  output only when asked, so the old calls keep their contract.
+- **A derandomized property that fails only sometimes is timing:** the same examples run every
+  time, so a logic failure would be steady. Save the full output of every run, or the message is
+  lost (#262).
+- **pandas hides a parquet index column on reading,** even with `use_pandas_metadata=False`:
+  checking it needs pyarrow, which mypy treats as untyped here.
+- **A sed plant with a stray expression broke the file:** a collection error is not a kill.
+  Check the plant's diff before reading the result.
+
+### Next
+
+1. **#79 and #81's guards, in a fresh session:** one mechanism so that only T27's single test
+   read writes 2025 values into `results.json` (#79 box 5) and runs the bootstrap on 2025 (#81
+   box 3), with a test that fails otherwise. It starts with a decision on how the guard works.
+   Then #79's writers for charts 2 to 4 and the live snapshot, on test data only. Never open a
+   file with 2025 results.
+2. **The drill's relay, 2026-12-10 after 08:00 Chicago time**, then #236's boxes. Log in to AWS
+   fresh first.
+3. **12-11 and 12-12:** the first score with persistence beside it, then the TCN's first score.
+   The check-in is Saturday 2026-12-12 (#79 and #81 are its waypoints).
+4. **Monday 2026-12-14:** the first scheduled drift run; then #30 can close with #236.
+5. Then #81's timing box, #262, #80, #82, #31, #32 (the order the owner was given on
+   2026-12-09). The cut line is 2026-12-16.

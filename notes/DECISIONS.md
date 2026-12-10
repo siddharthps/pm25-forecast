@@ -2433,6 +2433,9 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 - **Status:** Active. 2026-12-02. Refines D-035.
   *2026-12-08 (D-085):* the suite distributes with `loadfile` meanwhile; the hook and the
   strict xfail stay, and a release that applies groups means measuring the modes again.
+  *2026-12-09 (#160, owner's choice, the recommended option):* keep waiting. pytest-xdist
+  3.8.0 is still the latest release and the release request (pytest-dev/pytest-xdist#1407) is
+  open; groups don't apply under `loadfile` either, so nothing waits on them meanwhile.
 
 ---
 

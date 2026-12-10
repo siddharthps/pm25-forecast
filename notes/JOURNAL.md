@@ -4962,3 +4962,43 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
    The check-in is Saturday 2026-12-12 (#79 and #81 are its waypoints).
 3. **Monday 2026-12-14:** the first scheduled drift run; then #30 can close with #236.
 4. Then #262, #80, #82, #31, #32. The cut line is 2026-12-16.
+
+## 2026-12-10 late morning: #270, #271 merged, #212 closed, #262 (D-093) (CST, 09:40 to 10:40)
+
+### Done
+
+- **#270 and #271 merged** (owner's go), CI green on each head: #270 at 15:42 UTC closed #201;
+  #271 at 15:47 UTC after `main` was merged in (the merge changed none of its files). #270
+  also brought `DEVELOPMENT.md`'s forest CV time to "40 min to 1.5 h" (42 min on 2026-12-10).
+- **GitHub's status** (owner's question): "All Systems Operational", no incidents, 15:50 UTC.
+- **#212 closed** (owner's OK, 15:51 UTC): box 4 ticked from the journal's evidence (the
+  2026-12-08 and 12-09 dry runs, the promotion on the owner's OK, 12-09's run the first
+  `--publish`, 12-10's and 12-11's records clean). It should have closed with #29 on 12-09.
+- **#236's box 4 ticked** (owner's ask): the first report is D-023's local save of 2026-12-09
+  (Part A), and the drill relayed this morning. Only box 6 (#30's boxes) is open; it waits on
+  Monday's first scheduled report (Part B), then #30 and #236 close together.
+- **#262** (PR #272): caught on the first full-suite run with coverage on 12 workers:
+  `FlakyFailure` around `DeadlineExceeded`, one example 257.72 ms against the default 200 ms,
+  193.22 ms on replay. Owner's choice (recommended): `deadline=None` on that property, **D-093**
+  (refines D-060, whose Status says so), and a guard test, written first and failing before
+  the fix. Box 3: ten full-suite runs with coverage on 12 workers, 0 of 10 failed (2,028
+  passed each, 82 to 100 s).
+- **#160** stays as it is: it waits on pytest and xdist upstream.
+
+### Traps found
+
+- **Switching branches while a background suite runs changes the files it tests:** the
+  records went in a separate worktree while #262's ten runs used the working folder.
+- **Rewrapping one Markdown line at a time pushed the overflow down a line each time:**
+  rewrap the whole paragraph in one edit.
+
+### Next
+
+1. **#80** (the four charts drawn at build time), in a fresh session, then #82, #31, #32. The
+   owner expects time for all of them unless something major breaks; the cut line is
+   2026-12-16.
+2. **12-11 and 12-12:** the first score with persistence beside it, then the TCN's first score.
+   The check-in is Saturday 2026-12-12.
+3. **Monday 2026-12-14:** the first scheduled drift run (Part B); then #30's boxes against the
+   evidence, and #30 and #236 close together on the owner's OK.
+4. #79 (boxes 1, 4, 6) and #81 (box 4) wait on T27; #160 waits upstream.

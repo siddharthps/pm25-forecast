@@ -5,7 +5,8 @@ means the model is better. Days are calendar days from the first date to the las
 circle; each resample draws blocks of seven consecutive days from it, keeping every monitor on a
 drawn day together, until the window's length is filled. A day without rows adds none. The
 interval is the resamples' percentile interval, and the verdict reads only that interval against
-zero. Reported only: nothing here chooses a model.
+zero. Reported only: nothing here chooses a model. A row dated in the 2025 test year needs T27's
+key (D-008, D-091), so only the single test read can bootstrap on it.
 """
 
 import math
@@ -18,6 +19,8 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
 from airwatch.errors import ReportableError
+from airwatch.evaluation.guard import TestRead, require_key
+from airwatch.observations.metadata import TEST_YEAR
 
 __all__ = [
     "BLOCK_DAYS",
@@ -69,16 +72,19 @@ def block_days(n_days: int, resamples: int, seed: int) -> NDArray[np.int64]:
     return days.reshape(resamples, blocks * BLOCK_DAYS)[:, :n_days].astype(np.int64)
 
 
-def mae_gap_interval(
+def mae_gap_interval(  # noqa: PLR0913  (the rows, the D-045 parameters, and T27's key)
     dates: Sequence[date],
     baseline_error: ArrayLike,
     model_error: ArrayLike,
     *,
     resamples: int = RESAMPLES,
     seed: int = SEED,
+    key: TestRead | None = None,
 ) -> GapInterval:
     """The gap, its percentile interval over `resamples` block resamples, and the verdict."""
     days = np.asarray(dates, dtype="datetime64[D]")
+    years = days.astype("datetime64[Y]").astype(np.int64) + 1970
+    require_key("bootstrap", int((years == TEST_YEAR).sum()), key)
     baseline = np.asarray(baseline_error, dtype=np.float64)
     model = np.asarray(model_error, dtype=np.float64)
     if not len(days) == len(baseline) == len(model):

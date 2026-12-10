@@ -2923,6 +2923,8 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   too, scored on CAMS's rows; a variant report without them is refused.
   *Refined 2026-12-06 (#29, D-081):* `headline.model` and `headline.reason` are written from
   the CV reports by T23's rule; the rest of `headline` stays null until T27.
+  *Refined 2026-12-09 (#79, D-091):* `write` also refuses a filled test-period key without
+  T27's key, so widening the schema at T27 opens it to T27 alone.
 
 ---
 
@@ -3447,6 +3449,36 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   core job's slowest about 94 s, so 1.45× is about 137 s: the limit would still rise a
   little, and the ruleset gains a check); that job and both limits set by this rule.
 - **Status:** Active. 2026-12-09 UTC. Supersedes D-070; refines D-046.
+
+---
+
+## D-091 · 2026-12-09 · T27's key: only the single test read touches 2025 (#79, #81)
+
+- **Decision (owner's choice, 2026-12-09, the recommended option):** a key object,
+  `airwatch.evaluation.guard.TestRead`, that only `airwatch.evaluation.final_test` (T27) creates,
+  after its freeze flag and one-time marker. Without it:
+  - the bootstrap (`mae_gap_interval`) refuses any row dated in the test year (`TEST_YEAR`);
+  - `results.write` refuses any filled test-period key (`headline.test_mae`,
+    `headline.skill_vs_persistence`, every leaf of `test_vs`), before the schema check, and
+    writes nothing.
+  The refusal is a `TestPeriodError` naming the place and the count, never a value. A scan test
+  reads every module under `src/` and `scripts/` and fails if any file but `final_test.py` calls
+  `TestRead` (directly, by attribute or through `__new__`) or imports it under another name; the
+  scan is shown to catch each of those forms. Only an exact `TestRead` passes, not a subclass.
+  The schema's null-only test-period keys (D-080) stay as a second wall until T27 widens them.
+  #79's chart writers take the same key for any test-period values they carry.
+- **Facts:** before this, the schema was the only guard on `results.json`, and T27 has to widen
+  it; the bootstrap never looked at its dates. `split.require_dev` already keeps 2025 out of
+  training and CV.
+- **Why:** the key checks both what (a 2025 date, a filled test key) and who (one creator), so a
+  mistaken call fails at run time and a mistaken creator fails in CI. T29's live snapshot (2026
+  dates) still runs the bootstrap without it. It stops mistakes, not intent.
+- **Alternatives (offered, not chosen):** a code scan alone (blind to dates, and it would block
+  T29's live bootstrap); a switch, an environment variable or flag file (once on, every path
+  passes, and a test can set it); a separate test-read file merged by `results.py` (moves the
+  question to who writes that file).
+- **Status:** Active. 2026-12-09. Refines D-080 (who may write the test-period keys) and serves
+  D-008 (**Frozen**, unchanged).
 
 ---
 

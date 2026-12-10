@@ -19,8 +19,10 @@ from airwatch.training.cv import (
     MissingForecastError,
     cross_validate,
     cross_validate_also_on,
+    cross_validate_keeping_forecasts,
     exam_mask,
     fold_means,
+    rescore,
     score,
 )
 from airwatch.training.split import TestYearError
@@ -313,3 +315,122 @@ def test_no_subset_rows_give_an_empty_subset_table_with_its_columns() -> None:
     assert len(main) == 1
     assert subset.empty
     assert list(subset.columns) == list(RESULT_COLUMNS)
+
+
+FOLDS = pd.concat(
+    [
+        CAMS,
+        table(
+            [
+                (A, date(2021, 3, 1), 12.0, 10.0),
+                (B, date(2021, 3, 1), 8.0, 9.0),
+                (A, date(2023, 5, 1), 30.0, 25.0),
+                (B, date(2023, 5, 1), 60.0, 20.0),
+            ]
+        ).assign(cams_mean=[13.0, np.nan, 28.0, 70.0]),
+    ],
+    ignore_index=True,
+)
+
+
+def _kept(rows: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    return cross_validate_keeping_forecasts(
+        rows,
+        {"persistence": persistence, "level": level},
+        subset=("cams_mean",),
+        extra={"cams": cams},
+    )
+
+
+def test_the_kept_forecasts_are_the_ones_scored_worked_out_by_hand() -> None:
+    """#201: 2019's exam rows, level's training mean 9.0, CAMS only where it has a mean."""
+    *_, forecasts = _kept(CAMS)
+    expected = pd.DataFrame(
+        {
+            "fold": [2019] * 4,
+            "site_id": [A, A, B, B],
+            "target_day": [date(2019, 1, 1), date(2019, 1, 2), date(2019, 1, 1), date(2019, 1, 2)],
+            "label": [10.0, 20.0, 30.0, 40.0],
+            "persistence": [12.0, 15.0, 30.0, 50.0],
+            "level": [9.0] * 4,
+            "cams": [11.0, np.nan, 29.0, 41.0],
+            "in_subset": [True, False, True, True],
+        }
+    )
+    pd.testing.assert_frame_equal(forecasts, expected)
+
+
+def test_keeping_the_forecasts_changes_no_score() -> None:
+    main, subset, _ = _kept(FOLDS)
+    expected = cross_validate_also_on(
+        FOLDS,
+        {"persistence": persistence, "level": level},
+        subset=("cams_mean",),
+        extra={"cams": cams},
+    )
+    pd.testing.assert_frame_equal(main, expected[0])
+    pd.testing.assert_frame_equal(subset, expected[1])
+
+
+def test_rescoring_the_kept_forecasts_reproduces_every_score_exactly() -> None:
+    """The known-number check: three folds, each with subset rows, scored again from the table."""
+    main, subset, forecasts = _kept(FOLDS)
+    assert sorted(set(subset["fold"])) == [2019, 2021, 2023]
+    again = rescore(forecasts, ("persistence", "level"), extra=("cams",))
+    pd.testing.assert_frame_equal(again[0], main)
+    pd.testing.assert_frame_equal(again[1], subset)
+
+
+def test_a_rescore_on_rows_with_no_subset_gives_an_empty_subset_table() -> None:
+    main, subset, forecasts = cross_validate_keeping_forecasts(HAND, {"persistence": persistence})
+    assert forecasts["in_subset"].dtype == bool
+    assert not forecasts["in_subset"].any()
+    again = rescore(forecasts, ("persistence",))
+    pd.testing.assert_frame_equal(again[0], main)
+    assert again[1].empty
+    assert list(again[1].columns) == list(RESULT_COLUMNS)
+    assert subset.empty
+
+
+def test_no_exam_rows_keep_an_empty_forecast_table_with_its_columns() -> None:
+    *_, forecasts = _kept(CAMS.assign(label=np.nan))
+    assert forecasts.empty
+    assert list(forecasts.columns) == [
+        "fold",
+        "site_id",
+        "target_day",
+        "label",
+        "persistence",
+        "level",
+        "cams",
+        "in_subset",
+    ]
+
+
+def test_rescoring_an_empty_kept_table_gives_both_tables_with_their_columns() -> None:
+    *_, forecasts = _kept(CAMS.assign(label=np.nan))
+    main, subset = rescore(forecasts, ("persistence", "level"), extra=("cams",))
+    assert main.empty
+    assert subset.empty
+    assert list(main.columns) == list(RESULT_COLUMNS)
+    assert list(subset.columns) == list(RESULT_COLUMNS)
+
+
+@pytest.mark.parametrize("name", ["fold", "site_id", "target_day", "label", "in_subset"])
+def test_a_forecast_named_like_a_kept_column_is_refused(name: str) -> None:
+    with pytest.raises(ValueError, match=rf"^a forecast can't be named {name}$"):
+        cross_validate_keeping_forecasts(CAMS, {"persistence": persistence, name: level})
+    with pytest.raises(ValueError, match=rf"^a forecast can't be named {name}$"):
+        cross_validate_keeping_forecasts(
+            CAMS, {"persistence": persistence}, subset=("cams_mean",), extra={name: cams}
+        )
+
+
+def test_an_extra_named_like_a_forecaster_is_refused() -> None:
+    with pytest.raises(ValueError, match=r"^level is both a forecast and an extra$"):
+        cross_validate_keeping_forecasts(
+            CAMS,
+            {"persistence": persistence, "level": level},
+            subset=("cams_mean",),
+            extra={"level": cams},
+        )

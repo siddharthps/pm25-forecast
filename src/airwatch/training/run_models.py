@@ -5,8 +5,9 @@ only, cut at the period's end), then scores one tuned model next to persistence 
 2019-2024 folds (D-065), and scores the same forecasts again on CAMS's rows (the exam rows with a
 CAMS daily mean, 2022-2024) beside persistence and CAMS there (D-065's CAMS table, #196). Each
 outer year's setting is chosen on the three years before it
-(D-072). The report (each year's MAE and choice, every inner score; no 2025 number) goes to
-`data/reports/cv/`, and one MLflow run in the `pm25-cv` experiment holds the same (D-066). The
+(D-072). The report (each year's MAE and choice, every inner score; no 2025 number) and every
+exam row's forecasts (`<model>_forecasts.parquet`, #201: re-scored on any rows by `cv.rescore`)
+go to `data/reports/cv/`, and one MLflow run in the `pm25-cv` experiment holds the same (D-066). The
 LSTM and the TCN read their windows from the table's inputs, never its labels (D-075, D-076);
 their runs also record the CPU seconds of every process, for the GPU question on #26.
 MLflow is imported inside the functions that log, as the tests do (2.4 s per import, #23).
@@ -24,7 +25,7 @@ import time
 from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 import boto3
 import pandas as pd
@@ -36,7 +37,7 @@ from airwatch.logutil import configure
 from airwatch.observations.sites import TRAINING_SITES
 from airwatch.storage import S3Store
 from airwatch.training.baselines import cams, persistence
-from airwatch.training.cv import cross_validate_also_on, fold_means
+from airwatch.training.cv import cross_validate_keeping_forecasts, fold_means
 from airwatch.training.models import FEATURES, SEED
 from airwatch.training.run_cv import REPORT_DIR, load_cams, load_labels, to_json
 from airwatch.training.selection import mean_se
@@ -50,6 +51,7 @@ from airwatch.training.sequence import (
     THREADS,
     inputs_from,
 )
+from airwatch.training.split import require_dev
 from airwatch.training.tuning import (
     BOOST_COLUMNS,
     BOOST_RATE,
@@ -64,7 +66,7 @@ from airwatch.training.tuning import (
     tuned_xgb,
 )
 
-__all__ = ["FIXED", "MODELS", "evaluate", "log_run", "parse_args", "save_report"]
+__all__ = ["FIXED", "MODELS", "Evaluation", "evaluate", "log_run", "parse_args", "save_report"]
 
 log = logging.getLogger(__name__)
 
@@ -116,12 +118,20 @@ FIXED: Mapping[str, Mapping[str, Any]] = {
 }
 
 
-def evaluate(table: pd.DataFrame, name: str, tuned: Tuned) -> tuple[dict[str, Any], pd.DataFrame]:
+class Evaluation(NamedTuple):
+    """One model's CV run: the summary, the inner scores, every exam row's forecasts (#201)."""
+
+    summary: dict[str, Any]
+    inner: pd.DataFrame
+    forecasts: pd.DataFrame
+
+
+def evaluate(table: pd.DataFrame, name: str, tuned: Tuned) -> Evaluation:
     """Score `tuned` next to persistence on every fold, and on CAMS's rows beside CAMS. Returns
-    the summary and the inner scores."""
+    the summary, the inner scores and every exam row's forecasts (#201)."""
     if "cams_mean" not in table.columns:
         raise ReportableError("the run table has no cams_mean column (D-065, #196)")
-    results, on_cams = cross_validate_also_on(
+    results, on_cams, forecasts = cross_validate_keeping_forecasts(
         table,
         {"persistence": persistence, name: tuned},
         subset=("cams_mean",),
@@ -149,7 +159,7 @@ def evaluate(table: pd.DataFrame, name: str, tuned: Tuned) -> tuple[dict[str, An
             "means": {str(k): v for k, v in fold_means(on_cams).to_dict("index").items()},
         },
     }
-    return summary, tuned.inner
+    return Evaluation(summary, tuned.inner, forecasts)
 
 
 def _markdown(summary: dict[str, Any]) -> str:
@@ -177,8 +187,11 @@ def _markdown(summary: dict[str, Any]) -> str:
     return "\n".join([*lines, ""])
 
 
-def save_report(summary: dict[str, Any], inner: pd.DataFrame, report_dir: Path) -> list[Path]:
-    """`<model>.json`, `<model>.md` and `<model>_inner.csv` in `report_dir`, UTF-8 with LF ends."""
+def save_report(evaluation: Evaluation, report_dir: Path) -> list[Path]:
+    """`<model>.json`, `<model>.md` and `<model>_inner.csv` (UTF-8, LF ends) and
+    `<model>_forecasts.parquet` in `report_dir`; a forecast for a non-CV day writes nothing."""
+    summary, inner, forecasts = evaluation
+    require_dev(forecasts["target_day"])
     report_dir.mkdir(parents=True, exist_ok=True)
     name = summary["model"]
     paths = [
@@ -189,12 +202,13 @@ def save_report(summary: dict[str, Any], inner: pd.DataFrame, report_dir: Path) 
     texts = [to_json(summary), _markdown(summary), inner.to_csv(index=False, lineterminator="\n")]
     for path, text in zip(paths, texts, strict=True):
         path.write_bytes(text.encode("utf-8"))
-    return paths
+    kept = report_dir / f"{name}_forecasts.parquet"
+    forecasts.to_parquet(kept, index=False)
+    return [*paths, kept]
 
 
 def log_run(
-    summary: dict[str, Any],
-    inner: pd.DataFrame,
+    evaluation: Evaluation,
     *,
     db: Path,
     artifacts: str,
@@ -206,6 +220,7 @@ def log_run(
     from airwatch.training import tracking  # noqa: PLC0415
 
     tracking.start(db, artifacts)
+    summary = evaluation.summary
     name = summary["model"]
     with mlflow.start_run(run_name=name) as run:
         mlflow.log_params(
@@ -238,7 +253,7 @@ def log_run(
             if key in summary:
                 mlflow.log_metric(key, summary[key])
         with tempfile.TemporaryDirectory() as tmp:
-            for path in save_report(summary, inner, Path(tmp)):
+            for path in save_report(evaluation, Path(tmp)):
                 mlflow.log_artifact(str(path))
     return str(run.info.run_id)
 
@@ -266,13 +281,13 @@ def main(argv: Sequence[str] | None = None) -> int:  # pragma: no cover  (real e
         load_cams(store, TRAINING_SITES, settings.city_tz), on=["site_id", "target_day"], how="left"
     )
     tuned = MODELS[args.model](table)
-    summary, inner = evaluate(table, args.model, tuned)
+    evaluation = evaluate(table, args.model, tuned)
+    summary = evaluation.summary
     summary["seconds"] = time.perf_counter() - started
     summary["cpu_seconds"] = time.process_time() - cpu_started + tuned.worker_cpu
-    save_report(summary, inner, REPORT_DIR)
+    save_report(evaluation, REPORT_DIR)
     run_id = log_run(
-        summary,
-        inner,
+        evaluation,
         db=tracking.DB_PATH,
         artifacts=tracking.artifact_location(settings.data_bucket),
         fixed=FIXED[args.model],

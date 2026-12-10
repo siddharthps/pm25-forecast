@@ -967,6 +967,41 @@ def test_the_target_day_is_chicagos_whatever_the_process_zone() -> None:
         assert wd.target_day(datetime(2026, 11, 21, 14, tzinfo=UTC)) == date(2026, 11, 22)
 
 
+@pytest.mark.skipif(not CAN_MOVE_ZONE, reason=SKIP_REASON)
+def test_the_scheduled_time_stays_utc_whatever_the_process_zone() -> None:
+    """#255: on a UTC machine, as CI's, a dropped zone (the machine's own) would read as UTC."""
+    with process_zone("Asia/Kolkata"):
+        got = wd._scheduled_time({"scheduled_time": AT_0800})
+    assert got.isoformat() == "2026-11-21T14:00:00+00:00"
+
+
+@pytest.mark.skipif(not CAN_MOVE_ZONE, reason=SKIP_REASON)
+def test_the_issue_lookup_asks_from_the_utc_moment_whatever_the_process_zone() -> None:
+    """#255: the `since` GitHub reads ends in Z, so the time before it must be UTC's."""
+    urls: list[str] = []
+
+    def get(url: str, _headers: Mapping[str, str]) -> tuple[int, bytes]:
+        urls.append(url)
+        return 200, b"[]"
+
+    config = wd.Config(
+        data_bucket=BUCKET,
+        topic_arn="arn:aws:sns:us-east-2:000000000000:alerts",
+        prefect_key_parameter=PARAM,
+        prefect_api_url=API,
+        deployment_id=DEPLOYMENT,
+        github_token_parameter=GH_PARAM,
+        github_repo=REPO,
+        lock_workflow=WORKFLOW,
+        issues_token_parameter=ISSUES_PARAM,
+    )
+    since = datetime(2026, 12, 14, 13, 55, 30, tzinfo=UTC)
+    with process_zone("Asia/Kolkata"):
+        assert wd._find_issue(config, get, {}, "k", since) is None
+    [url] = urls
+    assert "&since=2026-12-14T13:55:30Z&" in url
+
+
 def test_an_aws_error_without_an_error_block_is_reraised_by_its_type() -> None:
     bare = ClientError({}, "PutObject")
     assert wd._kind(bare) == "ClientError"

@@ -2139,7 +2139,7 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 - **Alternatives (offered, not chosen):** a Hypothesis profile with no deadline loaded only
   inside mutmut's copy (leaves the same flake possible on a busy CI runner); no deadline in the
   default profile for every property test (broader than the evidence).
-- **Status:** Active. 2026-11-25.
+- **Status:** Active. 2026-11-25. Refined by D-093 (the CV fold-leakage property too, #262).
 
 ---
 
@@ -3522,6 +3522,31 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   with persistence only; chart 3 as the highest monitor, as a daily MAE line, or one panel per
   monitor.
 - **Status:** Active. 2026-12-09. Refines D-044 (charts 2 to 4's contents); serves D-091.
+
+---
+
+## D-093 · 2026-12-10 · The CV fold-leakage property runs with no deadline (#262)
+
+- **Decision (owner's choice, 2026-12-10 UTC):** `tests/property/test_cv_leakage.py`'s
+  `test_rows_after_the_training_days_never_change_a_folds_forecasts` carries
+  `@settings(deadline=None)`, as D-060's validation properties and every other leakage
+  property already do; a test in that file fails if it loses it. The file's other property
+  (climatology per monitor) keeps the default.
+- **Why:** caught on 2026-12-10 in the first full-suite run with coverage on 12 workers, as
+  CI runs it: `FlakyFailure` around `DeadlineExceeded`, one example 257.72 ms against the
+  default 200 ms, then 193.22 ms on replay. Each example runs the whole CV three times
+  (before, then once per fold in the drawn years), about 55 ms on a quiet PC (#262). The
+  default profile is derandomized, so a logic failure would fail every run; this one comes
+  and goes with load. `training/cv.py` is in the mutmut list, so a timing failure there could
+  also count a mutant as killed, D-060's reason.
+- **Not a loosened check:** the deadline isn't part of what the property proves (rows after a
+  fold's training days never change its forecasts). Speed is the suite budget's job (D-046,
+  D-090).
+- **Alternatives (offered, not chosen):** cheaper examples under the default deadline (fewer
+  or smaller drawn tables: still exposed to a busy runner or mutmut, and it narrows the
+  search); a larger fixed deadline such as 1 s (rarer failures, still possible under mutmut,
+  and an arbitrary number).
+- **Status:** Active. 2026-12-10. Refines D-060 (extends its rule to this property).
 
 ---
 

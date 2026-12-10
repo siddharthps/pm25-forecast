@@ -10,7 +10,7 @@ from datetime import date, timedelta
 
 import numpy as np
 import pandas as pd
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from airwatch.training.baselines import climatology, persistence
@@ -53,6 +53,7 @@ def forecasts(t: pd.DataFrame) -> dict[tuple[int, int], float]:
     return seen
 
 
+@settings(deadline=None)
 @given(base=rows, late=st.lists(st.tuples(st.integers(0, 39), maybe_value, maybe_value)))
 def test_rows_after_the_training_days_never_change_a_folds_forecasts(
     base: list[tuple[str, int, float, float]], late: list[tuple[int, float, float]]
@@ -89,3 +90,13 @@ def test_another_monitor_or_the_row_order_never_changes_a_monitors_climatology(
     changed.loc[is_b, "label"] = other[: int(is_b.sum())]
     shuffled = changed.sample(frac=1.0, random_state=seed)
     np.testing.assert_array_equal(before.to_numpy(), climatology(shuffled, query).to_numpy())
+
+
+def test_the_fold_leakage_property_cannot_fail_on_time() -> None:
+    """It runs with no per-example deadline (#262, D-093, as D-060).
+
+    Each example runs the whole CV three times; under 12 workers with coverage one took 257.72 ms
+    against the default 200 ms and failed as FlakyFailure. Speed is the suite budget's job.
+    """
+    prop = test_rows_after_the_training_days_never_change_a_folds_forecasts
+    assert prop._hypothesis_internal_use_settings.deadline is None  # type: ignore[attr-defined]

@@ -5002,3 +5002,81 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
 3. **Monday 2026-12-14:** the first scheduled drift run (Part B); then #30's boxes against the
    evidence, and #30 and #236 close together on the owner's OK.
 4. #79 (boxes 1, 4, 6) and #81 (box 4) wait on T27; #160 waits upstream.
+
+## 2026-12-10 midday: #80, the four charts drawn at build time (D-094, D-095) (CST, about 10:15 to 11:50)
+
+- **Start:** the late-morning entry's Next 1, #80. No file holding 2025 or live results was
+  opened; charts 2 to 4 were built and tested on made-up data only (`chart_fixtures.py`).
+  `chart_models.json` (CV, 2019–2024) was read and drawn.
+
+### Done
+
+- **Two premises checked before asking:** Zensical 0.1.3's strict build passed a page whose
+  image didn't exist (exit 0, "No issues found"), so #80's suggested check would never fail; a
+  docs macro that raises does fail it (exit 1). matplotlib drew identical bytes twice (0.2 s a
+  chart after a 2.8 s import).
+- **D-094** (owner's choices, each the recommended option): matplotlib in the `docs` group;
+  charts 2 to 4's pending files, written by code where none exists and overwritten in place by
+  T27 and T29 (the owner asked whether they are overwritten or deleted: overwritten); a drawing
+  step before `zensical build`; `docs/models.md` and `docs/live.md` as bare skeletons.
+- **Built:** `airwatch.evaluation.draw` (the SVGs, `<title>` and `<desc>` for screen readers),
+  `airwatch.evaluation.chart_text` (pages, titles, alt text; pending exactly while the matching
+  `results.json` leaf is null, refused otherwise), `schemas/charts.schema.json` checked by every
+  writer and the drawing, and the `chart()` macro (fails on an undeclared, undrawn or stale
+  chart). CI's docs job draws, then proves the build fails with `chart_live.svg` removed.
+- **Looked at every chart** (dataviz method, step 7): the live chart's band had no width and its
+  ticks repeated (below); counts over every bar and legends on the lines were cut back.
+- **Mutation testing** (GitHub 15 min, then WSL 7 and 8 min for the diffs) on `chart_text`,
+  `charts`, `draw`, `results`:
+  - `draw.py` left 393 alive, nearly all cosmetic. **D-095** (owner's choice of three): each
+    fixture chart's sha256 is stored with its matplotlib version. The eight drawings were
+    byte-identical on Windows and WSL; a planted title font size passed the 56 older tests
+    and failed all eight snapshots.
+  - Then five edge fixtures joined the snapshots (months empty and under 1, no bad-air day, a
+    30-day live record with a gap, two launch runs and a short-staffed day, no day scored),
+    plus `_runs`' hand-written answers and tests of the refusals and both `main()`s' folders.
+    Dead code that only bred equivalents was removed. A live record with no scored day now
+    draws a note, not empty panels "over 0 monitors".
+  - **Left, all explained:** `chart_text` 0. `draw` 47 equivalent: `strict=` on equal-length
+    zips, `subplots(2)` for `(2, 1)`, defaults equal to the value written (grid width 0.8,
+    `fill=None`, figure height `None` → matplotlib's 4.8), `set_xlim(1 or None, …)` undone by
+    `set_xticks([0, …])` or the bars' sticky edge, `"SVG"` and `"UTF-8"`, `encoding=None` on
+    ASCII files, `float("NAN")`, a `None` plotted as a gap anyway, `most_common(None or 2)`,
+    an extra colour past the bars, `ncols=3` with two entries, the argparse description, and
+    the tick step `span // 13` for `// 12` (equal at every span tested). `charts` 12: the five
+    `to_numpy(None)` of #267, `resources.files(None)` (the caller's own package), encodings,
+    the description. `results` 10 in lines this branch didn't change (#267's), 18 `main()`
+    `no tests` by design; 3 `build` "suspicious" are timing.
+- **Records:** D-094, D-095; D-044 and D-092 refined; SPEC § Structure, OUTLINE, STYLE,
+  DEVELOPMENT and the mutmut list name the new modules and commands.
+- Core suite 2,161 passed (56.8 s); ruff, mypy strict and every hook pass.
+- **PR #274** squash-merged as `cd46e5a` at 17:38 UTC on the owner's go ("merge when green"),
+  all seven checks green on its head, the docs job's missing-chart proof included; it closed
+  #80, whose six boxes were ticked on the owner's ask.
+- **#82 explained** to the owner, with a starting prompt for a fresh session.
+
+### Traps found
+
+- **Zensical's strict build doesn't check an image's target:** guard images in the macro.
+- **`date - timedelta(hours=12)` is the day before, not half a day:** `date` drops the hours.
+  Plot days as integer offsets from the first day, which also keeps a missing day as a gap
+  (a list index would close it).
+- **Matplotlib's types are strict:** `rc_context` wants `RcKeyType` keys; `matplotlib.dates`
+  helpers are untyped under mypy strict.
+- **Mutation testing a drawing:** content tests leave its look untested; a byte snapshot
+  covers it, if the bytes are the same on every OS (check first).
+- **WSL's uv is below the project's floor:** prefix with `uvx --from uv==0.13.9` (DEVELOPMENT).
+- **`print` on Windows writes CRLF:** strip `\r` before diffing against WSL output.
+
+### Next
+
+1. **#82** (the report at `/report/`, built into the Pages artifact behind its own switch, off
+   until T28), in a fresh session; then #31 and #32. The cut line is 2026-12-16. The Pages
+   build must run `airwatch.evaluation.draw` before `zensical build` (D-094).
+2. **12-11 and 12-12:** the first score with persistence beside it, then the TCN's first score.
+   The check-in is Saturday 2026-12-12.
+3. **Monday 2026-12-14:** the first scheduled drift run (Part B); then #30's boxes against the
+   evidence, and #30 and #236 close together on the owner's OK.
+4. #79 (boxes 1, 4, 6) and #81 (box 4) wait on T27; #160 waits upstream. When T27 writes
+   charts 2 and 4, and T29 chart 3, the pending files are overwritten in place and the drawing
+   refuses a pending chart beside a filled `results.json` value (D-094).

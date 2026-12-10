@@ -15,10 +15,12 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
+import matplotlib
 import pytest
 
 from airwatch.errors import ReportableError
 from airwatch.evaluation import chart_text, charts, draw
+from tests.unit.evaluation import chart_snapshots
 from tests.unit.evaluation.chart_fixtures import FILLED, PENDING, fresh, results_json
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -215,3 +217,24 @@ def test_a_day_missing_from_the_live_scores_draws_as_a_gap() -> None:
     texts = _texts(draw.draw("chart_live.json", data))
     assert "Dec 10" in texts
     assert texts.count("Persistence launch") == 2
+
+
+def test_the_snapshots_were_made_with_the_locked_matplotlib() -> None:
+    made_with = chart_snapshots.stored_version()
+    assert made_with == matplotlib.__version__, (
+        f"chart snapshots made with matplotlib {made_with}, running {matplotlib.__version__}: "
+        "refresh with python -m tests.unit.evaluation.chart_snapshots --update, then look at "
+        "the charts"
+    )
+
+
+@pytest.mark.parametrize("key", chart_snapshots.keys())
+def test_each_chart_matches_its_snapshot(key: str) -> None:
+    assert chart_snapshots.checksum(key) == chart_snapshots.stored_charts()[key], (
+        f"{key} looks different: if intended, refresh with "
+        "python -m tests.unit.evaluation.chart_snapshots --update, then look at the charts"
+    )
+
+
+def test_every_fixture_chart_has_a_snapshot_and_no_other() -> None:
+    assert sorted(chart_snapshots.stored_charts()) == sorted(chart_snapshots.keys())

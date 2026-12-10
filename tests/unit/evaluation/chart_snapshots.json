@@ -1,0 +1,13 @@
+{
+  "matplotlib": "3.11.2",
+  "charts": {
+    "filled/chart_models.json": "95c6cf815ee5f932bb89c64d4ac7e72ab34070d6625f67696b0dcd1cb94dc820",
+    "filled/chart_months.json": "f2da96de76110115ebad27b44432dff2362558d901a5fd03996ec0945f521433",
+    "filled/chart_live.json": "3abdf118da8bb46cb56d02f84fb084682b44b303f64bfd4b0ed18632bcbd413f",
+    "filled/chart_bad_air.json": "ce25c4b906caca6b65612c12f0cdfaf92a86661e98ffef7a731f40bcedf125d3",
+    "pending/chart_models.json": "a28c5a9b31ad7b535222b04a12aaaeef5b37a29b0106e1e829081248e0af8dcf",
+    "pending/chart_months.json": "cba54d087d7d8916a06a98f6f5cf793655678ef01aa13d5f68ddf6ac95d23024",
+    "pending/chart_live.json": "4605cd44a2c1fd4c2b2c585ea0bc701ad5cddd370d27b2efe78f76e7569a454f",
+    "pending/chart_bad_air.json": "5254b20db286488e7c12a482ecad5595352333df307d154a3c5768163b4ca8a4"
+  }
+}

@@ -279,7 +279,7 @@ def _live(name: str, data: Mapping[str, Any]) -> Figure:
     means = [
         v for key in ("forecast_mean", "actual_mean") for v in values(key) if not math.isnan(v)
     ]
-    top.set_ylim(0, max(means, default=1.0) * 1.25)
+    top.set_ylim(0, max(means) * 1.25)
     top.set_ylabel("PM2.5 (µg/m³)")
     top.set_title(f"Each scored day to {data['as_of']}")
     top.legend(loc="lower right", bbox_to_anchor=(1, 1), ncols=2)

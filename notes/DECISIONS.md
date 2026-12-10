@@ -1484,7 +1484,8 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   page by page; live compared with persistence and climatology only; pooling the live days.
 - **Status:** Active. Owner's choices, 2026-11-21. The build work is in its own issues.
   *Refined 2026-12-10 (#80, D-094):* how the charts are drawn at build time, and what they
-  show before their results exist.
+  show before their results exist. *Refined 2026-12-10 (#82, D-096):* the report's switch,
+  `REPORT_LIVE` in `pages.yml`, and the builder that puts the report under `report/`.
 
 ---
 
@@ -3614,6 +3615,68 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 - **Alternatives (offered, not chosen):** kill only the survivors that change what a chart says
   and explain the rest as cosmetic in the journal; take `draw.py` off the mutation list.
 - **Status:** Active. 2026-12-10. Serves D-094.
+
+---
+
+## D-096 · 2026-12-10 · The report's switch: committed in pages.yml, off until the owner's go (#82)
+
+- **Decision (owner's choices, 2026-12-10, each the recommended option):**
+  1. **The switch is `REPORT_LIVE` in `pages.yml`'s top-level `env`, committed, default
+     `"false"`.** Not `PAGES_GO_LIVE` (still the deploy gate, D-036) and not a repository
+     variable: turning the report on is a reviewed PR, its date is in the history, and a local
+     dry run reads the same value CI does.
+  2. **Who turns it on: only the owner,** after T28's write-up is in (D-044). An agent never
+     sets it, nor opens that PR unasked. The PR that turns it on also changes three things, and
+     tests require all three to move with it:
+     - `site/index.html` links to `report/`;
+     - the report's nav links back to `/pm25-forecast/`;
+     - the workflow's trigger paths gain the report's inputs (`docs/**`, `results/**`,
+       `zensical.toml`, `src/airwatch/**`, `pyproject.toml`, `uv.lock`).
+
+     `test_the_report_stays_off_until_the_owners_go_after_t28` is edited in that same PR.
+  3. **One builder, `airwatch.devtools.pages_artifact`,** for the Pages workflow, CI and this
+     PC:
+     - it copies the page's three files byte for byte;
+     - with `--report true`, it draws the charts (D-094), builds the docs strictly into a
+       cleaned `site_build/` and copies that into `report/`;
+     - it refuses a non-empty output folder, a missing page file or a report without its front
+       page;
+     - `compare` diffs two trees by sha256 and path, never by the tar's timestamps.
+  4. **Trigger paths come with the switch:** while it is off, the build never reads `docs/`, so
+     starting it from a docs change would only redeploy the same bytes.
+  5. **The combined tree is link-checked on every PR:** CI's docs job builds the switched-off
+     and switched-on trees as a dry run, never uploaded. `compare` requires the second to only
+     add files under `report/`, and lychee runs on it. The Pages build runs the same lychee
+     step, with the same arguments (a test compares the two), before every upload, switch on
+     or off.
+- **The tree is laid out like the host:** the artifact is built in `_site/pm25-forecast/` and
+  lychee's root is `_site`. With `site_url` set, Zensical writes root-absolute links
+  (`/pm25-forecast/report/…`) into `404.html`, which a root of the artifact itself can't
+  resolve. The upload is `_site/pm25-forecast/`, so the published files are unchanged.
+- **Facts checked:**
+  - Run 48385562131's artifact (2026-12-09, downloaded before its one-day expiry) holds exactly
+    `index.html`, `app.js` and `style.css`. The switched-off build matches it file for file
+    (sha256 `a4e61bfb…`, `e7a37197…`, `f3bf2bce…`).
+  - The switched-on build adds 21 files, all under `report/`.
+  - lychee 0.24.2 passes the combined tree. With `--offline`, it drops `https://` links before
+    any `--remap`, and an `--include` doesn't override an `--exclude`. So the report's
+    canonical URLs aren't link-checked (a test pins `site_url` instead), and the back link is
+    the root-absolute `/pm25-forecast/`, which the host layout does check. Zensical's strict
+    build keeps such a nav entry as written.
+  - Zensical 0.1.3 builds the same bytes twice, and clears `site_build/` itself (the builder
+    clears it too).
+- **Merging this deploys:** `PAGES_GO_LIVE` is on, so the push that merges a `pages.yml`
+  change redeploys. With the switch off, that deploy republishes the same three files.
+- **Why:** a committed switch keeps the switch, the links and the triggers in one reviewed
+  change. One builder means the dry run is the real build. A check that runs on every PR finds
+  a broken link before go-live, not at it.
+- **Alternatives (offered, not chosen):**
+  - a repository variable like `PAGES_GO_LIVE`, with the build inserting the page's link;
+  - the build steps inline in `pages.yml`;
+  - the report's trigger paths added now;
+  - the combined tree checked only in the Pages build.
+- **Status:** Active. Owner's choices, 2026-12-10. Refines D-044 (how `/report/` is built and
+  switched); D-036's go-live gate is unchanged.
 
 ---
 

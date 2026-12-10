@@ -1,4 +1,5 @@
-# Deploys the page (site/) to GitHub Pages (#14, T7; D-025, D-036).
+# Deploys the page (site/) to GitHub Pages (#14, T7; D-025, D-036), and the write-up under
+# report/ once it is switched on (#82, D-096).
 #
 # Go-live gate: the deploy job runs only when the repository variable PAGES_GO_LIVE is "true".
 # The owner sets it once the signed AirNow Data Exchange Guidelines form has been emailed and
@@ -6,8 +7,18 @@
 # job still runs on every change, so the page's files are checked and packaged, but nothing goes
 # public.
 #
-# Only the page's own files are published (index.html, app.js, style.css): never tests, configs
-# or data. Rules kept by tests/unit/test_ci_config.py and tests/unit/test_pages_workflow.py.
+# The report's switch is REPORT_LIVE below, committed so that turning it on is a reviewed PR
+# (D-096). It stays "false" until the owner's go after T28 (D-044). That PR also adds the links
+# between the page and the report and the report's paths to the triggers; tests require all
+# three to move with the switch. While it is off, the artifact is the page's three files alone,
+# byte for byte as before #82.
+#
+# The artifact is built by airwatch.devtools.pages_artifact (the same builder CI dry-runs on
+# every PR) into _site/pm25-forecast/, laid out like the host, so lychee resolves the report's
+# root-absolute links (/pm25-forecast/...) as GitHub Pages will. Only the page's own files and
+# the built report are published: never tests, configs or data. Rules kept by
+# tests/unit/test_ci_config.py, tests/unit/test_pages_workflow.py and
+# tests/unit/test_pages_artifact.py.
 name: Pages
 
 on:
@@ -21,6 +32,9 @@ on:
 permissions:
   contents: read
 
+env:
+  REPORT_LIVE: "false"
+
 # One deployment at a time; a newer push waits rather than cancelling one mid-way.
 concurrency:
   group: pages
@@ -28,22 +42,40 @@ concurrency:
 
 jobs:
   build:
-    name: Package the page
+    name: Build the artifact
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Collect only the page's files
-        run: |
-          mkdir _site
-          cp site/index.html site/app.js site/style.css _site/
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        with:
+          version: "0.13.9"
+          enable-cache: true
+
+      - name: Install the project with the docs group
+        run: uv sync --frozen --group docs
+
+      - name: The page, and the report when REPORT_LIVE is on
+        run: uv run --frozen python -m airwatch.devtools.pages_artifact build --out _site/pm25-forecast --report "$REPORT_LIVE"
+
+      - name: Links and anchors (lychee, offline)
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8  # v2.9.0
+        with:
+          lycheeVersion: v0.24.2
+          args: >-
+            --offline --include-fragments --no-progress
+            --index-files index.html
+            --root-dir ${{ github.workspace }}/_site
+            _site
+          fail: true
+          jobSummary: true
 
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9  # v5.0.0
         with:
-          path: _site/
+          path: _site/pm25-forecast/
 
   deploy:
     name: Deploy (only after the go-live switch)

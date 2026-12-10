@@ -35,7 +35,21 @@ uv run python -m airwatch.devtools.docs_check  # typed numbers, unresolved macro
 uv run pre-commit run vale --all-files # the style sheet's banned words (notes/STYLE.md)
 ```
 
-CI also runs lychee over `site_build/` as the separate link and anchor checker (D-016).
+## The Pages artifact (the page, and the report at `/report/`; D-096)
+
+The Pages workflow and CI build it with one builder. A dry run here writes outside the
+project (the disk-walking lint tests skip only `site_build/`), and is never uploaded:
+nothing here deploys, and `REPORT_LIVE` in `pages.yml` is the owner's alone to turn on.
+
+```bash
+uv run --group docs python -m airwatch.devtools.pages_artifact build --out <outside>/page_only --report false        # the page alone, as deployed while the report is off
+uv run --group docs python -m airwatch.devtools.pages_artifact build --out <outside>/_site/pm25-forecast --report true  # plus the report: draws, builds strictly, copies into report/
+uv run python -m airwatch.devtools.pages_artifact compare <outside>/page_only <outside>/_site/pm25-forecast --added-under report  # only files added under report/ pass
+uv run python -m airwatch.devtools.pages_artifact manifest <dir>  # each file's sha256 and path, for a byte-for-byte record
+```
+
+CI's docs job runs those three steps on every PR, then lychee (offline, links and anchors,
+D-016) over `_site`, laid out like the host so the report's `/pm25-forecast/…` links resolve.
 
 ## Mutation testing (Linux only: GitHub by default, WSL as the fallback; D-048)
 

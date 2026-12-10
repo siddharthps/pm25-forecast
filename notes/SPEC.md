@@ -166,7 +166,7 @@ pm25-forecast/                 new public repo (D-002, D-017); package name `air
 │   │                          retrain.py (the retrain rule), flags.py (create-once flag files; D-087)
 │   ├── flows/                 Prefect flows (thin wrappers that call the modules above)
 │   ├── watchdog/              handler.py (the backup-trigger Lambda; stdlib + boto3 only), build.py (its zip; D-041)
-│   ├── devtools/              comments.py (the comment ban, D-037), docs_check.py (the docs rules, D-043)
+│   ├── devtools/              comments.py (the comment ban, D-037), docs_check.py (the docs rules, D-043), pages_artifact.py (the Pages artifact, D-096)
 │   └── docs_macros.py         results.json → the docs' `results` variable, and `model_name` (D-043, #208)
 ├── scripts/                   manual tools: city_check.py (reads only), aqs_bulk.py (dry run unless --apply)
 ├── data/                      local cache of downloads (gitignored; raw data never committed)

@@ -5080,3 +5080,70 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
 4. #79 (boxes 1, 4, 6) and #81 (box 4) wait on T27; #160 waits upstream. When T27 writes
    charts 2 and 4, and T29 chart 3, the pending files are overwritten in place and the drawing
    refuses a pending chart beside a filled `results.json` value (D-094).
+
+## 2026-12-10 early afternoon: #82, the report's switch and builder (D-096) (CST, about 12:00 to 12:50)
+
+- **Start:** the midday entry's Next 1, #82. No file holding 2025 or live results was opened.
+
+### Done
+
+- **Facts checked before asking:**
+  - `PAGES_GO_LIVE` is on, and every push to `main` matching `pages.yml`'s paths deploys.
+  - Run 48385562131's artifact, downloaded before its one-day expiry, holds exactly the three
+    page files, byte-identical to `main`'s `site/`.
+  - Zensical 0.1.3 builds the same bytes twice, clears `site_build/` itself, keeps a
+    root-absolute nav entry as written, and has no option to choose the output folder.
+- **D-096** (owner's choices, each the recommended option):
+  - the switch is `REPORT_LIVE` in `pages.yml`, committed and off;
+  - one builder, `airwatch.devtools.pages_artifact`, runs everywhere;
+  - the report's trigger paths come with the switch-on PR;
+  - the combined tree is link-checked on every PR and before every Pages upload.
+
+  D-044 refined. CLAUDE.md's go-live rule now names `REPORT_LIVE`.
+- **Built, tests first:**
+  - the builder (`build`, `compare`, `manifest`);
+  - `pages.yml` and CI's docs job (dry runs off and on, then `compare`, then lychee);
+  - tests tying the page's link, the back link and the trigger paths to the switch. Four
+    planted mistakes each failed them.
+- **Dry run (local, then CI):** with the switch off, the build matches the deployed files
+  exactly; with it on, it adds 21 files, all under `report/`. lychee 0.24.2: 237 links, 0
+  errors, here and in CI.
+- **mutmut** on `pages_artifact.py` (GitHub 7 min, then WSL for the diffs): 17 survivors, 3
+  after four new tests. Among the gaps: no test used an output folder whose parent was missing,
+  the workflow's own case. **Left, explained:**
+  - `main` 2, 3: the `--help` description;
+  - `main` 107: `rstrip('XX/XX')` changes only the confirmation message, and only for a folder
+    name ending in `X`.
+- **PR #276** squash-merged as `9282848` at 18:41 UTC on the owner's go ("merge when green"),
+  with all seven checks green. #82's five boxes were ticked on the owner's ask, and the merge
+  closed it.
+- **The merge's real deploy** (run 48619227250, build and deploy green): its artifact is
+  byte-identical to run 48385562131's (`compare`: same files). The live page answers 200;
+  `/report/` 404s, as it should while the switch is off.
+- Core suite 2,187 passed; ruff, mypy strict and every hook pass.
+
+### Traps found
+
+- **A tar can't be diffed byte for byte:** it stores each file's packing time. Compare the
+  unpacked files by sha256 and path.
+- **`upload-pages-artifact` keeps an artifact one day:** download it the same day if a later
+  diff needs it.
+- **`site_url` makes Zensical write root-absolute links** into `404.html`. Check the tree laid
+  out like the host (`_site/pm25-forecast/`, root `_site`); never exclude the file.
+- **lychee 0.24.2 offline drops `https://` links before `--remap`,** and `--include` doesn't
+  beat `--exclude`, so our own absolute URLs can't be checked offline. Use root-absolute links
+  for anything that must be checked.
+- **Git Bash's `date -u` prints a 12-hour clock with no zone,** so "5:59 PM" was read as late
+  evening. Read the time in PowerShell, with the zone named. Nothing acted on the wrong time.
+
+### Next
+
+1. **#31 and #32,** before the cut line on 2026-12-16.
+2. **12-11 and 12-12:** the first score with persistence beside it, then the TCN's first score.
+   The check-in is Saturday 2026-12-12.
+3. **Monday 2026-12-14:** the first scheduled drift run (Part B); then #30's boxes against the
+   evidence, and #30 and #236 close together on the owner's OK.
+4. #79 (boxes 1, 4, 6) and #81 (box 4) wait on T27. #160 waits upstream.
+5. **After T28, at the owner's go only:** one PR turns `REPORT_LIVE` on, with the page's link
+   to `report/`, the nav's link back to `/pm25-forecast/`, and the report's trigger paths, and
+   edits `test_the_report_stays_off_until_the_owners_go_after_t28` (D-096).

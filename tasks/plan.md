@@ -128,7 +128,7 @@ T14 weather → T12b validation (rest) → T15 features → T16 CV harness + bas
   scores the model only on days it issued itself
 - [ ] The write-up's build work (D-044, D-045): #79 the pipeline writes `results.json` and the
   chart data; #80 the charts drawn at build; #81 the bootstrap intervals and verdicts (before
-  T27); #82 the `/report/` deploy, dry-run and kept off until T28
+  T27); #82 the `/report/` deploy, dry-run and kept off until T28 (merged #276, D-096)
 - [x] T12b: Validation: remaining problem classes + weather sources (D-021)
   (2026-11-24, D-054, #129)
 - [x] T15: Leakage-safe features + property tests + mutation testing
@@ -178,7 +178,8 @@ UTC, #171 and #174 merged (#172, #175; #174 applied), and the `semver` fix, #164
 
 - [ ] T27: Final test, read once (guarded) → `results.json`
 - [ ] T28: Write-up: README + docs chapters from `results.json`; how v2 fixes v1's mistakes, in
-  prose
+  prose. Then, at the owner's go, one PR turns `REPORT_LIVE` on with the two links and the
+  report's trigger paths (D-096)
 - [ ] T29: Live acceptance: 14 consecutive days + a deliberate watchdog drill
 - [ ] T30: Retire v1: make the old repo private (D-002) · *owner approves*
 

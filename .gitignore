@@ -56,3 +56,6 @@ Thumbs.db
 
 # Local data downloads (raw data stays private: never committed)
 data/
+
+# Charts drawn at build time from results/ (#80, D-044, D-094): never committed
+docs/charts/

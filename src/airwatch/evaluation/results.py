@@ -37,6 +37,7 @@ import jsonschema
 import pandas as pd
 
 from airwatch.errors import ReportableError
+from airwatch.evaluation import charts
 from airwatch.evaluation.bootstrap import BLOCK_DAYS, LEVEL, RESAMPLES
 from airwatch.evaluation.guard import TestRead, filled_test_keys, require_key
 from airwatch.logutil import configure
@@ -275,6 +276,7 @@ def write(built: Built, out_dir: Path = RESULTS_DIR, *, key: TestRead | None = N
     """Check, then write `results.json` and `chart_models.json` into `out_dir`."""
     require_key("results.json", filled_test_keys(built.results), key)
     check(built.results)
+    charts.check("chart_models.json", built.chart)
     out_dir.mkdir(parents=True, exist_ok=True)
     paths = [out_dir / "results.json", out_dir / "chart_models.json"]
     for path, data in zip(paths, (built.results, built.chart), strict=True):

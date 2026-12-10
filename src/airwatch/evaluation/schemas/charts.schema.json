@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "results/chart_*.json, the four charts' data (#80, D-044, D-080, D-092, D-094)",
+  "$defs": {
+    "forecaster": {
+      "enum": ["ridge", "forest", "xgboost", "lightgbm", "lstm", "tcn", "persistence", "climatology", "cams"]
+    },
+    "mae": { "type": ["number", "null"], "minimum": 0 },
+    "bar": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["forecaster", "kind", "mae"],
+      "properties": {
+        "forecaster": { "$ref": "#/$defs/forecaster" },
+        "kind": { "enum": ["variant", "baseline"] },
+        "mae": { "type": "number", "minimum": 0 }
+      }
+    },
+    "panel": {
+      "type": "object",
+      "required": ["panel", "first_year", "last_year", "bars"],
+      "properties": {
+        "first_year": { "type": "integer" },
+        "last_year": { "type": "integer" },
+        "bars": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/bar" } }
+      }
+    },
+    "chart_models.json": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["panels"],
+      "properties": {
+        "panels": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "prefixItems": [
+            {
+              "$ref": "#/$defs/panel",
+              "unevaluatedProperties": false,
+              "required": ["test"],
+              "properties": {
+                "panel": { "const": "main" },
+                "test": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["forecaster", "mae"],
+                  "properties": {
+                    "forecaster": { "anyOf": [{ "$ref": "#/$defs/forecaster" }, { "type": "null" }] },
+                    "mae": { "$ref": "#/$defs/mae" }
+                  }
+                }
+              }
+            },
+            {
+              "$ref": "#/$defs/panel",
+              "unevaluatedProperties": false,
+              "properties": { "panel": { "const": "cams_rows" } }
+            }
+          ]
+        }
+      }
+    },
+    "chart_months.json": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["year", "forecasters", "months"],
+      "properties": {
+        "year": { "type": "integer" },
+        "forecasters": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "$ref": "#/$defs/forecaster" }
+        },
+        "months": {
+          "type": "array",
+          "minItems": 12,
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["month", "rows", "mae"],
+            "properties": {
+              "month": { "type": "integer", "minimum": 1, "maximum": 12 },
+              "rows": { "type": ["integer", "null"], "minimum": 0 },
+              "mae": {
+                "type": "object",
+                "propertyNames": { "$ref": "#/$defs/forecaster" },
+                "additionalProperties": { "$ref": "#/$defs/mae" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "chart_bad_air.json": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["year", "usg_aqi", "bad_air_days", "bars"],
+      "properties": {
+        "year": { "type": "integer" },
+        "usg_aqi": { "type": "integer" },
+        "bad_air_days": { "type": ["integer", "null"], "minimum": 0 },
+        "bars": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["forecaster", "called", "recall"],
+            "properties": {
+              "forecaster": { "$ref": "#/$defs/forecaster" },
+              "called": { "type": ["integer", "null"], "minimum": 0 },
+              "recall": { "type": ["number", "null"], "minimum": 0, "maximum": 1 }
+            }
+          }
+        }
+      }
+    },
+    "chart_live.json": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["as_of", "days"],
+      "properties": {
+        "as_of": { "type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "days": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["day", "method", "monitors", "forecast_mean", "actual_mean", "mae"],
+            "properties": {
+              "day": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+              "method": { "enum": ["persistence", "lstm", "tcn"] },
+              "monitors": { "type": "integer", "minimum": 0 },
+              "forecast_mean": { "type": ["number", "null"] },
+              "actual_mean": { "type": ["number", "null"] },
+              "mae": { "$ref": "#/$defs/mae" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -8,6 +8,8 @@ strict = true
 nav = [
     { "Bottom line" = "index.md" },
     { "The forecast" = "forecast.md" },
+    { "Models and evaluation" = "models.md" },
+    { "The live record" = "live.md" },
 ]
 
 [project.plugins.macros]

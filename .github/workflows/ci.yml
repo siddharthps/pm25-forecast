@@ -157,6 +157,20 @@ jobs:
       - name: Install the project with the docs group
         run: uv sync --frozen --group docs
 
+      - name: Draw the charts from results/ (#80, D-094)
+        run: uv run --frozen python -m airwatch.evaluation.draw
+
+      - name: A chart not drawn fails the build (#80)
+        run: |
+          mv docs/charts/chart_live.svg "$RUNNER_TEMP/"
+          set +e
+          uv run --frozen zensical build --strict > "$RUNNER_TEMP/build.log" 2>&1
+          code=$?
+          set -e
+          mv "$RUNNER_TEMP/chart_live.svg" docs/charts/
+          if [ "$code" -eq 0 ]; then echo "::error::built without chart_live.svg"; exit 1; fi
+          grep -q "chart_live.svg is not drawn" "$RUNNER_TEMP/build.log" || { cat "$RUNNER_TEMP/build.log"; exit 1; }
+
       - name: Zensical build (strict)
         run: uv run --frozen zensical build --strict
 

@@ -14,16 +14,24 @@ Chart 1 is `results.py`'s. The others, in full precision like it:
 
 Charts 2 and 4 are test-period values: their builders need T27's key (D-091), so only the single
 test read (T27) makes them. Chart 3 is built from the daily scores at the end of T29's window.
+
+Until then each of charts 2 to 4 has a pending file (D-094): its real shape with every value null,
+written by `python -m airwatch.evaluation.charts --pending` only where no file exists, so it
+never overwrites a result. Every file written here fits `schemas/charts.schema.json`.
 """
 
 from __future__ import annotations
 
+import argparse
 import json
+import sys
 from collections.abc import Sequence
 from datetime import date
+from importlib import resources
 from pathlib import Path
 from typing import Any
 
+import jsonschema
 import numpy as np
 import pandas as pd
 
@@ -33,7 +41,19 @@ from airwatch.observations.metadata import TEST_YEAR
 from airwatch.training.cv import USG_AQI, score
 from airwatch.training.run_models import MODELS
 
-__all__ = ["CHARTS", "RESULTS_DIR", "WRITTEN", "bad_air", "live", "months", "write"]
+__all__ = [
+    "CHARTS",
+    "RESULTS_DIR",
+    "WRITTEN",
+    "bad_air",
+    "check",
+    "live",
+    "months",
+    "pending",
+    "schema",
+    "write",
+    "write_pending",
+]
 
 RESULTS_DIR = Path("results")
 WRITTEN = ("chart_months.json", "chart_live.json", "chart_bad_air.json")
@@ -124,11 +144,87 @@ def live(scores: Sequence[dict[str, Any]], *, as_of: date) -> dict[str, Any]:
     return {"as_of": as_of.isoformat(), "days": days}
 
 
-def write(name: str, data: dict[str, Any], out_dir: Path = RESULTS_DIR) -> Path:
-    """Write one of charts 2 to 4's data as `out_dir/name`."""
+def schema() -> dict[str, Any]:
+    """Every chart file's schema, one `$defs` entry per declared file."""
+    text = resources.files("airwatch.evaluation").joinpath("schemas/charts.schema.json")
+    loaded: dict[str, Any] = json.loads(text.read_text(encoding="utf-8"))
+    return loaded
+
+
+def check(name: str, data: object) -> None:
+    """Raise ReportableError naming where chart file `name`'s data leaves its schema."""
+    if name not in CHARTS:
+        raise ReportableError(f"{name} is not a declared chart")
+    whole = schema()
+    try:
+        jsonschema.validate(data, {**whole, "$ref": f"#/$defs/{name}"})
+    except jsonschema.ValidationError as exc:
+        where = "/".join(str(part) for part in exc.absolute_path) or "the top level"
+        raise ReportableError(f"{name}: schema refused at {where}") from None
+
+
+def pending(name: str, headline: str) -> dict[str, Any]:
+    """Chart file `name` before its result exists: its real shape, every value null (D-094)."""
     if name not in WRITTEN:
         raise ReportableError(f"chart data: {name} is not one of charts 2 to 4")
+    if headline not in MODELS:
+        raise ReportableError(f"chart data: {headline} is not a variant")
+    if name == "chart_months.json":
+        forecasters = [headline, "persistence"]
+        return {
+            "year": TEST_YEAR,
+            "forecasters": forecasters,
+            "months": [
+                {"month": m, "rows": None, "mae": dict.fromkeys(forecasters)} for m in range(1, 13)
+            ],
+        }
+    if name == "chart_bad_air.json":
+        return {
+            "year": TEST_YEAR,
+            "usg_aqi": USG_AQI,
+            "bad_air_days": None,
+            "bars": [
+                {"forecaster": f, "called": None, "recall": None} for f in (headline, *BASELINES)
+            ],
+        }
+    return {"as_of": None, "days": []}
+
+
+def write_pending(headline: str, out_dir: Path = RESULTS_DIR) -> list[Path]:
+    """Write the pending file of each of charts 2 to 4 that has no file yet; keep the rest."""
+    return [
+        write(name, pending(name, headline), out_dir)
+        for name in WRITTEN
+        if not (out_dir / name).exists()
+    ]
+
+
+def write(name: str, data: dict[str, Any], out_dir: Path = RESULTS_DIR) -> Path:
+    """Write one of charts 2 to 4's data as `out_dir/name`, once it fits the schema."""
+    if name not in WRITTEN:
+        raise ReportableError(f"chart data: {name} is not one of charts 2 to 4")
+    check(name, data)
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / name
     path.write_bytes((json.dumps(data, indent=2) + "\n").encode())
     return path
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """`--pending`: write the missing pending files, for `results.json`'s headline model."""
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--pending", action="store_true", required=True)
+    parser.add_argument("--results-dir", type=Path, default=RESULTS_DIR)
+    args = parser.parse_args(argv)
+    try:
+        results = json.loads((args.results_dir / "results.json").read_text(encoding="utf-8"))
+        paths = write_pending(str(results["headline"]["model"]), args.results_dir)
+    except ReportableError as exc:
+        print(exc, file=sys.stderr)  # noqa: T201
+        return 1
+    print(f"wrote {len(paths)} pending chart files")  # noqa: T201
+    return 0
+
+
+if __name__ == "__main__":  # pragma: no cover
+    sys.exit(main())

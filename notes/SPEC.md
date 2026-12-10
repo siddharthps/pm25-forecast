@@ -154,7 +154,9 @@ pm25-forecast/                 new public repo (D-002, D-017); package name `air
 │   │                          and chart 1 from the reports, D-080), guard.py (T27's key, D-091),
 │   │                          charts.py (charts 2 to 4's data, D-092), names.py (each forecaster's
 │   │                          prose and short name, #208; each daily forecaster's description
-│   │                          for the page, #224), schemas/
+│   │                          for the page, #224), chart_text.py and draw.py (the charts' alt
+│   │                          text and pending rules, and their SVGs at build time, D-094),
+│   │                          schemas/
 │   ├── forecast/              run.py, job.py (the scheduled job's steps), record.py (conditional
 │   │                          write), publish.py, pointer.py (the model pointer, D-066), model.py
 │   │                          (the promoted model's forecast, D-084), schemas/ (D-036)
@@ -184,7 +186,7 @@ pm25-forecast/                 new public repo (D-002, D-017); package name `air
 │   └── regressions/           shrunk failing cases saved from Hypothesis
 ├── notes/                     INTENT, SPEC, DECISIONS, JOURNAL, TOKENS, STYLE and OUTLINE (the write-up's rules
 │                              and plan, D-044), guides/ (owner-run steps)
-├── docs/                      the write-up (Zensical); numbers via macros; built into site_build/ (gitignored)
+├── docs/                      the write-up (Zensical); numbers via macros; built into site_build/ (gitignored); charts/ drawn before the build (gitignored, D-094)
 ├── results/                   results.json, the single source for every number in the prose, and the charts' data
 ├── zensical.toml              the docs site config (D-043)
 ├── .vale.ini, styles/         Vale: the banned words, and count words in docs/ (D-043, D-044)

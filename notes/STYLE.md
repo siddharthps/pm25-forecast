@@ -29,7 +29,9 @@ are for a technical reader, with each term defined at first use *(review)*.
   `PM2.5`, `D+1`, versions with a `v`, list markers and link targets. The full list lives in
   `src/airwatch/devtools/docs_check.py`, which fails the build on anything else.
 - **Charts are numbers:** each is drawn at build time from a data file in `results/`, never saved
-  by hand.
+  by hand. A page shows one with `{{ chart("chart_months.json") }}`; its title says what it
+  answers, and its alt text and caption come from the data (`airwatch.evaluation.chart_text`,
+  D-094).
 - **Two decimals:** µg/m³ values (MAE, gaps, interval ends) and skill scores are shown to two
   decimals, rounded by the writer (`airwatch.evaluation.results`, D-080); a chart's data keeps
   full precision. Two values equal at two decimals are written as equal, never told apart in

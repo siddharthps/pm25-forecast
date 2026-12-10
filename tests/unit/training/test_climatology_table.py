@@ -4,6 +4,7 @@ Built once from the 2009-2024 rows by `baselines.climatology` itself, so the liv
 CV's can't define climatology twice. Its values carry their own sha256, so a hand edit is found.
 """
 
+import json
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -101,6 +102,14 @@ def test_a_listed_monitor_with_a_blank_place_is_refused() -> None:
         ct.build(january, (A,))
 
 
+def test_the_refusal_counts_every_monitor_with_a_blank() -> None:
+    train = dense(years=(2024,))
+    january = train[pd.to_datetime(train["target_day"]).dt.month == 1]
+    blank = r"blank_places: 2 monitor\(s\), 6\d\d place"
+    with pytest.raises(ct.ClimatologyTableError, match=blank):
+        ct.build(january, (A, B))
+
+
 def test_a_listed_monitor_with_no_rows_is_refused() -> None:
     with pytest.raises(ct.ClimatologyTableError, match=r"blank_places: 1 monitor\(s\), 366 place"):
         ct.build(dense(sites=(A,)), (A, B))
@@ -116,6 +125,27 @@ def test_the_record_names_its_rule_source_and_sha() -> None:
     assert record["calendar_places"] == CALENDAR_PLACES
     assert record["sha256"] == ct.values_sha(values)
     assert record["values"] == values
+
+
+def test_the_record_names_the_command_development_md_runs() -> None:
+    record = ct.record_for(ct.build(dense(), (A,)), source_sha="ab" * 32)
+    assert record["made_by"] == "python -m airwatch.training.climatology_table"
+    development = (Path(__file__).resolve().parents[3] / "DEVELOPMENT.md").read_text("utf-8")
+    assert f"uv run {record['made_by']}   #" in development
+
+
+def test_the_values_sha_ignores_the_monitors_order() -> None:
+    values = ct.build(dense(), (A, B))
+    assert ct.values_sha(values) == ct.values_sha({B: values[B], A: values[A]})
+
+
+def test_saving_the_committed_record_gives_the_committed_bytes(tmp_path: Path) -> None:
+    """One format, so a rebuild with the same values can't show as a change."""
+    committed = ct.TABLE_FILE.read_bytes()
+    record = json.loads(committed)
+    shuffled = dict(reversed(list(record.items())))
+    ct.save(tmp_path / "table.json", shuffled)
+    assert (tmp_path / "table.json").read_bytes() == committed
 
 
 def test_saved_values_read_back_exactly(tmp_path: Path) -> None:

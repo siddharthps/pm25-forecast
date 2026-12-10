@@ -69,14 +69,14 @@ def build(table: pd.DataFrame, sites: Sequence[str]) -> Values:
             "target_day": [d for _ in sites for d in days],
         }
     )
-    out = climatology(table, valid).to_numpy(float).reshape(len(sites), CALENDAR_PLACES)
+    out = climatology(table, valid).to_numpy().reshape(len(sites), CALENDAR_PLACES)
     blank = pd.isna(out)
     if blank.any():
         raise ClimatologyTableError(
             f"blank_places: {int(blank.any(axis=1).sum())} monitor(s), "
             f"{int(blank.sum())} place(s) without a label within {WINDOW_DAYS} days"
         )
-    return {site: [float(v) for v in row] for site, row in zip(sites, out, strict=True)}
+    return {site: out[i].tolist() for i, site in enumerate(sites)}
 
 
 def values_sha(values: Values) -> str:

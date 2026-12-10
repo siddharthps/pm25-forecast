@@ -92,7 +92,8 @@ them `main()`'s and `_real_store`'s `no tests`) 12 min, then 11 min.
 On 2026-12-09 UTC, on GitHub (#248): the whole list of 50 modules (13,594 mutants, 1,514 of them
 `no tests`) 128 min; `timeutil.py` alone about 9 min.
 On 2026-12-10 UTC, on GitHub: #255's one (`watchdog/handler.py`; 1,653 mutants, 31 survived)
-21 min; #240's one (`forecast/job.py`; the real edges tested, `no tests` 0, 25 survived) 32 min.
+21 min; #240's one (`forecast/job.py`; the real edges tested, `no tests` 0, 25 survived) 32 min;
+and #201's two (`training/cv.py`, `training/run_models.py`; 121 of them `main()`'s `no tests`) 13 min.
 A fixture shared by several tests (`scope="module"`) credits only the first test using it, so mutmut
 runs no other test on its mutants: keep fixtures per test in mutated modules' tests. A module
 fixture that runs none of the mutated code is safe: the watchdog tests' moto inbox (#245) left the
@@ -123,7 +124,7 @@ AWS_PROFILE=pm25 uv run python scripts/cams_gap.py            # D-052's CAMS gap
 AWS_PROFILE=pm25 uv run python -m airwatch.features.history  # the 2009–2024 feature table (D-008, D-062), about 13 min (reads only; data/features/, report in data/reports/features/)
 AWS_PROFILE=pm25 uv run python -m airwatch.features.history --weather gfs_archive  # T22's 2024 table on archived GFS forecasts (D-077), about 25 s (reads only; gfs-2024.parquet)
 AWS_PROFILE=pm25 uv run python -m airwatch.training.run_cv   # the baselines in CV, 2019–2024 (D-065; reads only; needs the feature table; report in data/reports/cv/)
-AWS_PROFILE=pm25 uv run python -m airwatch.training.run_models --model ridge   # one model in nested CV, 2019–2024 (D-072; --model forest 45 min to 1.5 h), and on CAMS's rows beside CAMS (D-065, #196; reads the CAMS history too); report in data/reports/cv/, one MLflow run
+AWS_PROFILE=pm25 uv run python -m airwatch.training.run_models --model ridge   # one model in nested CV, 2019–2024 (D-072; --model forest 45 min to 1.5 h), and on CAMS's rows beside CAMS (D-065, #196; reads the CAMS history too); report and every exam row's forecasts (`<model>_forecasts.parquet`, #201) in data/reports/cv/, one MLflow run
 AWS_PROFILE=pm25 uv run python -m airwatch.training.run_models --model lstm    # the LSTM, six single-thread fits at a time (D-075), about 41 min; also logs CPU seconds
 AWS_PROFILE=pm25 uv run python -m airwatch.training.run_models --model tcn     # the TCN, run as the LSTM (D-076), about 30 min
 AWS_PROFILE=pm25 uv run python -m airwatch.training.final_fit --reproduce 2024   # the final fit's known-number check: fold 2024's setting and MAE as in CV (D-082), about 8 min

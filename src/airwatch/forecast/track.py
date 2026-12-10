@@ -35,7 +35,15 @@ if TYPE_CHECKING:
 
     from airwatch.forecast.record import Store
 
-__all__ = ["FORECASTERS", "TRACK_KEY", "WINDOW_DAYS", "build", "city_day", "publish_track"]
+__all__ = [
+    "FORECASTERS",
+    "TRACK_KEY",
+    "WINDOW_DAYS",
+    "build",
+    "city_day",
+    "method_of",
+    "publish_track",
+]
 
 TRACK_KEY = "track.json"
 TRACK_VERSION = 1
@@ -50,12 +58,19 @@ def _mean(values: list[float]) -> float | None:
     return float(np.mean(values)) if values else None
 
 
+def method_of(score: dict[str, Any]) -> str:
+    """Who issued the scored day. A score written before #233 (2026-12-08) names none: every
+    such day was issued by persistence, as `score.py` defaults (17 of 17 real days, 2026-12-10)."""
+    method: str = score.get("method", "persistence")
+    return method
+
+
 def city_day(score: dict[str, Any]) -> dict[str, Any]:
     """Chart 3's day (D-092): the city means over the scored monitors and the score's MAE."""
     monitors = score["monitors"]
     return {
         "day": score["forecast_date"],
-        "method": score["method"],
+        "method": method_of(score),
         "monitors": len(monitors),
         "forecast_mean": _mean([m["forecast_ug_m3"] for m in monitors]),
         "actual_mean": _mean([m["actual_ug_m3"] for m in monitors]),
@@ -130,17 +145,17 @@ def build(
                 "mae_common": _rounded(_pooled(rows)),
             }
         )
-    method = {s["forecast_date"]: s["method"] for s in ordered}
+    method = {s["forecast_date"]: method_of(s) for s in ordered}
     rolling = []
     for s in ordered:
         end = date.fromisoformat(s["forecast_date"])
         window = [(end - timedelta(days=k)).isoformat() for k in range(WINDOW_DAYS)]
-        if all(method.get(w) == s["method"] and errors.get(w) for w in window):
+        if all(method.get(w) == method[s["forecast_date"]] and errors.get(w) for w in window):
             pool = [r for w in window for r in errors[w]]
             rolling.append(
                 {
                     "day": s["forecast_date"],
-                    "method": s["method"],
+                    "method": method[s["forecast_date"]],
                     "monitor_days": len(pool),
                     "mae": _rounded(_pooled(pool)),
                 }

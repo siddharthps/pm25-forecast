@@ -358,3 +358,25 @@ def test_the_committed_climatology_table_is_the_default() -> None:
     public = MemoryStore()
     track.publish_track(public, _private(days))
     assert json.loads(public.objects[track.TRACK_KEY])["days"][0]["day"] == day(0)
+
+
+def test_a_score_from_before_233_names_no_method_and_was_persistence() -> None:
+    """Scores written before #233 (2026-12-08) carry no `method`; every such real day was
+    issued by persistence (17 of 17, checked 2026-12-10), as `score.py`'s own default says."""
+    days = steady(Days(), 7, method="persistence")
+    for s in days.scores:
+        del s["method"]
+    out = days.build()
+    assert {d["method"] for d in out["days"]} == {"persistence"}
+    assert [(p["day"], p["method"]) for p in out["rolling"]] == [(day(6), "persistence")]
+    assert track.method_of(days.scores[0]) == "persistence"
+    assert track.method_of({"method": "tcn"}) == "tcn"
+
+
+def test_chart_3_reads_a_score_without_a_method_as_persistence() -> None:
+    from airwatch.evaluation import charts  # noqa: PLC0415
+
+    days = steady(Days(), 1, method="persistence")
+    del days.scores[0]["method"]
+    live = charts.live(days.scores, as_of=date.fromisoformat(day(0)))
+    assert live["days"][0]["method"] == "persistence"

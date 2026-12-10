@@ -4917,3 +4917,48 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
 4. Then #262, #80 (the four charts drawn at build time, now that their data's shape is set),
    #82, #31, #32. The cut line is 2026-12-16. #79's boxes 1, 4 and 6 and #81's box 4 close at
    T27 and T29.
+
+## 2026-12-10 morning: #201's rerun checked, the drill's relay confirmed (CST, about 09:30 to 09:40)
+
+### Done
+
+- **#201's six-model CV rerun**, started detached at 2026-12-10 04:06 UTC (not in the last
+  entry's Next): ridge, xgboost, lightgbm, forest, lstm and tcn, one at a time, all exit 0,
+  done 06:25 UTC (forest 42.4 min, lstm 42.7, tcn 28.7). The reports before it were backed up
+  in `data/backup/cv-2026-12-09/` (local, private).
+- **Compared with the backup**, every key but `seconds` and `cpu_seconds`, plus each
+  `_inner.csv` and `.md`: ridge, xgboost, lightgbm, lstm and tcn identical. Forest differed
+  in the 16th digit only (4 JSON values, 62 inner `mae` cells, largest gap 8.9e-16; `.md`
+  byte-identical), most likely the parallel trees' summation order. The owner accepted it as a
+  match. D-081's choice stands.
+- **`results.json` regenerated** on `201-rerun-results` (`a4cd31a`, pushed, no PR yet): only
+  the six sources' sha256s changed; every number and `chart_models.json` unchanged.
+- **#201's first box met by the evidence:** all six `<model>_forecasts.parquet` files have the
+  same 20,866 rows; columns fold, site, target day, label, persistence, the model's, CAMS,
+  `in_subset`; target days in 2019–2024 only. Ticked on the owner's ask, so all of #201's
+  boxes are checked; `results.json` merged as #270, which closed #201.
+- **The drill's relay (#236, T24e):** the email arrived 2026-12-10 08:00 Chicago (14:00 UTC,
+  the owner's report) and opened `[DRILL]` issue #269 at 14:00:22 UTC. Under
+  `reports/flag-relay/drill/drift/week=2026-12-09/flag/`: one attempt and one done marker
+  each for the email and the issue (`issue-done` names #269), so at most once held. #269
+  closed at 15:35 UTC on the owner's OK, with the evidence in its comment.
+- **The daily run:** the 2026-12-11 record was written 12:03 UTC: TCN, no fallback, 10 of 10
+  forecasts, validation passed. 12-09's and 12-10's records are there too.
+
+### Traps found
+
+- **A rerun of a parallel model isn't bit-for-bit:** compare with a tolerance stated up front,
+  or expect a last-digit difference to come to the owner.
+- **`aws s3 ls` prints local (Chicago) times, the markers UTC:** 08:00:22 and 14:00:20 are the
+  same moment.
+- **A `sed` renumbering of today's Next list hit every earlier entry's Next list too:** the
+  journal repeats those lines word for word. Caught in the diff, restored with `git restore`;
+  edit by unique text only.
+
+### Next
+
+1. **#236's box 4** waits on Monday's first scheduled report; its drill half is done (above).
+2. **12-11 and 12-12:** the first score with persistence beside it, then the TCN's first score.
+   The check-in is Saturday 2026-12-12 (#79 and #81 are its waypoints).
+3. **Monday 2026-12-14:** the first scheduled drift run; then #30 can close with #236.
+4. Then #262, #80, #82, #31, #32. The cut line is 2026-12-16.

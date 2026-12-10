@@ -1020,6 +1020,8 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
   - **Checked by screenshot** in headless Edge at desktop width and in a 360 px frame. A
     plain 390 px window looked clipped only because headless Edge has a minimum window width.
 - **Status:** Active. Owner's choices, 2026-11-19. Refines D-025 (where the colours live).
+  *Refined 2026-12-10 (D-097):* T25 uses no chart library; its map and charts are the page's
+  own SVG, and the CSP is unchanged.
   *2026-11-20:* the go-live gate is met (D-039). *2026-12-08 (#224):* `latest.json` also
   names the forecaster that issued the day (`forecaster`, from `evaluation/names.py`; the
   schema pins each `method` to its words; still version 2), and the page's method paragraph
@@ -3272,7 +3274,8 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   (every flag a week late); a mean of daily MAEs (weights a day with 3 monitors like one with
   10); a scoring failure that also opens an issue.
 - **Status:** Active. 2026-12-08. Refines D-013 (the retrain trigger) and D-042 (the email
-  for a failed scoring). The relay: D-089 (#235).
+  for a failed scoring). The relay: D-089 (#235). *Superseded in part 2026-12-10 (D-097):*
+  persistence's score goes public in `track.json` (#279); `score.json` is unchanged.
 
 ---
 
@@ -3677,6 +3680,75 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   - the combined tree checked only in the Pages build.
 - **Status:** Active. Owner's choices, 2026-12-10. Refines D-044 (how `/report/` is built and
   switched); D-036's go-live gate is unchanged.
+
+---
+
+## D-097 · 2026-12-10 · The page's live record and map (T25): three baselines, no library (#31)
+
+- **Decision (owner's choices, 2026-12-10, one at a time, before any live score was looked
+  at):**
+  1. **All three baselines on the page now:** persistence, CAMS and climatology. *Against the
+     agent's recommendation* (persistence and CAMS now, climatology in its own issue later).
+  2. **Climatology is one frozen table** (#278): each monitor's value at every place on the
+     366-day calendar, built once from the 2009–2024 rows (D-008) by
+     `baselines.climatology` itself, run on every monitor × every day of 2024 (a leap year,
+     so the 366 days are the 366 places). It is the feature table's rows joined to their AQS
+     labels, as CV's `run_cv.run` joins them. The file (`training/climatology_table.json`)
+     carries its source table's sha256 and its values' sha256, checked on every load; it is
+     never rebuilt after a live result (`save` refuses an existing file). 2025 is never read
+     (`split.require_dev`).
+  3. **The baselines are scored at publish time** (#279), rebuilt each run from immutable
+     inputs: each `score.json`'s actuals, each record's issued and persistence forecasts, each
+     `cams.json`, and the table. No new private writes and no backfill; past days fill in at
+     once, as `history.json` is rebuilt from the records (D-036).
+  4. **One common set of monitor-days:** every line uses only the monitor-days where the
+     issued forecast and all three baselines have a value, so no line looks better by
+     skipping hard days. Days before CAMS saves began (about 2026-11-26), and any day CAMS
+     lacks one of its 24 hours, drop from every line.
+  5. **Rolling MAE:** pooled over those monitor-days in the last 7 calendar days, drawn only
+     when all 7 are scored, restarting when the forecaster changes (D-044's split). Each
+     point carries its monitor-day count.
+  6. **No chart library:** the map and charts are SVG drawn by the page's own code
+     (`createElementNS`, text as `textContent`). The CSP stays `'self'` plus the public
+     bucket. Refines D-036 ("T25 pins its version") and SPEC's Site row.
+  7. **`latest.json` version 3** (#279): every monitor, forecast or not, carries its `lat` and
+     `lon` from `sites.py`, required by the schema. The page reads version 2 or 3 and hides
+     the map on 2, which covers the time between the page's deploy (at merge) and the next
+     06:00 run (Prefect clones `main`, D-040). `history.json` stays version 2.
+  8. **The map:** the metro area drawn large, with a boxed inset for the two Pinal monitors
+     (about 60 km south), each to its own scale with a scale bar. Dots carry the category's
+     colour from the JSON, a dark outline (Moderate's yellow is about 1.1:1 on the page;
+     WCAG 1.4.11 asks 3:1 for graphics) and a number matching the monitor table.
+  9. **A browser check in CI** (#280): Playwright (Chromium) at 360 and 320 px asserts no
+     horizontal scroll, axe-core scans for WCAG AA, and the screenshots are a CI artifact.
+     Its own job, a required check.
+- **Public data:** `track.json`, version 1, its own strict schema and the secret scan. It
+  publishes persistence's score, so this supersedes D-087's "neither field goes public" for
+  persistence; the private `score.json` is unchanged. CAMS's values go public with the
+  credit its licence asks for, looked up when #279 is built.
+- **Facts checked:**
+  - the public files already carry each scored day's actuals, errors and MAE (D-042);
+  - the pipeline may write any top-level `*.json` in the public bucket (`infra/iam.tf`), so
+    `track.json` needs no IAM change;
+  - the built table matches an independent ±15-day mean, written apart from `baselines`,
+    on 3 monitors × 5 dates (1 January, 29 February, 1 March, 15 July, 31 December), to
+    within 6e-15;
+  - six planted mistakes (a non-leap year, no 2025 guard, a lookup by day of year, no sha
+    check, an overwrite, a blank place allowed) each failed the tests.
+- **Why:** the live record's line-up is the bottom line's (D-044), compared like for like.
+  One definition of climatology, from the training period only, keeps the live baseline
+  honest and the test year unread. A page with no third-party code keeps its CSP and its
+  terms (D-025, D-036) simple to prove.
+- **Alternatives (offered, not chosen):** persistence and CAMS now, or persistence only; a
+  table rebuilt each run, or from 2019–2024 only; a `baselines.json` per day, or new
+  `score.json` fields; pairwise or separate sets of days; a 14-day or a cumulative window; a
+  CDN or a self-hosted library; optional coordinates staying version 2, or coordinates in
+  `track.json`; one map at true scale, or a schematic; the browser check local only, or by
+  hand as in D-036.
+- **Status:** Active. Owner's choices, 2026-12-10. Refines D-036 (no chart library; the
+  map's colours still come from the JSON) and D-044 (the page's live record); supersedes
+  D-087's public line for persistence. The table: #278. `track.json` and version 3: #279.
+  The browser check: #280. The page: #31.
 
 ---
 

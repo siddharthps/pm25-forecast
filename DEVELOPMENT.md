@@ -147,6 +147,7 @@ AWS_PROFILE=pm25 uv run python -m airwatch.training.final_fit --reproduce 2024  
 AWS_PROFILE=pm25 uv run python -m airwatch.training.final_fit   # the headline (results.json) fitted for 2025 by D-082, about 10 min; data/models/<name>_final.bin, one MLflow run
 AWS_PROFILE=pm25 uv run python -m airwatch.training.skew      # T22's weather skew, six monthly folds (D-077), about 30 s; reproduces T19's 2024 MAE first; data/reports/skew/weather.*, one MLflow run
 uv run python -m airwatch.monitoring.drift_calibrate   # the drift thresholds from 2009–2024 only (D-086), about 9 min on 12 CPUs (8 min 40 s, 2026-12-08) (reads the local feature tables; writes src/airwatch/monitoring/drift_thresholds.json); run once, never re-tuned after a live result
+AWS_PROFILE=pm25 uv run python -m airwatch.training.climatology_table   # the live baseline's frozen climatology table, once (D-097), about 25 s; reads only (the local feature table and the AQS labels), writes src/airwatch/training/climatology_table.json and refuses an existing one
 uv run python -m airwatch.monitoring.drift_reference --record   # the drift reference's sha256 into drift_reference.json (D-088; reads the local feature table only)
 AWS_PROFILE=pm25 uv run python -m airwatch.monitoring.drift_reference   # the frozen reference to models/drift/ in the private bucket: dry run; --apply uploads it once (D-088)
 AWS_PROFILE=pm25 uv run python -m airwatch.monitoring.drift_job   # the weekly drift check on the real data, a dry run (--run-day D); needs the reference uploaded; files no minutes

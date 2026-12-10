@@ -85,7 +85,7 @@ comment.
 | HTTP | httpx with timeouts and retry/backoff; **credentials never in URLs that get logged** |
 | Cloud | AWS: S3 (private and public prefixes), EventBridge Scheduler, Lambda, SNS, SSM Parameter Store |
 | Infrastructure as code | Terraform, remote state in versioned private S3, region us-east-1 (D-018) |
-| Site | Static HTML/JS on GitHub Pages; one pinned chart library from an allowed CDN |
+| Site | Static HTML/JS on GitHub Pages; charts and map as the page's own SVG, no chart library (D-097) |
 | Docs | Zensical, pinned in a `docs` dependency group; numbers from `results/results.json` via native macros (`airwatch.docs_macros`); Vale for the style sheet; lychee, offline, as the separate link and anchor checker in CI (D-016, D-043) |
 | Scaffold | `uv init --package` src layout + the folders below; not CCDS (D-015) |
 | Quality | Ruff (lint and format), mypy (strict on `src/`), pytest, Hypothesis, moto, time-machine, mutmut, pre-commit, gitleaks |
@@ -149,7 +149,8 @@ pm25-forecast/                 new public repo (D-002, D-017); package name `air
 │   │                          grids; nested tuning, D-072, D-074), sequence.py (the LSTM and the
 │   │                          TCN, D-075, D-076), run_models.py (one model in CV, T18), selection.py
 │   │                          (mean ± SE, the paired tie, D-073), skew.py and airnow_gap.py (T22's
-│   │                          skews, D-077); final_test.py is a target (T27)
+│   │                          skews, D-077), climatology_table.py (the live baseline's frozen
+│   │                          table, D-097); final_test.py is a target (T27)
 │   ├── evaluation/            bootstrap.py (the block bootstrap, D-078), results.py (results.json
 │   │                          and chart 1 from the reports, D-080), guard.py (T27's key, D-091),
 │   │                          charts.py (charts 2 to 4's data, D-092), names.py (each forecaster's

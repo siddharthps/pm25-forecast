@@ -234,6 +234,14 @@ def test_write_puts_a_declared_chart_beside_results_json(tmp_path: Path) -> None
     assert path.read_bytes().decode("utf-8").startswith('{\n  "as_of"')
 
 
+def test_write_makes_nested_folders_and_rewrites_in_place(tmp_path: Path) -> None:
+    out = tmp_path / "a" / "b"
+    first = charts.live(SCORES[:1], as_of=date(2026, 12, 12))
+    charts.write("chart_live.json", first, out)
+    path = charts.write("chart_live.json", charts.live(SCORES, as_of=date(2026, 12, 13)), out)
+    assert len(json.loads(path.read_bytes())["days"]) == len(SCORES)
+
+
 @pytest.mark.parametrize("name", ["chart_models.json", "chart_extra.json", "results.json"])
 def test_write_refuses_a_name_it_does_not_own(tmp_path: Path, name: str) -> None:
     with pytest.raises(ReportableError, match=rf"^chart data: {name} is not one of charts 2 to 4$"):

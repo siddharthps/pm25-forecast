@@ -84,11 +84,10 @@ def bad_air(rows: pd.DataFrame, headline: str, *, key: TestRead | None = None) -
     table = _test_rows("chart_bad_air", rows, headline, ["label", *forecasters], key)
     y = table["label"].to_numpy(float)
     base = table["persistence"].to_numpy(float)
-    days = 0
+    scores = {name: score(y, table[name].to_numpy(float), base) for name in forecasters}
+    days = scores[headline]["usg_days"]
     bars = []
-    for name in forecasters:
-        scored = score(y, table[name].to_numpy(float), base)
-        days = scored["usg_days"]
+    for name, scored in scores.items():
         recall = None if days == 0 else float(scored["usg_recall"])
         called = 0 if recall is None else round(recall * days)
         bars.append({"forecaster": name, "called": called, "recall": recall})
@@ -131,5 +130,5 @@ def write(name: str, data: dict[str, Any], out_dir: Path = RESULTS_DIR) -> Path:
         raise ReportableError(f"chart data: {name} is not one of charts 2 to 4")
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / name
-    path.write_bytes((json.dumps(data, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))
+    path.write_bytes((json.dumps(data, indent=2) + "\n").encode())
     return path

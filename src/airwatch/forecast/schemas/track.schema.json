@@ -1,0 +1,167 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "track.json: each scored day and the rolling MAE, the issued forecast against the three baselines on common monitor-days (T25, D-097)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "preliminary",
+    "actual_source",
+    "window_days",
+    "forecasters",
+    "days",
+    "rolling"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "preliminary": {
+      "const": true
+    },
+    "actual_source": {
+      "const": "airnow"
+    },
+    "window_days": {
+      "const": 7
+    },
+    "forecasters": {
+      "const": [
+        "issued",
+        "persistence",
+        "cams",
+        "climatology"
+      ]
+    },
+    "days": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "day",
+          "method",
+          "monitors",
+          "forecast_mean",
+          "actual_mean",
+          "mae",
+          "common",
+          "mae_common"
+        ],
+        "properties": {
+          "day": {
+            "$ref": "#/$defs/date"
+          },
+          "method": {
+            "$ref": "#/$defs/method"
+          },
+          "monitors": {
+            "$ref": "#/$defs/count"
+          },
+          "forecast_mean": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": -10,
+            "maximum": 10000
+          },
+          "actual_mean": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": -10,
+            "maximum": 10000
+          },
+          "mae": {
+            "$ref": "#/$defs/mae"
+          },
+          "common": {
+            "$ref": "#/$defs/count"
+          },
+          "mae_common": {
+            "$ref": "#/$defs/maes"
+          }
+        }
+      }
+    },
+    "rolling": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "day",
+          "method",
+          "monitor_days",
+          "mae"
+        ],
+        "properties": {
+          "day": {
+            "$ref": "#/$defs/date"
+          },
+          "method": {
+            "$ref": "#/$defs/method"
+          },
+          "monitor_days": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "mae": {
+            "$ref": "#/$defs/maes"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "method": {
+      "enum": [
+        "lstm",
+        "persistence",
+        "tcn"
+      ]
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "mae": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 10000
+    },
+    "maes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "issued",
+        "persistence",
+        "cams",
+        "climatology"
+      ],
+      "properties": {
+        "issued": {
+          "$ref": "#/$defs/mae"
+        },
+        "persistence": {
+          "$ref": "#/$defs/mae"
+        },
+        "cams": {
+          "$ref": "#/$defs/mae"
+        },
+        "climatology": {
+          "$ref": "#/$defs/mae"
+        }
+      }
+    }
+  }
+}

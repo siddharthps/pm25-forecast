@@ -10,7 +10,9 @@ credentials, AirNow's public hourly files, live GFS) unless a test hands in fake
    after its last step (`ModelFallbackError`), so the page still gets a forecast;
 2. scores every settled day not yet scored, and rebuilds `history.json` so the new scores go
    public. That happens even if a day failed to score, so the others still appear. Scoring comes
-   after the forecast, so a scoring failure can never stop or undo that morning's forecast;
+   after the forecast, so a scoring failure can never stop or undo that morning's forecast.
+   `track.json` (D-097) is rebuilt next; a failure there is logged by type and held, and the
+   run fails after its last step;
 2b. judges the retrain rule and notes a failed scoring, as create-once files the watchdog relays
    (D-087, #233). A failure here is logged by type and held: the run goes on, and fails after
    its last step. A day that failed to score still fails the run after the last step, as before;
@@ -39,6 +41,7 @@ from airwatch.features.daily import DayOutcome, FetchWeather, keep_day
 from airwatch.forecast.model import ModelFallbackError, Serve
 from airwatch.forecast.publish import publish_history
 from airwatch.forecast.run import RunOutcome, latest_target_day, run_daily
+from airwatch.forecast.track import publish_track
 from airwatch.monitoring import flags as monitoring_flags
 from airwatch.monitoring.compute import Usage, log_usage, record_run
 from airwatch.monitoring.score import ScoreOutcome, ScoringError, score_due_collect
@@ -128,6 +131,16 @@ def _save_cams_logged(target: date, **kwargs: Any) -> SaveOutcome:
         raise
     log.info("%s: CAMS %s", target, outcome.status)
     return outcome
+
+
+def _publish_track_logged(public: S3Store, private: S3Store) -> Exception | None:
+    """track.json (D-097) from the scores; a failure is logged by type and raised after CAMS."""
+    try:
+        publish_track(public, private)
+    except Exception as exc:
+        log.error("track.json failed (%s)", type(exc).__name__)
+        return exc
+    return None
 
 
 def _check_flags_logged(
@@ -239,6 +252,7 @@ def _run(  # noqa: PLR0913  (daily_job's arguments, with the target day settled)
                 feature_rows=rows.rows if rows is not None else None,
                 serve=serve,
             )
+            track_failed: Exception | None = None
             try:
                 at = now()
                 try:
@@ -252,6 +266,7 @@ def _run(  # noqa: PLR0913  (daily_job's arguments, with the target day settled)
                 finally:
                     if publish:
                         publish_history(public, private)
+                        track_failed = _publish_track_logged(public, private)
                 flags, flags_failed = _check_flags_logged(
                     target,
                     private=private,
@@ -280,6 +295,8 @@ def _run(  # noqa: PLR0913  (daily_job's arguments, with the target day settled)
                 )
             if flags_failed is not None:
                 raise flags_failed
+            if track_failed is not None:
+                raise track_failed
         finally:
             usage = record_run(private, run_id, scheduled_start, now())
             log_usage(usage)

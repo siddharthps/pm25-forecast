@@ -28,6 +28,7 @@ from airwatch.forecast.publish import (
 )
 from airwatch.forecast.record import encode, record_key
 from airwatch.monitoring.score import score_key
+from airwatch.observations.sites import SITE_COORDS
 from tests.unit.forecast.fakes import MemoryStore
 
 A, B, C = "040130019", "040131003", "040131004"
@@ -56,7 +57,7 @@ def test_the_latest_payload() -> None:
     payload = public_payload(record())
     assert payload.pop("aqi_scale") == aqi_scale()
     assert payload == {
-        "version": 2,
+        "version": 3,
         "forecast_date": "2026-11-21",
         "issued_at_utc": "2026-11-20T12:00:00+00:00",
         "method": "persistence",
@@ -77,6 +78,8 @@ def test_the_latest_payload() -> None:
             "category": "Unhealthy for Sensitive Groups",
             "color": "#ff7e00",
             "text_color": "#000000",
+            "lat": 33.41018,
+            "lon": -111.86536,
         },
         "forecasts": [
             {
@@ -87,6 +90,8 @@ def test_the_latest_payload() -> None:
                 "category": "Good",
                 "color": "#00e400",
                 "text_color": "#000000",
+                "lat": 33.48378,
+                "lon": -112.14256,
             },
             {
                 "site_id": B,
@@ -96,9 +101,13 @@ def test_the_latest_payload() -> None:
                 "category": "Unhealthy for Sensitive Groups",
                 "color": "#ff7e00",
                 "text_color": "#000000",
+                "lat": 33.41018,
+                "lon": -111.86536,
             },
         ],
-        "no_forecast": [{"site_id": C, "site_name": "North Phoenix"}],
+        "no_forecast": [
+            {"site_id": C, "site_name": "North Phoenix", "lat": 33.56031, "lon": -112.06619}
+        ],
     }
 
 
@@ -407,3 +416,36 @@ def test_persistences_score_and_the_method_never_go_public() -> None:
         [record()], {"2026-11-21": _score() | {"method": "tcn", "persistence": kept}}
     )
     assert richer == plain
+
+
+def test_every_monitor_on_latest_carries_its_place_from_sites_py() -> None:
+    """D-097: the map needs each monitor's place, forecast or not; one home, sites.py."""
+    payload = public_payload(record())
+    for m in [payload["city"], *payload["forecasts"], *payload["no_forecast"]]:
+        assert (m["lat"], m["lon"]) == SITE_COORDS[m["site_id"]], m["site_id"]
+
+
+@pytest.mark.parametrize(
+    ("change", "where"),
+    [
+        (lambda p: p["forecasts"][0].pop("lat"), "forecasts/0"),
+        (lambda p: p["no_forecast"][0].pop("lon"), "no_forecast/0"),
+        (lambda p: p["city"].update(lat=95.0), "city/lat"),
+        (lambda p: p["forecasts"][0].update(lon=-200.0), "forecasts/0/lon"),
+        (lambda p: p.update(version=2), "version"),
+    ],
+)
+def test_latest_version_3_requires_every_place(change: Any, where: str) -> None:
+    payload = public_payload(record())
+    change(payload)
+    with pytest.raises(
+        PublishRefusedError, match=f"^latest schema: refused at {re.escape(where)}$"
+    ):
+        check_public(payload, "latest")
+
+
+def test_history_stays_version_2_without_places() -> None:
+    hist = history_payload([record()])
+    assert hist["version"] == 2
+    assert "lat" not in hist["days"][0]["city"]
+    assert "lat" not in hist["days"][0]["forecasts"][0]

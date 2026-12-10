@@ -3749,6 +3749,14 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   map's colours still come from the JSON) and D-044 (the page's live record); supersedes
   D-087's public line for persistence. The table: #278. `track.json` and version 3: #279.
   The browser check: #280. The page: #31.
+  *Refined 2026-12-10 (#279, owner's choice, the recommended option):* a day in the window
+  counts only if it has at least one common monitor-day, so a scored day without one
+  (before CAMS saves began, or with no CAMS mean at any monitor) breaks the window, and a
+  7-day point never rests on fewer days. Decided on coverage counts alone, no error looked
+  at: of 19 scored days (2026-11-20 to 12-08, all persistence), the 6 before CAMS saves
+  (11-20 to 11-25) have no common monitor-day and the 13 since have all 10. So persistence's
+  line starts on 12-02; counting the empty days would have added 6 points (11-26 to 12-01)
+  resting on 1 to 6 days. Offered, not chosen: count them; need 5 of the 7 days.
 
 ---
 

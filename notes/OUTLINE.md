@@ -47,6 +47,8 @@ and kept pending until their results exist: D-094 (the commands are in DEVELOPME
   `method`). The persistence launch period is shown apart.
 - **Against all three baselines:** CAMS's D+1 forecast is saved each morning as issued, so the
   live comparison is fair.
+- **The page's live charts** read `track.json`: the same city means as chart 3, and each
+  forecaster on common monitor-days with a full 7-day rolling MAE (D-097).
 
 ## Publishing (D-044)
 

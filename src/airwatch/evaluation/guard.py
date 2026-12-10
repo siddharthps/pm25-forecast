@@ -1,6 +1,6 @@
 """T27's key: only the single test read may put 2025 into a result (#79, #81; D-008, D-091).
 
-`TestRead` is the key. Only `airwatch.evaluation.final_test` creates one, after T27's freeze flag
+`TestRead` is the key. Only `airwatch.training.final_test` creates one, after T27's freeze flag
 and one-time marker; a scan test reads every module under `src/` and `scripts/` and fails on any
 other creator. The places a 2025 number could leave the pipeline refuse it without the key: the
 bootstrap refuses any row dated in the test year, and `results.write` refuses any test-period key
@@ -24,7 +24,7 @@ __all__ = [
     "require_key",
 ]
 
-CREATOR = "airwatch.evaluation.final_test"
+CREATOR = "airwatch.training.final_test"
 TEST_KEYS: tuple[tuple[str, ...], ...] = (
     ("headline", "test_mae"),
     ("headline", "skill_vs_persistence"),

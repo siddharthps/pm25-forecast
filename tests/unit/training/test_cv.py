@@ -383,6 +383,7 @@ def test_rescoring_the_kept_forecasts_reproduces_every_score_exactly() -> None:
 
 def test_a_rescore_on_rows_with_no_subset_gives_an_empty_subset_table() -> None:
     main, subset, forecasts = cross_validate_keeping_forecasts(HAND, {"persistence": persistence})
+    assert forecasts["in_subset"].dtype == bool
     assert not forecasts["in_subset"].any()
     again = rescore(forecasts, ("persistence",))
     pd.testing.assert_frame_equal(again[0], main)
@@ -404,6 +405,15 @@ def test_no_exam_rows_keep_an_empty_forecast_table_with_its_columns() -> None:
         "cams",
         "in_subset",
     ]
+
+
+def test_rescoring_an_empty_kept_table_gives_both_tables_with_their_columns() -> None:
+    *_, forecasts = _kept(CAMS.assign(label=np.nan))
+    main, subset = rescore(forecasts, ("persistence", "level"), extra=("cams",))
+    assert main.empty
+    assert subset.empty
+    assert list(main.columns) == list(RESULT_COLUMNS)
+    assert list(subset.columns) == list(RESULT_COLUMNS)
 
 
 @pytest.mark.parametrize("name", ["fold", "site_id", "target_day", "label", "in_subset"])

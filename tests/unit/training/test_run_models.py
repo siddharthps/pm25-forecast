@@ -243,6 +243,7 @@ def test_the_run_is_logged_with_its_folds_choices_and_files(
     shutil.copyfile(mlflow_template, db)
     summary = evaluated.summary
     summary["seconds"] = 12.5
+    summary["cpu_seconds"] = 40.25
     run_id = run_models.log_run(
         evaluated,
         db=db,
@@ -258,6 +259,7 @@ def test_the_run_is_logged_with_its_folds_choices_and_files(
     assert run.data.params["feature_table"] == TABLE_NAME
     assert run.data.params["trees"] == "300"
     assert run.data.metrics["seconds"] == pytest.approx(12.5)
+    assert run.data.metrics["cpu_seconds"] == pytest.approx(40.25)
     assert json.loads(run.data.params["chosen_2022"]) == {"c": 50.0}
     assert run.data.metrics["cv_mae"] == pytest.approx(1.0)
     assert run.data.metrics["cv_mae_se"] == pytest.approx(1.0)

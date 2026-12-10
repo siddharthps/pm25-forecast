@@ -27,6 +27,8 @@ terraform -chdir=infra test            # infra safety rules on the plan, mock AW
 ## The write-up (docs)
 
 ```bash
+uv run python -m airwatch.evaluation.draw    # draw the four charts from results/ into docs/charts/ (gitignored), before every build (D-094); refuses a missing, malformed or stale data file
+uv run python -m airwatch.evaluation.charts --pending  # write charts 2 to 4's pending files where none exists yet (D-094); never overwrites a result
 uv run --group docs zensical build --strict  # build docs/ into site_build/; fails on undefined macros, broken links or anchors
 uv run --group docs zensical serve     # preview at http://localhost:8000 while editing
 uv run python -m airwatch.devtools.docs_check  # typed numbers, unresolved macros, page length (D-022)

@@ -1483,6 +1483,8 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   both topics; one reader level throughout; a separate docs host; publishing the skeleton now or
   page by page; live compared with persistence and climatology only; pooling the live days.
 - **Status:** Active. Owner's choices, 2026-11-21. The build work is in its own issues.
+  *Refined 2026-12-10 (#80, D-094):* how the charts are drawn at build time, and what they
+  show before their results exist.
 
 ---
 
@@ -3522,6 +3524,8 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   with persistence only; chart 3 as the highest monitor, as a daily MAE line, or one panel per
   monitor.
 - **Status:** Active. 2026-12-09. Refines D-044 (charts 2 to 4's contents); serves D-091.
+  *Refined 2026-12-10 (#80, D-094):* until T27 and T29, charts 2 to 4's files hold their
+  pending shape, written by code and overwritten in place by their writers.
 
 ---
 
@@ -3547,6 +3551,47 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   search); a larger fixed deadline such as 1 s (rarer failures, still possible under mutmut,
   and an arbitrary number).
 - **Status:** Active. 2026-12-10. Refines D-060 (extends its rule to this property).
+
+---
+
+## D-094 · 2026-12-10 · The charts drawn at build time: matplotlib, pending files (#80)
+
+- **Decision (owner's choices, 2026-12-10, each the recommended option; no 2025 or live result
+  seen, the drawing built and tested on made-up data only):**
+  1. **matplotlib draws each chart as SVG** (`airwatch.evaluation.draw`), in the `docs`
+     dependency group. The bytes are the same on every run and machine: a fixed hash salt, no
+     date or tool version, text laid out with matplotlib's own DejaVu Sans. Each SVG carries
+     the chart's title and alt text as `<title>` and `<desc>` (`role="img"`).
+  2. **Charts 2 to 4 have committed pending files** until their results exist: the real shape
+     with every value null (a pending month has `rows: null`, an empty month `rows: 0`),
+     written by `python -m airwatch.evaluation.charts --pending` only where no file exists,
+     then overwritten in place by T27's and T29's writers. A pending chart draws a visible
+     "Pending" placeholder; chart 1's test bar is marked pending alone.
+  3. **Drawing is its own step before `zensical build`**, in CI's docs job and in
+     DEVELOPMENT.md, into `docs/charts/` (gitignored, never committed).
+  4. **Pages show a chart with the `chart()` macro** (owner's choice: `docs/models.md` and
+     `docs/live.md` added now as bare skeletons). The macro fails the build on an undeclared
+     chart, a chart not drawn, or a drawing older than its data (its `<desc>` no longer
+     matches); CI also proves the build fails with one chart removed.
+- **Rules that hold the chart to the numbers (`airwatch.evaluation.chart_text`):** every
+  chart file fits `schemas/charts.schema.json`, checked by every writer and by the drawing; a
+  chart is pending exactly while its `results.json` leaf is null (`headline.test_mae` for
+  charts 1, 2 and 4, `live.as_of` for chart 3), and a half-filled file or a disagreement is
+  refused before anything is drawn. So a placeholder can't reach the site beside a real
+  number, and a result can't appear before `results.json` holds it. Each chart's page and
+  title live in `chart_text.SHOWN`; a test ties them to `charts.CHARTS` and to the pages.
+- **Facts checked before asking:** Zensical 0.1.3's strict build passed a page whose image
+  didn't exist (exit 0, "No issues found"); a docs macro that raises fails it (exit 1). One
+  matplotlib chart drew in about 0.2 s after a 2.8 s import, and drew identical bytes twice.
+- **Why:** a chart drawn by hand goes stale like a typed number (D-044); the strict build
+  doesn't guard images, so the macro must; a committed pending file keeps "every declared chart
+  has a data file" true with no exception, and the drawing has one path. A separate step keeps
+  the build read-only and testable.
+- **Alternatives (offered, not chosen):** hand-written SVG; Vega-Lite (Altair and vl-convert);
+  no pending files, a missing file read as pending; drawing inside the macros module as the
+  build starts; leaving the pages to T28.
+- **Status:** Active. 2026-12-10. Refines D-044 (how the charts are drawn) and D-092 (what charts
+  2 to 4 hold before their results).
 
 ---
 

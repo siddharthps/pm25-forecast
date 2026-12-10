@@ -124,3 +124,40 @@ def test_count_words_are_banned_in_docs_only() -> None:
     assert rule["level"] == "error"
     assert {"two", "six", "twelve"} <= set(rule["tokens"])
     assert "one" not in rule["tokens"]
+
+
+DRAW = "uv run --frozen python -m airwatch.evaluation.draw"
+BUILD = "uv run --frozen zensical build --strict"
+
+
+def test_matplotlib_is_in_the_docs_group() -> None:
+    group = _toml(ROOT / "pyproject.toml")["dependency-groups"]["docs"]
+    assert [d for d in group if re.match(r"matplotlib\b", d)] != []
+
+
+def _docs_runs() -> list[str]:
+    return [str(s["run"]) for s in workflow("ci.yml")["jobs"]["docs"]["steps"] if "run" in s]
+
+
+def test_ci_draws_the_charts_before_the_build() -> None:
+    runs = _docs_runs()
+    draws = [k for k, run in enumerate(runs) if run.strip() == DRAW]
+    builds = [k for k, run in enumerate(runs) if run.strip() == BUILD]
+    assert len(draws) == 1
+    assert len(builds) == 1
+    assert draws[0] < builds[0]
+
+
+def test_ci_proves_a_chart_not_drawn_fails_the_build() -> None:
+    runs = _docs_runs()
+    probe = [run for run in runs if "chart_live.svg" in run]
+    assert len(probe) == 1
+    assert BUILD in probe[0]
+    assert "chart_live.svg is not drawn" in probe[0]
+    assert runs.index(probe[0]) < next(k for k, r in enumerate(runs) if r.strip() == BUILD)
+
+
+def test_the_chart_commands_have_their_home_in_development_md() -> None:
+    dev = (ROOT / "DEVELOPMENT.md").read_text(encoding="utf-8")
+    assert "uv run python -m airwatch.evaluation.draw" in dev
+    assert "uv run python -m airwatch.evaluation.charts --pending" in dev

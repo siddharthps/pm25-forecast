@@ -1,0 +1,105 @@
+{
+  "year": 2025,
+  "forecasters": [
+    "tcn",
+    "persistence"
+  ],
+  "months": [
+    {
+      "month": 1,
+      "rows": null,
+      "mae": {
+        "tcn": null,
+        "persistence": null
+      }
+    },
+    {
+      "month": 2,
+      "rows": null,
+      "mae": {
+        "tcn": null,
+        "persistence": null
+      }
+    },
+    {
+      "month": 3,
+      "rows": null,
+      "mae": {
+        "tcn": null,
+        "persistence": null
+      }
+    },
+    {
+      "month": 4,
+      "rows": null,
+      "mae": {
+        "tcn": null,
+        "persistence": null
+      }
+    },
+    {
+      "month": 5,
+      "rows": null,
+      "mae": {
+        "tcn": null,
+        "persistence": null
+      }
+    },
+    {
+      "month": 6,
+      "rows": null,
+      "mae": {
+        "tcn": null,
+        "persistence": null
+      }
+    },
+    {
+      "month": 7,
+      "rows": null,
+      "mae": {
+        "tcn": null,
+        "persistence": null
+      }
+    },
+    {
+      "month": 8,
+      "rows": null,
+      "mae": {
+        "tcn": null,
+        "persistence": null
+      }
+    },
+    {
+      "month": 9,
+      "rows": null,
+      "mae": {
+        "tcn": null,
+        "persistence": null
+      }
+    },
+    {
+      "month": 10,
+      "rows": null,
+      "mae": {
+        "tcn": null,
+        "persistence": null
+      }
+    },
+    {
+      "month": 11,
+      "rows": null,
+      "mae": {
+        "tcn": null,
+        "persistence": null
+      }
+    },
+    {
+      "month": 12,
+      "rows": null,
+      "mae": {
+        "tcn": null,
+        "persistence": null
+      }
+    }
+  ]
+}

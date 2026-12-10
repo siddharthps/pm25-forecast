@@ -4737,7 +4737,7 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
 5. Fill-ins: #255 (new), #240, then #249; mutmut now by dispatch (`-f modules=…`). The
    check-in is Saturday 2026-12-12; the cut line 2026-12-16.
 
-## 2026-12-09 night: #248 closed, #255 merged and closed, #240 started (CST, about 18:30 to 19:05)
+## 2026-12-09 night: #248 closed, #255 and #240 merged and closed (CST, about 18:30 to 19:40)
 
 - **Start:** the evening entry's Next 1 and 5: the owner's OK to close #248, then #255.
 - **#248 closed** (owner's OK): five boxes ticked, the closing comment citing #256. The
@@ -4750,10 +4750,15 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
     one of them.
   - mutmut on `handler.py` from the branch (run 48441099561, 21 min): 31 survivors and 44
     `no tests`, as #235's WSL run; `_scheduled_time`'s 14 and `_find_issue`'s 3 killed.
-- **#240 started** on `240-job-edge-tests`: a test per real-edge builder in
-  `tests/unit/forecast/test_job_edges.py`, the four `pragma: no cover` marks removed. Six
-  planted mistakes each failed one test. Its mutmut run on `job.py` (48442857683) queued
-  behind #255's.
+- **PR #260**, squash-merged as `542dc37` (01:37 UTC on 12-10), closed #240:
+  - A test per real-edge builder in `tests/unit/forecast/test_job_edges.py`, each outside
+    call swapped for a recorder; settings on Asia/Tokyo. The four `pragma: no cover`
+    marks removed; coverage 95.98%, `job.py` fully covered.
+  - Six planted mistakes (never committed) each failed one test.
+  - mutmut on `job.py` (run 48442857683, 32 min, queued behind #255's): the builders' 62
+    mutants killed, `no tests` 0. Left: 25 survivors and 1 timeout in `daily_job` and
+    `_run`, #211's explained fake-or-real edges (25 at #212 too), matched by count and
+    function, not one by one.
 
 ### Traps found
 
@@ -4767,11 +4772,9 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
 
 ### Next
 
-1. **#240:** its mutmut run's survivors (the builders' 62 mutants killed or explained), then
-   the PR with the owner's OK.
-2. **The drill's relay, 2026-12-10 after 08:00 Chicago time**, as the evening entry's Next 2,
+1. **The drill's relay, 2026-12-10 after 08:00 Chicago time**, as the evening entry's Next 2,
    then #236's boxes. Log in to AWS fresh first.
-3. **12-11 and 12-12:** the first score with persistence beside it, then the TCN's first
+2. **12-11 and 12-12:** the first score with persistence beside it, then the TCN's first
    score. The check-in is Saturday 2026-12-12.
-4. **Monday 2026-12-14:** the first scheduled drift run, as the evening entry's Next 4.
-5. Fill-ins: #249. The cut line is 2026-12-16.
+3. **Monday 2026-12-14:** the first scheduled drift run, as the evening entry's Next 4.
+4. Fill-ins: #249. The cut line is 2026-12-16.

@@ -694,4 +694,4 @@ def test_a_track_failure_fails_the_run_after_cams_and_never_its_forecast(
     history = json.loads(S3Store(s3, PUBLIC).get(HISTORY_KEY) or b"")
     assert "score" in {d["forecast_date"]: d for d in history["days"]}["2026-11-21"]
     assert len(_ledger(s3)) == 2
-    assert any("track.json failed (PublishRefusedError)" in r.getMessage() for r in caplog.records)
+    assert "track.json failed (PublishRefusedError)" in [r.getMessage() for r in caplog.records]

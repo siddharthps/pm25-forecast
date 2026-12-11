@@ -3803,9 +3803,11 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 - **Viewport, not window:** Playwright sets the viewport in CSS pixels, so 320 px is real
   layout width; D-036's 360 px frame was needed only because headless Edge holds its window
   to a minimum width.
-- **Found on today's page:** at 320 px, the two wide tables' scroll boxes can't be reached by
-  keyboard (`scrollable-region-focusable`, WCAG 2.1.1). Owner's choice: its own issue (#284),
-  merged before this one; this check fails at 320 px until then.
+- **Found on today's page:** the wide tables' scroll boxes couldn't be reached by keyboard
+  (`scrollable-region-focusable`, WCAG 2.1.1): at 320 px on this PC, and at 360, 320 and
+  1280 px in CI (run 48697013304), whose Linux system font is wider. Owner's choice: its own
+  issue (#284, merged as PR #285 before this one). Layout depends on the fonts installed, so
+  CI's artifact, not a local run, shows what a Linux reader sees.
 - **Why:** a check in a real browser catches what a reading of the files can't (layout width,
   computed contrast, keyboard reach), on every PR before #31 adds the map and charts. The
   pipeline's own builders keep the fixtures honest; self-tests by rule keep the checker from

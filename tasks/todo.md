@@ -125,6 +125,7 @@ line** (2026-12-16) · **D: Complete**.
 | [#284](https://github.com/siddharthps/pm25-forecast/issues/284) | T25d: Keyboard access to the page's scrolling tables (WCAG 2.1.1; merged #285, closed 2026-12-11 UTC) | #280's browser check, 2026-12-10 | C |
 | [#287](https://github.com/siddharthps/pm25-forecast/issues/287) | T25e: Keep the category badges whole in the monitor table at desktop width (D-099; merged #289, closed 2026-12-11 UTC) | #280's CI run, 2026-12-10 | C |
 | [#291](https://github.com/siddharthps/pm25-forecast/issues/291) | track.json fails AccessDenied on first publish: the pipeline can't list the public bucket (D-100; merged #292, applied 2026-12-11; open until track.json is live) | The 2026-12-11 daily run | C |
+| [#296](https://github.com/siddharthps/pm25-forecast/issues/296) | T25f: A faint Census basemap behind the page's map: freeways, city names, 5 km of ground (D-102; merged #297, closed 2026-12-11 UTC) | The owner's look at the live map, 2026-12-11 | C |
 
 The **State** column is a snapshot. GitHub is the source of truth, and this column is not kept in
 sync.

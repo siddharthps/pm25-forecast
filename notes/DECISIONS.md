@@ -3893,6 +3893,36 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 - **Status:** Active. Owner's choice, 2026-12-11. Refines D-028 (the pipeline's rights on the
   public bucket). The owner applies it (infra/README.md).
 
+## D-101 · 2026-12-11 · The page's map: plain, numbered by today's rank, a ring for no forecast (#31)
+
+- **Decision (owner's choices, 2026-12-11, one at a time, each the recommended option):**
+  1. **No basemap:** a plain panel with the numbered dots, a scale bar and a north mark. The
+     monitor names already say where each one is, and no map data or licence is shipped.
+     Pinal's monitors sit in a boxed inset with its own scale bar, captioned as Pinal County,
+     south of the Phoenix area. The inset is found by the county in the AQS site ID (`021`),
+     not by a latitude cut.
+  2. **A dot's number is today's rank,** 1 = the highest PM2.5, the table's order (ties by
+     site ID). It can change day to day; the table's name ties it back.
+  3. **The number gets its own first column** in the monitor table, headed "Map" (read as "Map
+     number" by screen readers).
+  4. **A monitor with no forecast is a dashed grey ring** with no number. Its hover text says
+     "no forecast today", and the key under the map explains the ring.
+- **Built:** SVG drawn by the page's code (D-097), at the box's real pixel width and redrawn
+  when that width changes, so the numbers stay 12 px on a phone. A flat projection at the
+  points' middle latitude, one scale both ways, the east-west span filling the width. Each
+  mark's hover text (an SVG `title`) gives its rank, name, PM2.5, AQI and category. Each view
+  is `role="img"` with a label; the table is the text view.
+- **Checks:** Node tests for the rank, the split, the projection (distances within 1%, north
+  up, east right) and the scale bar's round length. Browser tests at 360, 320 and 1280 px:
+  every dot's number names its table row, the ring has none, Pinal's two are in the inset, no
+  two marks within 2 px. Five planted mistakes each failed them: ranks reversed, the wrong
+  county, oversized dots, the table's number off by one, a hover naming the wrong thing.
+- **Why:** each is the simplest choice that keeps the map honest and readable at 320 px.
+- **Alternatives (offered, not chosen):** faint freeway lines from OpenStreetMap, or a few
+  place labels; a fixed number per monitor; the number before the monitor's name; leaving a
+  no-forecast monitor off the map.
+- **Status:** Active. Owner's choices, 2026-12-11. Refines D-097's decision 8 (the map).
+
 ---
 
 ## Open questions (to settle, then move into a D-entry)

@@ -5434,3 +5434,68 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
    and #236 close together on the owner's OK.
 5. #79 (boxes 1, 4, 6) and #81 (box 4) wait on T27. #160 waits upstream.
 6. **After T28, at the owner's go only:** the `REPORT_LIVE` PR (D-096).
+
+## 2026-12-11 afternoon: #296, a Census basemap (D-102), #297 merged (CST, about 13:05 to 14:05)
+
+- **Start:** the owner, having seen the live map, felt it needed an area map behind it. No file
+  holding 2025 or live results was opened.
+
+### Done
+
+- **#296 filed and closed (T25f).** The owner's choices, one at a time, each the recommended
+  option (D-102):
+  - Census data shipped with the page;
+  - freeways (I-10, I-17, Loops 101 and 202) and city names;
+  - 5 km of ground around the dots;
+  - no drawn county line.
+- **Checked on screenshots before asking:** with D-101's tight view the background showed only
+  between the dots; 5 km passed every browser check, 8 km made two dots touch at 320 px. At
+  5 km the county line falls outside both views (a sliver under the phone's scale bar), so it
+  stays on the page unstroked, for the in-county check only.
+- **The build:** `python -m airwatch.devtools.basemap` reads three pinned 2025 Census files
+  (pyshp, its own `basemap` dependency group) into `site/basemap.json`, 39,120 bytes, added to
+  `PAGE_FILES`. The page draws it through the map's own projection; a missing or newer file
+  leaves the map as before.
+- **Check first:** Node tests on the real file (each monitor inside its own county, the margin,
+  the size), browser tests at 360, 320 and 1280 px (under the marks, never stroked,
+  `isPointInFill`, names clear of dots), unit and property tests for the builder. Six planted
+  mistakes each caught.
+- **mutmut on GitHub, twice:** 67 of 451 mutants alive at first (no test fixed which points
+  simplification keeps; fixtures that couldn't tell a filter from its opposite), 11 after 38
+  exact-output tests. WSL's `mutmut show` gave the diffs; two more tests killed the real ones
+  (`_distance_to_segment` 17, 19, 20; `freeways` 7). The seven left are equivalent:
+  - `clip_runs` 2 and 17: `None` for `[]`, both falsy, and `current` is reset before use;
+  - `encode` 6: `ensure_ascii=True` is `json.dumps`'s default;
+  - `simplify` 1: `< 2` for `<= 2`, since a two-point line comes back the same through the loop;
+  - `simplify` 39, 42 and 43: `zip`'s `strict` flag, on two lists of equal length.
+
+  `download` 7 was "suspicious" (timing) in WSL and killed on GitHub.
+- **PR #297**, all 8 checks green, squash-merged as `f3be641` on the owner's go ("merge when
+  green"). The Pages deploy (run 48864036289) succeeded; the live page serves `basemap.json`
+  and draws it: 4 freeway paths a panel, 4 city names, all 10 dots, the credit. #296's four
+  boxes checked and ticked; #296 closed.
+- **Every suite before the PR:** core 2,275; browser 25; `node --test` 40; every hook.
+
+### Traps found
+
+- **A property test bounds a rule but doesn't fix its output:** "no dropped point beyond the
+  tolerance" passes a simplifier that keeps too many points. Pin hand-worked exact outputs too;
+  five of mine were wrong at first, and the code was right each time.
+- **A fixture whose decoy matches the real thing kills no filter:** an other-state county with
+  the same square, or an unknown road name placed last, let `!=` and `continue` mutants live.
+- **A frame fitted to the data hides any background:** check what a layer shows at the view's
+  real extent before promising it in a caption.
+- **WSL's uv was 0.11.28, below the floor:** the documented `uvx --from uv==<floor>` prefix
+  worked as a shell function in the script.
+
+### Next
+
+1. **12-12 06:00 Chicago:** unchanged from the early-afternoon entry's Next 1 (the run,
+   `track.json`, #291's box 4, the TCN's first score), plus a look at the map's background on
+   the live page with real data.
+2. **#31's track-record charts**, as before. Cut line 2026-12-16.
+3. **#32's scope**, in its own session, as before.
+4. **Monday 2026-12-14:** the first scheduled drift run. Until then the live page's
+   `drift/latest.json` read is a 403 (a missing key, for anonymous readers) and shows "isn't
+   available yet", as designed.
+5. #79, #81 wait on T27; #160 upstream; the `REPORT_LIVE` PR only at the owner's go after T28.

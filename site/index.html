@@ -40,7 +40,7 @@
 
         <section aria-labelledby="monitors-heading">
           <h2 id="monitors-heading">Each monitor, highest first</h2>
-          <div class="scroll">
+          <div class="scroll" tabindex="0" role="region" aria-labelledby="monitors-heading">
             <table>
               <thead>
                 <tr>
@@ -62,7 +62,7 @@
 
         <section aria-labelledby="history-heading">
           <h2 id="history-heading">Recent forecasts</h2>
-          <div class="scroll">
+          <div class="scroll" tabindex="0" role="region" aria-labelledby="history-heading">
             <table>
               <thead>
                 <tr>
@@ -86,7 +86,14 @@
             drifted input raises a flag for the project to look into.
           </p>
           <p id="drift-verdict" class="verdict"></p>
-          <div id="drift-table" class="scroll" hidden>
+          <div
+            id="drift-table"
+            class="scroll"
+            tabindex="0"
+            role="region"
+            aria-labelledby="drift-heading"
+            hidden
+          >
             <table>
               <thead>
                 <tr>

@@ -5385,3 +5385,52 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
    and #236 close together on the owner's OK.
 4. #79 (boxes 1, 4, 6) and #81 (box 4) wait on T27. #160 waits upstream.
 5. **After T28, at the owner's go only:** the `REPORT_LIVE` PR (D-096).
+
+## 2026-12-11 early afternoon: #31's map live (D-101), #293 merged (CST, about 12:45 to 13:05)
+
+- **Start:** the midday entry's Next 2. No file holding 2025 or live results was opened.
+
+### Done
+
+- **#293** (the midday records) squash-merged as `83631fa` on the owner's go.
+- **#31's map (D-101).** The owner's four choices, one at a time, each the recommended option:
+  - no basemap;
+  - a dot's number is today's rank (1 = the highest PM2.5);
+  - the number in its own first "Map" column;
+  - a monitor with no forecast is a dashed grey ring with no number.
+- **Checked against the real coordinates first:** the metro spans about 30 km by 19 km, and
+  its closest pair is about 4.6 km apart, about 40 px at 320 px. The inset is about 27 km by
+  1 km.
+- **Check first:** `tests/site/map.test.mjs` and two browser tests at 360, 320 and 1280 px,
+  both red before the code. Five planted mistakes each caught.
+- **The build:** SVG drawn at the box's pixel width, redrawn on resize; the inset found by
+  county `021` in the AQS site ID.
+- **PR #294**, all 8 checks green, squash-merged as `099b5af`. The Pages deploy (run
+  48853701348) succeeded, and the live `index.html` and `app.js` carry the map. #31 stays
+  open for the track-record charts.
+- **Every suite on the merged branch:** core 2,262; browser 22; `node --test` 33; every hook.
+- **DEVELOPMENT.md's browser line** names the map's checks; the run is now about 8 s.
+- **#32's scope** goes to its own session: AQS lags months behind, so the re-score may never
+  fire on real data before the cut line. Not yet measured.
+
+### Traps found
+
+- **An overlap test passed on a page with no map:** no dots, so nothing could touch. A check
+  over a set must also assert the set is the expected size.
+- **A fixed `viewBox` scaled onto a phone shrinks the text with it** (12 px to about 6 px at
+  320 px): draw at the box's real width instead.
+
+### Next
+
+1. **12-12 06:00 Chicago:** the run should complete. Check `track.json` from the public URL
+   (200, schema, version 1, counts: 19 to 20 scored days), then tick #291's box 4 and close it
+   on the owner's OK. Also the TCN's first score (for 12-10), and the map on the live page.
+2. **#31's track-record charts** (forecast against actual, rolling MAE against the three
+   baselines, D-097) against the live `track.json`. CAMS credit per the Copernicus licence
+   §5.1.2–5.1.3; recheck the PDF Open-Meteo links. Cut line 2026-12-16.
+3. **#32's scope, in its own session, before any code:** measure the real AQS lag for our
+   monitors, then 2 to 4 options, then the owner's choice as a D-entry.
+4. **Monday 2026-12-14:** the first scheduled drift run (Part B); then #30's boxes, and #30
+   and #236 close together on the owner's OK.
+5. #79 (boxes 1, 4, 6) and #81 (box 4) wait on T27. #160 waits upstream.
+6. **After T28, at the owner's go only:** the `REPORT_LIVE` PR (D-096).

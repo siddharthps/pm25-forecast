@@ -3747,7 +3747,8 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   hand as in D-036.
 - **Status:** Active. Owner's choices, 2026-12-10. Refines D-036 (no chart library; the
   map's colours still come from the JSON) and D-044 (the page's live record); supersedes
-  D-087's public line for persistence. The table: #278. `track.json` and version 3: #279.
+  D-087's public line for persistence. The table: #278 (merged #281). `track.json` and
+  version 3: #279 (merged #282; first published by the 2026-12-11 run).
   The browser check: #280. The page: #31.
   *Refined 2026-12-10 (#279, owner's choice, the recommended option):* a day in the window
   counts only if it has at least one common monitor-day, so a scored day without one

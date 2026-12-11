@@ -5240,8 +5240,8 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
   The fix, tried in memory first, went to its own issue on the owner's choice: **#284, PR #285**
   squash-merged as `cd7a178` (redeployed the page), closed. **PR #286** (with `main` merged in,
   the merge changing only #284's three files) squash-merged as `1da2084`, all 8 checks green,
-  'Browser tests' included. #280 stays open: 'Browser tests' must be made a required check
-  (the owner's ruleset step).
+  'Browser tests' included. The owner then made 'Browser tests' a required check (the
+  ruleset is `protect-main`, not "Protect main" as the notes said); #280 closed.
 - **The owner asked why #278's and #279's boxes were empty:** boxes were ticked only on an
   explicit ask (#80, #82), so closing skipped them. Owner's rule now: merging means checking
   each box against its evidence, ticking it, then closing; an unmet box keeps the issue open.
@@ -5266,8 +5266,8 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
 
 1. **12-11 06:00 Chicago:** the first run publishing `track.json` and `latest.json` v3. Check
    both files' schema, version and counts (19 to 20 days), not their errors.
-2. **Owner:** add 'Browser tests' to the 'Protect main' ruleset; then #280's last box, and it
-   closes.
+2. **Done the same evening:** the owner added 'Browser tests' to the `protect-main` ruleset
+   (8 required checks); #280's last box ticked, closed.
 3. **#287** (badge at desktop width), check first; then **#31**, the page, which the browser
    check now covers. CAMS credit per the Copernicus licence §5.1.2–5.1.3; recheck the PDF
    Open-Meteo links. Then #32. Cut line 2026-12-16.

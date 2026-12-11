@@ -1028,6 +1028,8 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
   is built from it.
   *Refined 2026-12-10 (D-098):* the screenshots by hand are now CI's, in headless Chromium
   at 360, 320 and 1280 px, with axe-core's WCAG AA scan.
+  *Refined 2026-12-10 (D-099):* the category badges and the number columns' headers wrap at
+  every width, not only under 32rem, so no table scrolls inside its box on a desktop.
 
 ---
 
@@ -3819,6 +3821,50 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   Docker image; planted mistakes by hand only, or self-tests only.
 - **Status:** Active. Owner's choices, 2026-12-10. Refines D-097 item 9 (how the check is
   built) and D-036 (the 360 px screenshots by hand are now CI's).
+  *Refined 2026-12-10 (D-099):* at 1280 px each table's scroll box must not overflow.
+
+---
+
+## D-099 · 2026-12-10 · No table scrolls inside its box on a desktop (#287)
+
+- **Decision (owner's choices, 2026-12-10, one at a time, each the recommended option):**
+  1. **The layout:** the category badges (`.chip`) and the number columns' headers (`th.num`)
+     wrap at every width. Until now only the 32rem media query let them wrap. The numbers
+     themselves stay on one line, and the bar column and the page's 42rem column are unchanged.
+  2. **The check:** a `-m browser` test at 1280 px asserts that each shown `.scroll` box has
+     `scrollWidth <= clientWidth`. The three boxes are pinned by the heading that names them,
+     so a missing box fails rather than passes. A self-test plants an over-wide cell in the
+     monitors table and asserts that only that box overflows. On a phone the tables still
+     scroll inside their box (D-036); the page itself never scrolls sideways (D-098).
+  3. **The red run on CI's fonts:** the test passes on this PC's Windows fonts, so it was
+     committed alone and CI was dispatched on the branch (run 48702448334). There it failed
+     only on the monitors box, 687 px of table in a 640 px box; the self-test passed.
+- **Found:** on Linux, `system-ui` is DejaVu Sans, wider than Windows' font. Two cells that
+  couldn't wrap, the "Unhealthy for Sensitive Groups" badge and the "PM2.5 (24-hour mean)"
+  header, left the Monitor column as the only one that could shrink, and the table still
+  overflowed. Each option was tried in memory with WSL's DejaVu fonts loaded into a staged
+  copy of the page, which reproduced CI's 687 px. "Spare" is the box's width minus the table's
+  min-content width, i.e. how much a wider font could add before it overflows again:
+
+  | Option | 1280 px | Spare |
+  | --- | --- | --- |
+  | Today | overflows | none |
+  | The bar column narrows to 3rem | overflows | none |
+  | The bar column hidden on desktops too | fits | 33 px |
+  | Only `th.num` wraps | fits | 32 px |
+  | The page's column widened to 46rem | fits | 17 px |
+  | Only the badges wrap | fits | 97 px |
+  | **The badges and `th.num` wrap (chosen)** | **fits** | **176 px** |
+
+  With the fix, the phone widths measure exactly as before (they already had this rule).
+- **Why:** the most spare width of any option, so a wider font or a larger default size
+  doesn't break it again; the CSS gets shorter; only the longest badge takes two lines, and
+  the monitor names get the room they lost.
+- **Alternatives (offered, not chosen):** only the badges wrap; the bar hidden on desktops;
+  a wider column. For the red run: the PR opened red first, or a local DejaVu run only. For
+  the record: a note on D-098's Status line only.
+- **Status:** Active. Owner's choices, 2026-12-10. Refines D-036 (the monitor table's layout)
+  and D-098 (the browser check).
 
 ---
 

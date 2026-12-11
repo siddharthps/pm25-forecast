@@ -171,6 +171,10 @@ th {
   font-variant-numeric: tabular-nums;
 }
 
+th.num {
+  white-space: normal;
+}
+
 .bar-cell {
   min-width: 5rem;
   width: 22%;
@@ -194,7 +198,6 @@ th {
   display: inline-block;
   padding: 0.1rem 0.45rem;
   font-size: var(--step--1);
-  white-space: nowrap;
 }
 
 .visually-hidden {
@@ -220,11 +223,6 @@ th {
   th,
   td {
     padding: 0.4rem 0.35rem;
-  }
-
-  th.num,
-  .chip {
-    white-space: normal;
   }
 }
 

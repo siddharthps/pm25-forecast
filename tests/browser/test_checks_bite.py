@@ -8,7 +8,7 @@ would pass every page, so each plant must be caught, and by the rule meant to ca
 import pytest
 
 from airwatch.forecast.publish import LATEST_KEY
-from tests.browser.page import Opener, overflow, scan
+from tests.browser.page import DESKTOP_WIDTH, Opener, box_widths, overflow, scan
 
 pytestmark = pytest.mark.browser
 
@@ -35,6 +35,24 @@ def test_a_planted_wide_element_scrolls_the_page_sideways(open_at: Opener) -> No
     scroll_width, client_width = overflow(page)
     assert client_width == PHONE
     assert scroll_width > client_width
+
+
+def test_a_planted_wide_cell_overflows_its_table_box_at_desktop_width(open_at: Opener) -> None:
+    page = open_at(DESKTOP_WIDTH).page
+    before = box_widths(page)
+    page.evaluate(
+        """() => {
+          const cell = document.createElement("td");
+          cell.textContent = "planted ".repeat(40);
+          cell.style.whiteSpace = "nowrap";
+          document.querySelector("#monitors tr").append(cell);
+        }"""
+    )
+    after = box_widths(page)
+    scroll_width, client_width = after.pop("monitors-heading")
+    assert scroll_width > client_width
+    assert client_width == before.pop("monitors-heading")[1]
+    assert after == before
 
 
 @pytest.mark.parametrize(

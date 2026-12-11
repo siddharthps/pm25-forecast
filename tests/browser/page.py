@@ -7,9 +7,10 @@
   live bucket is never read, and a test fails on it.
 - **Problems are collected:** console errors (Chromium logs a CSP refusal as one), uncaught
   page errors and any response of 400 or more.
-- **The two checks:** the document's scroll width against its client width, at a viewport set
-  in CSS pixels (not a window, which headless browsers hold to a minimum width, D-036), and
-  axe-core on the WCAG 2.0 to 2.2 A and AA rules.
+- **The checks:** the document's scroll width against its client width, at a viewport set
+  in CSS pixels (not a window, which headless browsers hold to a minimum width, D-036); each
+  table's scroll box the same way at desktop width (D-099); and axe-core on the WCAG 2.0 to 2.2
+  A and AA rules.
 """
 
 import json
@@ -140,6 +141,17 @@ def overflow(page: Page) -> tuple[int, int]:
         "() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]"
     )
     return widths[0], widths[1]
+
+
+def box_widths(page: Page) -> dict[str, tuple[int, int]]:
+    """Each shown `.scroll` box's scroll width and client width, by the id of the heading that
+    names it; its table fits the box when the first is at most the second (#287, D-099)."""
+    boxes: list[list[Any]] = page.evaluate(
+        """() => [...document.querySelectorAll(".scroll")]
+          .filter((box) => box.checkVisibility())
+          .map((box) => [box.getAttribute("aria-labelledby"), box.scrollWidth, box.clientWidth])"""
+    )
+    return {name: (scroll_width, client_width) for name, scroll_width, client_width in boxes}
 
 
 def scan(page: Page) -> dict[str, Any]:

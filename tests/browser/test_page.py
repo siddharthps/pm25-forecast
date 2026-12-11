@@ -12,10 +12,12 @@ import pytest
 from airwatch.monitoring import drift
 from tests.browser import payloads
 from tests.browser.page import (
+    DESKTOP_WIDTH,
     PHONE_WIDTHS,
     SITE,
     WIDTHS,
     Opener,
+    box_widths,
     keep,
     overflow,
     scan,
@@ -26,6 +28,7 @@ pytestmark = pytest.mark.browser
 
 APP = (SITE / "app.js").read_text(encoding="utf-8")
 RULES_THAT_MUST_RUN = {"color-contrast", "document-title", "html-has-lang", "list"}
+TABLE_BOXES = {"monitors-heading", "history-heading", "drift-heading"}
 
 
 def _constant(name: str) -> str:
@@ -61,6 +64,14 @@ def test_the_page_never_scrolls_sideways_on_a_phone(open_at: Opener, width: int)
     scroll_width, client_width = overflow(open_at(width).page)
     assert client_width == width
     assert scroll_width <= client_width
+
+
+def test_every_table_fits_its_box_at_desktop_width(open_at: Opener) -> None:
+    """On a phone a wide table scrolls inside its box (D-036); on a desktop none does (D-099)."""
+    widths = box_widths(open_at(DESKTOP_WIDTH).page)
+    assert set(widths) == TABLE_BOXES
+    overflowing = {name: w for name, w in widths.items() if w[0] > w[1]}
+    assert overflowing == {}, f"(scroll width, client width) by box: {overflowing}"
 
 
 @pytest.mark.parametrize("width", WIDTHS)

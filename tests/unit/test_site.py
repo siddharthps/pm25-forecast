@@ -141,3 +141,22 @@ def test_the_drift_panel_is_inside_the_hidden_content() -> None:
     credits = HTML.index('<section aria-labelledby="credits-heading"')
     assert content < panel < credits
     assert '<tbody id="drift-columns"></tbody>' in HTML
+
+
+def test_every_scrolling_table_can_be_reached_and_named_by_keyboard() -> None:
+    """#284 (WCAG 2.1.1): at 320 px a wide table scrolls inside its box, so the box takes the
+    keyboard's focus and is a region named by its section's heading. Found by #280's check."""
+    boxes = 0
+    for section in HTML.split("<section ")[1:]:
+        heading = re.match(r'aria-labelledby="([\w-]+)"', section)
+        assert heading is not None
+        parser = Tags()
+        parser.feed(section.split("</section>")[0])
+        for _tag, attrs in parser.found:
+            if "scroll" in (attrs.get("class") or "").split():
+                boxes += 1
+                assert attrs.get("tabindex") == "0", heading.group(1)
+                assert attrs.get("role") == "region", heading.group(1)
+                assert attrs.get("aria-labelledby") == heading.group(1)
+    assert boxes == 3, "monitors, recent forecasts, the weekly input check"
+    assert re.search(r"\.scroll:focus-visible \{\n  outline: 3px solid var\(--link\);", CSS)

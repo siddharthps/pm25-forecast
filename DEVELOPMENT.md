@@ -19,7 +19,7 @@ uv run pytest -m mlflow -n 0          # the tests that build a real MLflow store
 uv run pytest -m lstm -n 0            # the LSTM's and the TCN's tests (torch, worker processes), about 35 s; their own CI job, a required check (D-075, D-076)
 uv run pytest -m evidently -n 0       # the drift report's tests (Evidently, about 5 s to import), about 15 s; their own CI job (D-086)
 uv run playwright install --only-shell chromium   # once per PC (and after a Playwright upgrade in uv.lock): the headless Chromium the browser check uses
-uv run pytest -m browser -n 0          # the page in headless Chromium at 360, 320 and 1280 px (D-098), about 7 s: no sideways scroll on a phone, axe-core's WCAG AA rules, no console error or outside request; screenshots and axe reports in data/reports/browser/; its own CI job, a required check
+uv run pytest -m browser -n 0          # the page in headless Chromium at 360, 320 and 1280 px (D-098), about 7 s: no sideways scroll on a phone, no table wider than its box at 1280 px (D-099), axe-core's WCAG AA rules, no console error or outside request; screenshots and axe reports in data/reports/browser/; its own CI job, a required check
 uv run pytest tests/property --hypothesis-profile=explore   # fresh random search (default is derandomized)
 uv run pre-commit run --all-files      # every hook: gitleaks, markdownlint, Vale, Biome, docs check, terraform fmt
 node --test tests/site/                # the page's JavaScript tests (Node from .nvmrc)

@@ -1026,6 +1026,8 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
   names the forecaster that issued the day (`forecaster`, from `evaluation/names.py`; the
   schema pins each `method` to its words; still version 2), and the page's method paragraph
   is built from it.
+  *Refined 2026-12-10 (D-098):* the screenshots by hand are now CI's, in headless Chromium
+  at 360, 320 and 1280 px, with axe-core's WCAG AA scan.
 
 ---
 
@@ -3749,7 +3751,7 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   map's colours still come from the JSON) and D-044 (the page's live record); supersedes
   D-087's public line for persistence. The table: #278 (merged #281). `track.json` and
   version 3: #279 (merged #282; first published by the 2026-12-11 run).
-  The browser check: #280. The page: #31.
+  The browser check: #280 (D-098). The page: #31.
   *Refined 2026-12-10 (#279, owner's choice, the recommended option):* a day in the window
   counts only if it has at least one common monitor-day, so a scored day without one
   (before CAMS saves began, or with no CAMS mean at any monitor) breaks the window, and a
@@ -3758,6 +3760,65 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   (11-20 to 11-25) have no common monitor-day and the 13 since have all 10. So persistence's
   line starts on 12-02; counting the empty days would have added 6 points (11-26 to 12-01)
   resting on 1 to 6 days. Offered, not chosen: count them; need 5 of the 7 days.
+
+---
+
+## D-098 · 2026-12-10 · The page's browser check: Playwright, axe-core, its own CI job (#280)
+
+- **Decision (owner's choices, 2026-12-10, one at a time, each the recommended option):**
+  1. **Tools:** `playwright` (1.65.3; 1.66.0 came out the same day, inside the 7-day wait,
+     D-056) and `axe-playwright-python` (0.1.10, MIT), which bundles axe-core 4.14.1
+     (MPL-2.0, unmodified), both in the `dev` group and pinned by `uv.lock`. No pytest plugin
+     (nothing new loads into the core suite) and no committed copy of axe. The `browser`
+     marker joins `tests/lstm_guard.py`: a test that loads Playwright without it fails.
+  2. **Fixtures built by the pipeline:** `tests/browser/payloads.py` makes `latest.json` v3,
+     `history.json` v2, `track.json` v1 and `drift/latest.json` v1 with `publish`'s, `track`'s
+     and `weekly`'s own functions from synthetic private inputs. Each passes `check_public`,
+     so a fixture can't drift from what the bucket gets. The inputs are the widest case: every
+     category up to Hazardous and past AQI 500, a monitor with no forecast, more history days
+     than the page shows, every drift input with several drifted.
+  3. **Served from one local origin, strictly:** the Pages builder's three files
+     (`PAGE_FILES`) byte for byte and the fixtures under `data/`, from `127.0.0.1`, opened with
+     `?data=/data/`. The CSP is never bypassed; axe runs through `page.evaluate`, which the CSP
+     doesn't govern. A request to any other origin is aborted and fails the test, so the live
+     bucket is never read. A console error (Chromium logs a CSP refusal as one), a page error,
+     an HTTP error or a page that never showed its content fails too.
+  4. **axe:** WCAG 2.0 to 2.2 A and AA by tag (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`,
+     `wcag22aa`; axe 4.14.1 has no `wcag22a`), at 360, 320 and 1280 px. **Every violation
+     fails, whatever its impact.** "Incomplete" results go into the report, never fail. Named
+     rules (`color-contrast`, `document-title`, `html-has-lang`, `list`) must have run, so a
+     scan that ran nothing can't pass.
+  5. **CI:** the job "Browser tests" installs the locked Playwright's headless shell each run
+     (`--with-deps --only-shell chromium`), never cached (Playwright's CI docs, read
+     2026-12-10: restoring takes about as long as downloading, and the system libraries can't
+     be cached). It uploads `data/reports/browser/` (screenshots and axe reports) with
+     `if: always()`, kept 14 days. The owner adds it to the "Protect main" ruleset.
+  6. **Planted mistakes, both ways:** by hand once, in scratch copies of `site/` outside the
+     repo (a 400 px box: 416 > 360 and > 320; an SVG `role="img"` with no name:
+     `svg-img-alt`; `#b0b0b0` text on the notice: `color-contrast`), each failing the real
+     tests. And committed self-tests (`test_checks_bite.py`) that plant an image with no alt
+     text, an unnamed SVG, low-contrast text and a wide box in the loaded page's DOM, and assert
+     the rule meant to catch each one names the planted element. They also check that an
+     outside request is aborted and recorded and that a console error is recorded.
+- **Viewport, not window:** Playwright sets the viewport in CSS pixels, so 320 px is real
+  layout width; D-036's 360 px frame was needed only because headless Edge holds its window
+  to a minimum width.
+- **Found on today's page:** the wide tables' scroll boxes couldn't be reached by keyboard
+  (`scrollable-region-focusable`, WCAG 2.1.1): at 320 px on this PC, and at 360, 320 and
+  1280 px in CI (run 48697013304), whose Linux system font is wider. Owner's choice: its own
+  issue (#284, merged as PR #285 before this one). Layout depends on the fonts installed, so
+  CI's artifact, not a local run, shows what a Linux reader sees.
+- **Why:** a check in a real browser catches what a reading of the files can't (layout width,
+  computed contrast, keyboard reach), on every PR before #31 adds the map and charts. The
+  pipeline's own builders keep the fixtures honest; self-tests by rule keep the checker from
+  quietly passing everything.
+- **Alternatives (offered, not chosen):** the `pytest-playwright` plugin; axe.min.js
+  committed with a sha256 pin; committed JSON fixtures, or copies of the real files; a server
+  with only the two checks, or `page.route` answering in memory; only serious and critical
+  violations failing, or incomplete results failing too; a browser cache or Playwright's
+  Docker image; planted mistakes by hand only, or self-tests only.
+- **Status:** Active. Owner's choices, 2026-12-10. Refines D-097 item 9 (how the check is
+  built) and D-036 (the 360 px screenshots by hand are now CI's).
 
 ---
 

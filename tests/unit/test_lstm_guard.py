@@ -139,6 +139,37 @@ def test_a_test_that_loads_evidently_needs_its_marker(
         result.stdout.fnmatch_lines(["*test_loads loaded evidently: mark it evidently (D-086)*"])
 
 
+@pytest.fixture
+def no_playwright(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """As `no_torch`, for Playwright (#280)."""
+    monkeypatch.delitem(sys.modules, "playwright", raising=False)
+    yield
+    sys.modules.pop("playwright", None)
+
+
+@pytest.mark.usefixtures("no_playwright", "no_evidently", "no_torch")
+@pytest.mark.parametrize(
+    ("mark", "outcome"),
+    [
+        ("", pytest.ExitCode.TESTS_FAILED),
+        ("@pytest.mark.lstm\n", pytest.ExitCode.TESTS_FAILED),
+        ("@pytest.mark.browser\n", pytest.ExitCode.OK),
+    ],
+)
+def test_a_test_that_loads_playwright_needs_the_browser_marker(
+    pytester: pytest.Pytester, mark: str, outcome: pytest.ExitCode
+) -> None:
+    pytester.makepyfile(
+        "import sys, types\n\nimport pytest\n\n"
+        f"{mark}def test_loads():\n"
+        "    sys.modules['playwright'] = types.ModuleType('playwright')\n"
+    )
+    result = pytester.runpytest_inprocess("-p", "tests.lstm_guard", "-p", "no:cacheprovider")
+    assert result.ret == outcome
+    if outcome == pytest.ExitCode.TESTS_FAILED:
+        result.stdout.fnmatch_lines(["*test_loads loaded playwright: mark it browser (D-098)*"])
+
+
 @pytest.mark.usefixtures("no_evidently", "no_torch")
 def test_the_lstm_marker_doesnt_excuse_loading_evidently(pytester: pytest.Pytester) -> None:
     pytester.makepyfile(LOADS_EVIDENTLY.format(mark="import pytest\n\n@pytest.mark.lstm\n"))

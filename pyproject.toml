@@ -26,6 +26,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     { include-group = "drift" },
+    "axe-playwright-python>=0.1.10",
     "boto3-stubs[s3]>=1.44.6",
     "filelock>=4.3.1",
     "hypothesis>=6.170.15",
@@ -35,6 +36,7 @@ dev = [
     "mutmut>=3.8.1",
     "mypy>=2.4.1",
     "pandas-stubs>=3.1.0.261029",
+    "playwright>=1.65.3",
     "pre-commit>=4.7.0",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
@@ -176,6 +178,11 @@ disallow_incomplete_defs = false
 module = ["sklearn", "sklearn.*"]
 ignore_missing_imports = true
 
+# The browser check's axe-core wrapper ships no type information (#280, D-098).
+[[tool.mypy.overrides]]
+module = ["axe_playwright_python", "axe_playwright_python.*"]
+ignore_missing_imports = true
+
 # ---------------------------------------------------------------------------
 # pytest: plain `uv run pytest` runs the fast, offline core suite.
 # `-m slow` / `-m live` select the others explicitly.
@@ -191,7 +198,7 @@ addopts = [
     "--strict-markers",
     "--strict-config",
     "-m",
-    "not slow and not live and not mlflow and not lstm and not evidently",
+    "not slow and not live and not mlflow and not lstm and not evidently and not browser",
     "-n",
     "auto",
     "--dist",

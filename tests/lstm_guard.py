@@ -1,5 +1,6 @@
 """A test that loads torch must carry the `lstm` marker (T20, D-075; the TCN's too, D-076),
-and one that loads Evidently the `evidently` marker (#232, D-086).
+one that loads Evidently the `evidently` marker (#232, D-086), and one that loads Playwright
+the `browser` marker (#280, D-098).
 
 torch costs about 4.6 s to import, and every test worker that loads it pays that, so the
 LSTM's and the TCN's tests run outside the core suite, in their own CI job, as MLflow's do
@@ -21,6 +22,7 @@ MARKER = "lstm"
 GUARDS = (
     (GUARDED, MARKER, "D-075", "the LSTM's and the TCN's tests (torch, worker processes)"),
     ("evidently", "evidently", "D-086", "the drift report's tests (Evidently)"),
+    ("playwright", "browser", "D-098", "the page's check in headless Chromium (Playwright, axe)"),
 )
 ACCOUNTED = {module: pytest.StashKey[bool]() for module, *_ in GUARDS}
 

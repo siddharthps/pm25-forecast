@@ -44,6 +44,7 @@
             <table>
               <thead>
                 <tr>
+                  <th scope="col" class="num">Map<span class="visually-hidden"> number</span></th>
                   <th scope="col">Monitor</th>
                   <th scope="col" class="num">PM2.5 (24-hour mean)</th>
                   <th scope="col" class="num">AQI</th>
@@ -58,6 +59,20 @@
           </div>
           <ul id="no-forecast" hidden></ul>
           <p class="label">Preliminary, not validated: based on AirNow data.</p>
+        </section>
+
+        <section aria-labelledby="map-heading" id="map-section" hidden>
+          <h2 id="map-heading">Where the monitors are</h2>
+          <figure id="map" class="map">
+            <svg id="map-metro" role="img"></svg>
+            <p class="map-caption">Pinal County, south of the Phoenix area (its own scale):</p>
+            <svg id="map-inset" class="inset" role="img"></svg>
+            <figcaption>
+              Each dot's number is its row in the table above, 1 the highest; its colour is the
+              forecast's AQI category. North is up in both views.
+              <span id="map-ring-key">A dashed grey ring is a monitor with no forecast today.</span>
+            </figcaption>
+          </figure>
         </section>
 
         <section aria-labelledby="history-heading">

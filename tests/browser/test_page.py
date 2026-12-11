@@ -74,6 +74,60 @@ def test_every_table_fits_its_box_at_desktop_width(open_at: Opener) -> None:
     assert overflowing == {}, f"(scroll width, client width) by box: {overflowing}"
 
 
+MAP_MARKS = """() => [...document.querySelectorAll("#map svg .mark")].map((g) => {
+  const r = g.querySelector("circle").getBoundingClientRect();
+  return {
+    panel: g.closest("svg").id,
+    site: g.dataset.site,
+    rank: g.querySelector("text")?.textContent ?? null,
+    title: g.querySelector("title").textContent,
+    box: [r.left, r.top, r.right, r.bottom],
+  };
+})"""
+TABLE_ROWS = """() => [...document.querySelectorAll("#monitors tr")].map((tr) =>
+  [...tr.querySelectorAll("td")].slice(0, 2).map((td) => td.textContent))"""
+MARK_GAP_PX = 2
+
+
+@pytest.mark.parametrize("width", WIDTHS)
+def test_the_maps_numbers_name_the_tables_rows(open_at: Opener, width: int) -> None:
+    """Each dot's number is its row's in the monitor table (D-097, D-101), the highest first;
+    a monitor with no forecast is a ring with no number; Pinal's two are in the inset."""
+    page = open_at(width).page
+    assert page.locator("#map").is_visible()
+    marks = page.evaluate(MAP_MARKS)
+    rows = page.evaluate(TABLE_ROWS)
+    assert [rank for rank, _ in rows] == [str(i) for i in range(1, len(payloads.FORECASTS) + 1)]
+    named = {m["rank"]: m["title"] for m in marks if m["rank"] is not None}
+    assert set(named) == {rank for rank, _ in rows}
+    for rank, name in rows:
+        assert named[rank].startswith(f"{rank}. {name}:"), (rank, named[rank])
+    rings = [m for m in marks if m["rank"] is None]
+    assert [m["site"] for m in rings] == [payloads.NO_FORECAST]
+    assert rings[0]["title"].endswith("no forecast today")
+    assert len(marks) == len(payloads.SITES)
+    inset = {m["site"] for m in marks if m["panel"] == "map-inset"}
+    assert inset == {s for s in payloads.SITES if s[2:5] == "021"} != set()
+
+
+@pytest.mark.parametrize("width", WIDTHS)
+def test_no_two_map_marks_touch(open_at: Opener, width: int) -> None:
+    """At every width, each dot stands apart from the rest by at least 2 px (D-101)."""
+    marks = open_at(width).page.evaluate(MAP_MARKS)
+    assert len(marks) == len(payloads.SITES)
+    clashes = [
+        (a["site"], b["site"])
+        for i, a in enumerate(marks)
+        for b in marks[i + 1 :]
+        if a["panel"] == b["panel"]
+        and a["box"][0] < b["box"][2] + MARK_GAP_PX
+        and b["box"][0] < a["box"][2] + MARK_GAP_PX
+        and a["box"][1] < b["box"][3] + MARK_GAP_PX
+        and b["box"][1] < a["box"][3] + MARK_GAP_PX
+    ]
+    assert clashes == []
+
+
 @pytest.mark.parametrize("width", WIDTHS)
 def test_axe_finds_no_wcag_aa_violation(open_at: Opener, width: int) -> None:
     page = open_at(width).page

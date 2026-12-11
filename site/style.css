@@ -209,6 +209,68 @@ th.num {
   white-space: nowrap;
 }
 
+.map {
+  margin: 0;
+}
+
+.map svg {
+  display: block;
+  background: var(--panel);
+  border-radius: 4px;
+}
+
+.map svg.inset {
+  border: 1px solid var(--muted);
+}
+
+.map .dot {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.map .ring {
+  fill: var(--paper);
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-dasharray: 3 2;
+}
+
+.map .rank {
+  font-size: 12px;
+  font-weight: 700;
+  text-anchor: middle;
+  font-variant-numeric: tabular-nums;
+}
+
+.map .scale-bar path,
+.map .north path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.map .north path {
+  fill: var(--ink);
+}
+
+.map .scale-bar text,
+.map .north text {
+  fill: var(--ink);
+  font-size: 12px;
+}
+
+.map .north text {
+  text-anchor: middle;
+  font-weight: 700;
+}
+
+.map-caption,
+.map figcaption {
+  color: var(--muted);
+  font-size: var(--step--1);
+  margin: 0.75rem 0 0.35rem;
+}
+
 .credits {
   border-top: 1px solid var(--rule);
   margin-top: 2.75rem;

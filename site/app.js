@@ -97,6 +97,87 @@ export function monitorView(m) {
   };
 }
 
+export const MAP_VERSION = 3;
+export const INSET_COUNTY = "021";
+export const SCALE_STEPS_KM = [1, 2, 5, 10, 20, 50];
+const KM_PER_DEGREE = 111.32;
+const DOT_RADIUS = 11;
+const MAP_PAD = DOT_RADIUS + 8;
+const SCALE_ROOM = 30;
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+/** The map needs each monitor's place, which latest.json carries from version 3 (D-097). */
+export function showsMap(latest) {
+  return (latest.version ?? 0) >= MAP_VERSION;
+}
+
+/** Each forecast monitor's row number in the table, 1 = highest (D-101). */
+export function mapRanks(forecasts) {
+  return new Map(sortByConcentration(forecasts).map((m, i) => [m.site_id, i + 1]));
+}
+
+/**
+ * Every monitor as a map point, split into the metro view and the inset. The inset holds
+ * Pinal County's monitors, found by the county in the AQS site ID (state, county, site). A
+ * monitor without a forecast has no rank and no colour (D-101).
+ */
+export function mapPoints(latest) {
+  const ranks = mapRanks(latest.forecasts);
+  const point = (m, forecast) => ({
+    siteId: m.site_id,
+    name: m.site_name,
+    lat: m.lat,
+    lon: m.lon,
+    rank: forecast ? ranks.get(m.site_id) : null,
+    pm25: forecast ? m.pm25_ug_m3 : null,
+    aqi: forecast ? m.aqi : null,
+    category: forecast ? m.category : null,
+    color: forecast ? m.color : null,
+    textColor: forecast ? m.text_color : null,
+  });
+  const all = [
+    ...latest.forecasts.map((m) => point(m, true)),
+    ...latest.no_forecast.map((m) => point(m, false)),
+  ];
+  const inInset = (p) => p.siteId.slice(2, 5) === INSET_COUNTY;
+  return { metro: all.filter((p) => !inInset(p)), inset: all.filter(inInset) };
+}
+
+const roundPx = (v) => Math.round(v * 100) / 100;
+
+/**
+ * Points placed in a box `width` wide, north up, one scale both ways: a flat projection at the
+ * points' middle latitude, true to within a fraction of a percent over a metro area. The
+ * east-west span fills the width; the height follows.
+ */
+export function project(points, width, pad) {
+  const lats = points.map((p) => p.lat);
+  const lons = points.map((p) => p.lon);
+  const top = Math.max(...lats);
+  const west = Math.min(...lons);
+  const midLat = ((top + Math.min(...lats)) / 2) * (Math.PI / 180);
+  const kmX = KM_PER_DEGREE * Math.cos(midLat);
+  const spanX = (Math.max(...lons) - west) * kmX;
+  const spanY = (top - Math.min(...lats)) * KM_PER_DEGREE;
+  const pxPerKm = (width - 2 * pad) / (spanX || 1);
+  return {
+    points: points.map((p) => ({
+      ...p,
+      x: roundPx(pad + (p.lon - west) * kmX * pxPerKm),
+      y: roundPx(pad + (top - p.lat) * KM_PER_DEGREE * pxPerKm),
+    })),
+    height: roundPx(spanY * pxPerKm + 2 * pad),
+    kmPerPx: 1 / pxPerKm,
+  };
+}
+
+/** The longest round length whose bar fits in `maxPx`; the shortest if none does. */
+export function scaleBar(kmPerPx, maxPx) {
+  const fits = SCALE_STEPS_KM.filter((km) => km / kmPerPx <= maxPx);
+  const km = fits.length > 0 ? fits[fits.length - 1] : SCALE_STEPS_KM[0];
+  return { km, px: km / kmPerPx };
+}
+
 /** The newest days of history for the table, newest first. */
 export function historyRows(history, limit = HISTORY_DAYS) {
   return history.days.slice(0, limit).map((day) => ({
@@ -218,9 +299,11 @@ function renderLatest(latest) {
 
   const rows = document.getElementById("monitors");
   rows.replaceChildren();
+  const ranks = mapRanks(latest.forecasts);
   for (const m of sortByConcentration(latest.forecasts)) {
     const v = monitorView(m);
     const tr = el("tr");
+    tr.append(el("td", String(ranks.get(m.site_id)), "num"));
     const bar = el("td", undefined, "bar-cell");
     const track = el("span", undefined, "track");
     const fill = el("span", undefined, "fill");
@@ -239,6 +322,94 @@ function renderLatest(latest) {
     missing.append(el("li", `${m.site_name}: not enough hours yesterday for a forecast.`));
   }
   missing.hidden = latest.no_forecast.length === 0;
+}
+
+function svg(tag, attributes = {}) {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, String(value));
+  return node;
+}
+
+function markTitle(p) {
+  if (p.rank === null) return `${p.name}: no forecast today`;
+  return `${p.rank}. ${p.name}: ${p.pm25.toFixed(1)} µg/m³, AQI ${p.aqi}, ${p.category}`;
+}
+
+function mark(p) {
+  const group = svg("g", { class: "mark", "data-site": p.siteId });
+  const title = svg("title");
+  title.textContent = markTitle(p);
+  const circle = svg("circle", { cx: p.x, cy: p.y, r: DOT_RADIUS });
+  group.append(title, circle);
+  if (p.rank === null) {
+    circle.setAttribute("class", "ring");
+    return group;
+  }
+  circle.setAttribute("class", "dot");
+  circle.style.fill = p.color;
+  const number = svg("text", { x: p.x, y: p.y, dy: "0.35em", class: "rank" });
+  number.style.fill = p.textColor;
+  number.textContent = String(p.rank);
+  group.append(number);
+  return group;
+}
+
+function drawPanel(panel, points, width, withNorth) {
+  const placed = project(points, width, MAP_PAD);
+  const height = placed.height + SCALE_ROOM;
+  panel.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  panel.setAttribute("width", String(width));
+  panel.setAttribute("height", String(height));
+  const marks = [...placed.points].sort(
+    (a, b) => (b.rank ?? Number.POSITIVE_INFINITY) - (a.rank ?? Number.POSITIVE_INFINITY),
+  );
+  const bar = scaleBar(placed.kmPerPx, width / 4);
+  const y = height - 12;
+  const scale = svg("g", { class: "scale-bar" });
+  scale.append(
+    svg("path", {
+      d: `M${MAP_PAD} ${y - 5}v5h${roundPx(bar.px)}v-5`,
+    }),
+  );
+  const label = svg("text", { x: roundPx(MAP_PAD + bar.px + 6), y, dy: "0.1em" });
+  label.textContent = `${bar.km} km`;
+  scale.append(label);
+  panel.replaceChildren(...marks.map(mark), scale);
+  if (withNorth) {
+    const north = svg("g", { class: "north" });
+    north.append(svg("path", { d: `M${width - 16} 6l6 12h-12z` }));
+    const n = svg("text", { x: width - 16, y: 32 });
+    n.textContent = "N";
+    north.append(n);
+    panel.append(north);
+  }
+}
+
+function renderMap(latest) {
+  const section = document.getElementById("map-section");
+  section.hidden = !showsMap(latest);
+  if (section.hidden) return () => {};
+  const { metro, inset } = mapPoints(latest);
+  const metroPanel = document.getElementById("map-metro");
+  const insetPanel = document.getElementById("map-inset");
+  metroPanel.setAttribute(
+    "aria-label",
+    `Map of the ${metro.length} monitors in the Phoenix area, numbered as in the table above.`,
+  );
+  insetPanel.setAttribute(
+    "aria-label",
+    `Map of the ${inset.length} monitors in Pinal County, numbered as in the table above.`,
+  );
+  document.getElementById("map-ring-key").hidden = latest.no_forecast.length === 0;
+  const figure = document.getElementById("map");
+  let drawn = 0;
+  return () => {
+    const width = Math.floor(figure.clientWidth);
+    if (width <= 0 || width === drawn) return;
+    drawn = width;
+    drawPanel(metroPanel, metro, width, true);
+    drawPanel(insetPanel, inset, width - 2, false);
+  };
 }
 
 function renderHistory(history, scale) {
@@ -286,10 +457,13 @@ async function main() {
       loadDrift(() => getJson(`${base}${DRIFT_KEY}`)),
     ]);
     renderLatest(latest);
+    const drawMap = renderMap(latest);
     renderHistory(history, latest.aqi_scale);
     renderDrift(drift);
     status.hidden = true;
     document.getElementById("content").hidden = false;
+    drawMap();
+    new ResizeObserver(drawMap).observe(document.getElementById("map"));
   } catch {
     status.textContent = LOAD_ERROR;
   }

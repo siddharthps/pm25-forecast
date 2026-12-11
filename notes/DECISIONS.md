@@ -3763,6 +3763,9 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   (11-20 to 11-25) have no common monitor-day and the 13 since have all 10. So persistence's
   line starts on 12-02; counting the empty days would have added 6 points (11-26 to 12-01)
   resting on 1 to 6 days. Offered, not chosen: count them; need 5 of the 7 days.
+  *Corrected 2026-12-11 (#291, D-100):* "`track.json` needs no IAM change" held for the write
+  only. `publish_track()` reads the key first, and without `s3:ListBucket` that read of a
+  not-yet-written key returned 403, so the 12-11 run failed. D-100 adds the listing.
 
 ---
 

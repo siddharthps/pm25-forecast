@@ -5321,3 +5321,67 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
    and #236 close together on the owner's OK.
 5. #79 (boxes 1, 4, 6) and #81 (box 4) wait on T27. #160 waits upstream.
 6. **After T28, at the owner's go only:** the `REPORT_LIVE` PR (D-096).
+
+## 2026-12-11 midday: track.json failed the 06:00 run; #291 applied (D-100) (CST, 12:20 to 12:45)
+
+- **Start:** the night entry's Next 1. No file holding 2025 or live results was opened; the
+  checks read schemas, versions and counts only.
+
+### Done
+
+- **The 12-11 06:00 run** (`satisfied-earwig`, started 12:02:12 UTC, 76 s) ended **Failed**:
+  `JobFailedError: 2026-12-12: daily job failed: AccessDenied`. Every step before it
+  succeeded:
+  - `records/forecast_date=2026-12-12/forecast.json`, version 2: `method: tcn`, the promoted
+    model, `fallback: null`, persistence beside it, 10 of 10, validation passed.
+    `features.parquet` (06:03:12 Chicago) before the record (06:03:17), then `cams.json`.
+  - The public `latest.json`: version 3, for 12-12, `method: tcn`, 10 forecasts.
+  - The 12-09 score, **the first with persistence beside it**: 9 monitors, 1 without an actual.
+    Its `method` is persistence, the 12-08 forecaster.
+  - The retrain rule: 0 flags. CAMS saved. 47 of 500 free minutes this month.
+  - The one failure: `track.json failed (AccessDenied)`. The public URL gives `track.json` 403
+    and `latest.json` 200.
+- **The cause:** `publish_track()` reads `track.json` before writing it. On the first publish
+  the key doesn't exist yet, and without `s3:ListBucket` S3 answers that read with 403, not
+  404. `S3Store.get` maps only `NoSuchKey` to "missing".
+- **#291 opened** (owner's go), **D-100**, and **PR #292**:
+  - `infra/iam.tf` gains `ListPublicBucket`;
+  - the infra test pins the public-bucket rights as exactly {put `*.json`, list the bucket},
+    with no condition on the listing; red on the old policy, then 20 of 20;
+  - D-066's `models/*` assertion scoped to the private bucket's listing;
+  - three planted mistakes each caught.
+- **The owner applied it, one step at a time:** the zip rebuilt; `init`; the plan showed
+  `0 to add, 1 to change, 0 to destroy`, only `aws_iam_policy.pipeline` in place; `apply
+  tfplan`; then "No changes"; `tfplan` deleted. Read back: the policy is at v3. IAM's simulator
+  on `pm25-forecast-prefect-run` allows the listing and the `track.json` put, and denies delete
+  and a non-JSON put. Anonymous listing is still 403.
+- **#292**, all 8 checks green, squash-merged as `0dd9dee` on the owner's go. #291's boxes 1
+  to 3 ticked with an evidence comment; box 4 (`track.json` live) keeps it open.
+- **D-097's "no IAM change" fact** corrected on its Status line (append-only), pointing to
+  D-100.
+
+### Traps found
+
+- **In S3, a missing key reads as 403 without `s3:ListBucket`.** Any `get` of a key not yet
+  written fails on a bucket the role can't list. Met twice now: the `models/` pointer (D-066)
+  and `track.json` (D-100). The fake stores answer "missing" for any absent key, so the suite
+  can't see it.
+- **Checking a permission for new code:** list every call it makes against the real service
+  (here a `GetObject` before the `PutObject`), not just the one the feature is about. D-097's
+  fact checked the write only.
+- **An IAM policy's `description` forces a replacement** in the AWS provider: leave it as it is
+  when adding a statement, so the plan stays one in-place change.
+
+### Next
+
+1. **12-12 06:00 Chicago:** the run should complete. Check `track.json` from the public URL
+   (200, schema, version 1, counts: 19 to 20 scored days), then tick #291's box 4 and close it
+   on the owner's OK. Also the TCN's first score (for 12-10).
+2. **#31**, the page, started today after this entry: the map from the real `latest.json` v3
+   first, then the track-record chart against a fixture `track.json` built by `track.py`, and
+   pointed at the live file after Next 1. CAMS credit per the Copernicus licence §5.1.2–5.1.3;
+   recheck the PDF Open-Meteo links. Then #32. Cut line 2026-12-16.
+3. **Monday 2026-12-14:** the first scheduled drift run (Part B); then #30's boxes, and #30
+   and #236 close together on the owner's OK.
+4. #79 (boxes 1, 4, 6) and #81 (box 4) wait on T27. #160 waits upstream.
+5. **After T28, at the owner's go only:** the `REPORT_LIVE` PR (D-096).

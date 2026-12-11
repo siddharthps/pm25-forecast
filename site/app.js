@@ -100,6 +100,7 @@ export function monitorView(m) {
 export const MAP_VERSION = 3;
 export const INSET_COUNTY = "021";
 export const SCALE_STEPS_KM = [1, 2, 5, 10, 20, 50];
+export const MAP_MARGIN_KM = 5;
 const KM_PER_DEGREE = 111.32;
 const DOT_RADIUS = 11;
 const MAP_PAD = DOT_RADIUS + 8;
@@ -148,9 +149,10 @@ const roundPx = (v) => Math.round(v * 100) / 100;
 /**
  * Points placed in a box `width` wide, north up, one scale both ways: a flat projection at the
  * points' middle latitude, true to within a fraction of a percent over a metro area. The
- * east-west span fills the width; the height follows.
+ * east-west span, plus `marginKm` of ground on every side (#296), fills the width inside `pad`;
+ * the height follows. `toXY` places any longitude and latitude the same way.
  */
-export function project(points, width, pad) {
+export function project(points, width, pad, marginKm = 0) {
   const lats = points.map((p) => p.lat);
   const lons = points.map((p) => p.lon);
   const top = Math.max(...lats);
@@ -159,16 +161,91 @@ export function project(points, width, pad) {
   const kmX = KM_PER_DEGREE * Math.cos(midLat);
   const spanX = (Math.max(...lons) - west) * kmX;
   const spanY = (top - Math.min(...lats)) * KM_PER_DEGREE;
-  const pxPerKm = (width - 2 * pad) / (spanX || 1);
+  const pxPerKm = (width - 2 * pad) / (spanX + 2 * marginKm || 1);
+  const edge = pad + marginKm * pxPerKm;
+  const toXY = (lon, lat) => [
+    roundPx(edge + (lon - west) * kmX * pxPerKm),
+    roundPx(edge + (top - lat) * KM_PER_DEGREE * pxPerKm),
+  ];
   return {
-    points: points.map((p) => ({
-      ...p,
-      x: roundPx(pad + (p.lon - west) * kmX * pxPerKm),
-      y: roundPx(pad + (top - p.lat) * KM_PER_DEGREE * pxPerKm),
-    })),
-    height: roundPx(spanY * pxPerKm + 2 * pad),
+    points: points.map((p) => {
+      const [x, y] = toXY(p.lon, p.lat);
+      return { ...p, x, y };
+    }),
+    height: roundPx(spanY * pxPerKm + 2 * edge),
     kmPerPx: 1 / pxPerKm,
+    toXY,
   };
+}
+
+export const BASEMAP_VERSION = 1;
+export const BASEMAP_MAX_BYTES = 64 * 1024;
+export const BASEMAP_FILE = "basemap.json";
+const LABEL_CLEAR = DOT_RADIUS + 3;
+
+/**
+ * The page's own basemap file (#296), from `get()`. Any failure, or a file of another version
+ * or shape, gives null: the map is drawn without a background, never held up by it.
+ */
+export async function loadBasemap(get) {
+  try {
+    const basemap = await get();
+    if (basemap.version !== BASEMAP_VERSION) throw new Error("version");
+    for (const layer of ["counties", "freeways", "places"]) {
+      if (!Array.isArray(basemap[layer])) throw new Error(layer);
+    }
+    return basemap;
+  } catch {
+    return null;
+  }
+}
+
+/** Lines of [lon, lat] as one SVG path: each line a move, then straight runs. */
+export function pathData(lines, toXY) {
+  return lines
+    .map((line) =>
+      line
+        .map(([lon, lat], i) => {
+          const [x, y] = toXY(lon, lat);
+          return `${i === 0 ? "M" : "L"}${x} ${y}`;
+        })
+        .join(""),
+    )
+    .join("");
+}
+
+/**
+ * The labels that fit, in the order given, each at its point or else a line above or below
+ * it: wholly inside the box, at least `clear` pixels from every mark's centre, and not
+ * overlapping a label already kept (#296). A kept label carries the `y` it was given.
+ */
+export function placeLabels(labels, marks, box, clear) {
+  const kept = [];
+  const rect = (l) => ({
+    left: l.x - l.width / 2,
+    right: l.x + l.width / 2,
+    top: l.y - l.height / 2,
+    bottom: l.y + l.height / 2,
+  });
+  const inBox = (r) => r.left >= 0 && r.top >= 0 && r.right <= box.width && r.bottom <= box.height;
+  const nearMark = (r) =>
+    marks.some((m) => {
+      const dx = Math.max(r.left - m.x, 0, m.x - r.right);
+      const dy = Math.max(r.top - m.y, 0, m.y - r.bottom);
+      return Math.hypot(dx, dy) < clear;
+    });
+  const overlaps = (a, b) =>
+    a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  for (const label of labels) {
+    const fits = [0, -label.height, label.height]
+      .map((shift) => ({ ...label, y: label.y + shift }))
+      .find((l) => {
+        const r = rect(l);
+        return inBox(r) && !nearMark(r) && !kept.some((k) => overlaps(r, rect(k)));
+      });
+    if (fits) kept.push(fits);
+  }
+  return kept;
 }
 
 /** The longest round length whose bar fits in `maxPx`; the shortest if none does. */
@@ -354,8 +431,42 @@ function mark(p) {
   return group;
 }
 
-function drawPanel(panel, points, width, withNorth) {
-  const placed = project(points, width, MAP_PAD);
+function background(panel, basemap, placed) {
+  const layer = svg("g", { class: "basemap", "aria-hidden": "true" });
+  panel.append(layer);
+  if (basemap === null) return layer;
+  for (const c of basemap.counties) {
+    layer.append(
+      svg("path", { class: "county", "data-county": c.county, d: pathData(c.rings, placed.toXY) }),
+    );
+  }
+  for (const f of basemap.freeways) {
+    layer.append(svg("path", { class: "freeway", d: pathData(f.lines, placed.toXY) }));
+  }
+  const labels = basemap.places.map((p) => {
+    const [x, y] = placed.toXY(p.at[0], p.at[1]);
+    const text = svg("text", { class: "place", x, y, dy: "0.35em" });
+    text.textContent = p.name;
+    layer.append(text);
+    const box = text.getBBox();
+    return { name: p.name, x, y, width: box.width, height: box.height, text };
+  });
+  const kept = placeLabels(
+    labels,
+    placed.points,
+    { width: Number(panel.getAttribute("width")), height: placed.height },
+    LABEL_CLEAR,
+  );
+  for (const l of labels) {
+    const at = kept.find((k) => k.name === l.name);
+    if (at) l.text.setAttribute("y", String(at.y));
+    else l.text.remove();
+  }
+  return layer;
+}
+
+function drawPanel(panel, points, width, withNorth, basemap) {
+  const placed = project(points, width, MAP_PAD, MAP_MARGIN_KM);
   const height = placed.height + SCALE_ROOM;
   panel.setAttribute("viewBox", `0 0 ${width} ${height}`);
   panel.setAttribute("width", String(width));
@@ -366,18 +477,18 @@ function drawPanel(panel, points, width, withNorth) {
   const bar = scaleBar(placed.kmPerPx, width / 4);
   const y = height - 12;
   const scale = svg("g", { class: "scale-bar" });
-  scale.append(
-    svg("path", {
-      d: `M${MAP_PAD} ${y - 5}v5h${roundPx(bar.px)}v-5`,
-    }),
-  );
+  const barPath = `M${MAP_PAD} ${y - 5}v5h${roundPx(bar.px)}v-5`;
+  scale.append(svg("path", { class: "halo", d: barPath }), svg("path", { d: barPath }));
   const label = svg("text", { x: roundPx(MAP_PAD + bar.px + 6), y, dy: "0.1em" });
   label.textContent = `${bar.km} km`;
   scale.append(label);
-  panel.replaceChildren(...marks.map(mark), scale);
+  panel.replaceChildren();
+  background(panel, basemap, placed);
+  panel.append(...marks.map(mark), scale);
   if (withNorth) {
     const north = svg("g", { class: "north" });
-    north.append(svg("path", { d: `M${width - 16} 6l6 12h-12z` }));
+    const arrow = `M${width - 16} 6l6 12h-12z`;
+    north.append(svg("path", { class: "halo", d: arrow }), svg("path", { d: arrow }));
     const n = svg("text", { x: width - 16, y: 32 });
     n.textContent = "N";
     north.append(n);
@@ -385,7 +496,7 @@ function drawPanel(panel, points, width, withNorth) {
   }
 }
 
-function renderMap(latest) {
+function renderMap(latest, basemap) {
   const section = document.getElementById("map-section");
   section.hidden = !showsMap(latest);
   if (section.hidden) return () => {};
@@ -401,14 +512,19 @@ function renderMap(latest) {
     `Map of the ${inset.length} monitors in Pinal County, numbered as in the table above.`,
   );
   document.getElementById("map-ring-key").hidden = latest.no_forecast.length === 0;
+  const credit = document.getElementById("map-credit");
+  credit.textContent = basemap
+    ? `Freeways (grey), county line (dashed) and city names: ${basemap.credit}.`
+    : "";
+  credit.hidden = basemap === null;
   const figure = document.getElementById("map");
   let drawn = 0;
   return () => {
     const width = Math.floor(figure.clientWidth);
     if (width <= 0 || width === drawn) return;
     drawn = width;
-    drawPanel(metroPanel, metro, width, true);
-    drawPanel(insetPanel, inset, width - 2, false);
+    drawPanel(metroPanel, metro, width, true, basemap);
+    drawPanel(insetPanel, inset, width - 2, false, basemap);
   };
 }
 
@@ -451,13 +567,14 @@ async function main() {
   const base = dataBase(window.location.search);
   const status = document.getElementById("status");
   try {
-    const [latest, history, drift] = await Promise.all([
+    const [latest, history, drift, basemap] = await Promise.all([
       getJson(`${base}latest.json`),
       getJson(`${base}history.json`),
       loadDrift(() => getJson(`${base}${DRIFT_KEY}`)),
+      loadBasemap(() => getJson(BASEMAP_FILE)),
     ]);
     renderLatest(latest);
-    const drawMap = renderMap(latest);
+    const drawMap = renderMap(latest, basemap);
     renderHistory(history, latest.aqi_scale);
     renderDrift(drift);
     status.hidden = true;

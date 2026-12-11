@@ -24,7 +24,13 @@ dependencies = [
 ]
 
 [dependency-groups]
+# The page map's basemap builder (#296) reads the Census shapefiles: `dev` includes it for the
+# tests, and no run's export does.
+basemap = [
+    "pyshp>=3.1.11",
+]
 dev = [
+    { include-group = "basemap" },
     { include-group = "drift" },
     "axe-playwright-python>=0.1.10",
     "boto3-stubs[s3]>=1.44.6",
@@ -183,6 +189,11 @@ ignore_missing_imports = true
 module = ["axe_playwright_python", "axe_playwright_python.*"]
 ignore_missing_imports = true
 
+# pyshp, the basemap builder's shapefile reader, ships no py.typed marker (#296).
+[[tool.mypy.overrides]]
+module = ["shapefile"]
+ignore_missing_imports = true
+
 # ---------------------------------------------------------------------------
 # pytest: plain `uv run pytest` runs the fast, offline core suite.
 # `-m slow` / `-m live` select the others explicitly.
@@ -284,6 +295,7 @@ only_mutate = [
     "src/airwatch/monitoring/drift_job.py",
     "src/airwatch/monitoring/drill.py",
     "src/airwatch/devtools/pages_artifact.py",
+    "src/airwatch/devtools/basemap.py",
 ]
 also_copy = [
     ".claude/",

@@ -37,6 +37,13 @@ uv run python -m airwatch.devtools.docs_check  # typed numbers, unresolved macro
 uv run pre-commit run vale --all-files # the style sheet's banned words (notes/STYLE.md)
 ```
 
+## The page map's basemap (#296, D-102)
+
+```bash
+uv run python -m airwatch.devtools.basemap          # fetch the three pinned Census files into data/basemap/raw/ (once), write site/basemap.json; refuses a file whose sha256 differs from its pin
+uv run python -m airwatch.devtools.basemap --check  # rebuild from the same files and compare with the committed file, writing nothing
+```
+
 ## The Pages artifact (the page, and the report at `/report/`; D-096)
 
 The Pages workflow and CI build it with one builder. A dry run here writes outside the

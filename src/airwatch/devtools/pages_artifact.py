@@ -34,7 +34,7 @@ __all__ = [
     "manifest",
 ]
 
-PAGE_FILES = ("index.html", "app.js", "style.css")
+PAGE_FILES = ("index.html", "app.js", "style.css", "basemap.json")
 REPORT_DIR = "report"
 DOCS_BUILD = "site_build"
 

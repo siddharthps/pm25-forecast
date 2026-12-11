@@ -123,7 +123,7 @@ line** (2026-12-16) · **D: Complete**.
 | [#279](https://github.com/siddharthps/pm25-forecast/issues/279) | T25b: track.json (the live record against the three baselines) and latest.json version 3 (D-097; merged #282, closed 2026-12-10 UTC) | #31's scoping (T25, split on the owner's choices), 2026-12-10 | C |
 | [#280](https://github.com/siddharthps/pm25-forecast/issues/280) | T25c: A browser check of the page at 360 px, with an accessibility scan, in CI (D-098; merged #286, 2026-12-11 UTC; 'Browser tests' required by the owner, closed 2026-12-11 UTC) | #31's scoping (T25, split on the owner's choices), 2026-12-10 | C |
 | [#284](https://github.com/siddharthps/pm25-forecast/issues/284) | T25d: Keyboard access to the page's scrolling tables (WCAG 2.1.1; merged #285, closed 2026-12-11 UTC) | #280's browser check, 2026-12-10 | C |
-| [#287](https://github.com/siddharthps/pm25-forecast/issues/287) | T25e: Keep the category badges whole in the monitor table at desktop width (before #31) | #280's CI run, 2026-12-10 | C |
+| [#287](https://github.com/siddharthps/pm25-forecast/issues/287) | T25e: Keep the category badges whole in the monitor table at desktop width (D-099; merged #289, closed 2026-12-11 UTC) | #280's CI run, 2026-12-10 | C |
 
 The **State** column is a snapshot. GitHub is the source of truth, and this column is not kept in
 sync.

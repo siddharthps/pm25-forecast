@@ -5277,3 +5277,47 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
    and #236 close together on the owner's OK.
 6. #79 (boxes 1, 4, 6) and #81 (box 4) wait on T27. #160 waits upstream.
 7. **After T28, at the owner's go only:** the `REPORT_LIVE` PR (D-096).
+
+## 2026-12-10 night: #287, every badge whole at desktop width (D-099) (CST, about 20:50 to 21:30)
+
+- **Start:** the evening entry's Next 3. No file holding 2025 or live results was opened.
+
+### Done
+
+- **Reproduced first:** WSL's DejaVu fonts (Linux's `system-ui`, as on CI's runner) loaded
+  into a staged copy of the page gave CI's numbers exactly: the monitors table 687 px in a
+  640 px box, the "Unhealthy for Sensitive Groups" badge cut off.
+- **Seven layouts tried in memory**, each measured by its spare width (the box minus the
+  table's min-content width). **The owner's three choices, one at a time, each the recommended
+  option (D-099):** the badges and `th.num` wrap at every width (176 px spare); the red proof
+  by a CI dispatch on a test-only commit; a new D-entry.
+- **Check first:** `test_every_table_fits_its_box_at_desktop_width` (the three boxes pinned by
+  name) and a self-test planting an over-wide cell. Passed on this PC's fonts; dispatched on
+  the branch (run 48702448334), it failed only on `monitors-heading` (687, 640), as predicted.
+- **The fix**, then **PR #289**: all 8 checks green; CI's `page-1280.png` (run 48703302831)
+  shows every badge whole. Squash-merged as `3ba45f7` on the owner's go; the Pages deploy
+  (run 48704006096) succeeded. #287's three boxes ticked with an evidence comment, closed.
+- Core suite 2,262 passed; browser 16; `node --test` 26; every hook.
+
+### Traps found
+
+- **A check that only fails on another OS's fonts** can't be shown red locally: dispatch CI
+  on the test-only commit (`gh workflow run ci.yml --ref <branch>`), or load the target
+  fonts into a staged copy.
+- **"Fits" isn't enough:** two options fitted with 17 and 33 px to spare. Measure the margin
+  (min-content width against the box), not pass or fail.
+- **A failed job's log is readable only once the whole run ends** (`gh run view --log-failed`).
+
+### Next
+
+1. **12-11 06:00 Chicago:** the first run publishing `track.json` and `latest.json` v3. Check
+   both files' schema, version and counts (19 to 20 days), not their errors.
+2. **#31**, the page (map and track-record charts), which the browser check now covers,
+   tables at desktop width included. CAMS credit per the Copernicus licence §5.1.2–5.1.3;
+   recheck the PDF Open-Meteo links. Then #32. Cut line 2026-12-16.
+3. **12-11 and 12-12:** the first score with persistence beside it, then the TCN's first score;
+   the TCN's first rolling point is 12-18 if CAMS misses no day. Check-in Saturday 12-12.
+4. **Monday 2026-12-14:** the first scheduled drift run (Part B); then #30's boxes, and #30
+   and #236 close together on the owner's OK.
+5. #79 (boxes 1, 4, 6) and #81 (box 4) wait on T27. #160 waits upstream.
+6. **After T28, at the owner's go only:** the `REPORT_LIVE` PR (D-096).

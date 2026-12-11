@@ -41,8 +41,10 @@ def test_it_mutates_only_listed_source_files() -> None:
         assert (ROOT / path).is_file(), path
 
 
-OPT_IN = {"live"}
-"""Test folders mutmut may skip: they call real external APIs (`-m live`, never in CI)."""
+OPT_IN = {"live", "browser"}
+"""Test folders mutmut may skip: `live` calls real external APIs (never in CI); `browser` needs
+headless Chromium, which mutmut's runner doesn't install, and checks `site/`, not a mutated
+module (D-098)."""
 
 
 def test_mutmut_runs_every_offline_test_folder() -> None:

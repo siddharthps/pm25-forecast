@@ -140,6 +140,42 @@ jobs:
       - name: Evidently tests
         run: uv run --frozen pytest -m evidently -n 0
 
+  browser:
+    # The public page in headless Chromium at 360, 320 and 1280 px: no sideways scroll on a
+    # phone, no WCAG AA violation from axe-core (D-098). The browser comes from the locked
+    # Playwright, installed each run and never cached (Playwright's CI advice). The screenshots
+    # and axe reports are uploaded even when a check fails. The job's name is a required check.
+    name: Browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        with:
+          version: "0.13.9"
+          enable-cache: true
+
+      - name: Install exactly what uv.lock says
+        run: uv sync --frozen
+
+      - name: Install the locked Playwright's headless Chromium
+        run: uv run --frozen playwright install --with-deps --only-shell chromium
+
+      - name: Browser tests
+        run: uv run --frozen pytest -m browser -n 0
+
+      - name: Keep the screenshots and axe reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: browser-check
+          path: data/reports/browser/
+          if-no-files-found: error
+          retention-days: 14
+
   docs:
     name: Docs build and links
     runs-on: ubuntu-latest

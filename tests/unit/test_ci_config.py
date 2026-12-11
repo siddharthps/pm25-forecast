@@ -319,6 +319,26 @@ def test_the_evidently_tests_run_in_their_own_ci_job() -> None:
     assert "uv run --frozen pytest -m evidently -n 0" in runs
 
 
+def test_the_browser_check_runs_in_its_own_ci_job_and_keeps_its_evidence() -> None:
+    """D-098: the page in headless Chromium (the shell only, installed each run, never cached),
+    and its screenshots and axe reports uploaded even when a check fails."""
+    jobs = [j for j in load_yaml(CI)["jobs"].values() if j.get("name") == "Browser tests"]
+    assert len(jobs) == 1, "ci.yml needs exactly one job named 'Browser tests' (D-098)"
+    job_steps = jobs[0]["steps"]
+    runs = [s.get("run", "") for s in job_steps]
+    assert (
+        runs.index("uv sync --frozen")
+        < runs.index("uv run --frozen playwright install --with-deps --only-shell chromium")
+        < runs.index("uv run --frozen pytest -m browser -n 0")
+    )
+    assert not [s for s in job_steps if "actions/cache" in s.get("uses", "")]
+    uploads = [s for s in job_steps if s.get("uses", "").startswith("actions/upload-artifact@")]
+    assert len(uploads) == 1
+    assert uploads[0]["if"] == "always()"
+    assert uploads[0]["with"]["path"] == "data/reports/browser/"
+    assert uploads[0]["with"]["if-no-files-found"] == "error"
+
+
 def test_the_daily_run_never_installs_evidently() -> None:
     """D-086: Evidently is the `drift` group, which `--no-dev` leaves out of the daily export."""
     text = (ROOT / "requirements" / "prefect-run.txt").read_text(encoding="utf-8")

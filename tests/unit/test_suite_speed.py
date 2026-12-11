@@ -124,9 +124,10 @@ def test_the_suite_runs_one_worker_per_logical_cpu(request: pytest.FixtureReques
 def test_the_core_suite_leaves_out_the_mlflow_tests(request: pytest.FixtureRequest) -> None:
     """D-068: building a real MLflow store costs about 10 s with coverage; those tests carry
     `mlflow` and run in their own CI job (`uv run pytest -m mlflow -n 0`). The LSTM's tests
-    (`lstm`, D-075) and the drift report's (`evidently`, D-086) are left out the same way."""
+    (`lstm`, D-075), the drift report's (`evidently`, D-086) and the page's browser check
+    (`browser`, D-098) are left out the same way."""
     addopts = request.config.getini("addopts")
-    expected = "not slow and not live and not mlflow and not lstm and not evidently"
+    expected = "not slow and not live and not mlflow and not lstm and not evidently and not browser"
     assert addopts[addopts.index("-m") + 1] == expected
     assert (
         "mlflow: builds a real MLflow store or imports MLflow; its own CI job (D-068, #184)"

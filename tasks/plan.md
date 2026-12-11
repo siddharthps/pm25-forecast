@@ -151,7 +151,8 @@ T14 weather → T12b validation (rest) → T15 features → T16 CV harness + bas
 - [ ] T24: Weekly Evidently drift + flags (email + GitHub issue)
   (split 2026-12-08: #232 to #236; #232 merged #237, D-086; #233 merged #241, D-087)
 - [ ] T25: Page: per-monitor map + track-record charts, **second on the cut line**
-  (split 2026-12-10: #278 to #280, #31 the page; #278 merged #281, #279 merged #282, D-097)
+  (split 2026-12-10: #278 to #280, #31 the page; #278 merged #281, #279 merged #282, D-097;
+  #280 merged #286, D-098, with #284 merged #285 first; #287 before #31)
 - [ ] T26: AQS re-scoring of past forecasts, **third on the cut line**
 
 Soft waypoints (D-050; signals for the check-in, not deadlines): **11-29** T14 and #78 ·

@@ -5218,3 +5218,62 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
    and #236 close together on the owner's OK.
 5. #79 (boxes 1, 4, 6) and #81 (box 4) wait on T27. #160 waits upstream.
 6. **After T28, at the owner's go only:** the `REPORT_LIVE` PR (D-096).
+
+## 2026-12-10 evening: #280, the browser check (D-098); #284 found and fixed (CST, about 17:30 to 20:45)
+
+- **Start:** the afternoon entry's Next 2, taken in the owner's order: #280 before #31. No file
+  holding 2025 or live results was opened.
+
+### Done
+
+- **#280 scoped, the owner's six choices one at a time, each the recommended option (D-098):**
+  Playwright and the axe-core wrapper, no plugin; fixtures built by the pipeline's own
+  functions; one local origin, strict; every axe violation fails, incomplete reported; the
+  headless shell installed each run, never cached; mistakes planted by hand and in committed
+  self-tests.
+- **Built check first:** the CI-config and guard tests failed before the job and marker
+  existed. `tests/browser/`: payloads, server, page opener, 8 page tests and 6 self-tests.
+  Hand plants in scratch copies of `site/` each failed: 416 > 360 and > 320, `svg-img-alt`,
+  `color-contrast`.
+- **A real finding:** the wide tables' scroll boxes couldn't be reached by keyboard
+  (`scrollable-region-focusable`, WCAG 2.1.1): at 320 px here, at 360, 320 and 1280 px in CI.
+  The fix, tried in memory first, went to its own issue on the owner's choice: **#284, PR #285**
+  squash-merged as `cd7a178` (redeployed the page), closed. **PR #286** (with `main` merged in,
+  the merge changing only #284's three files) squash-merged as `1da2084`, all 8 checks green,
+  'Browser tests' included. #280 stays open: 'Browser tests' must be made a required check
+  (the owner's ruleset step).
+- **The owner asked why #278's and #279's boxes were empty:** boxes were ticked only on an
+  explicit ask (#80, #82), so closing skipped them. Owner's rule now: merging means checking
+  each box against its evidence, ticking it, then closing; an unmet box keeps the issue open.
+  #278, #279 and #284 ticked with evidence comments; #280's two met boxes ticked.
+- **#287 opened** (owner's choice, before #31): CI's Linux screenshot at 1280 px cuts off the
+  "Unhealthy for Sensitive Groups" badge; the table scrolls inside its box even on a desktop.
+- Core suite 2,261 passed; ruff, mypy strict and every hook pass.
+
+### Traps found
+
+- **Layout depends on the fonts installed:** Windows fitted at 360 and 1280 px, CI's Linux
+  didn't. Read the CI artifact's screenshots, not only a local run.
+- **axe names an element by its shortest unique selector** (`svg`), not by its ancestors: find
+  a planted element by asking the page (`closest('#planted')`), not by the selector's text.
+- **An inapplicable rule isn't a skipped one:** `image-alt` doesn't run on a page with no
+  `<img>`; a must-run list holds only rules the page gives work.
+- **`uv run` in a branch without a package uninstalls it:** test two branches together in a
+  scratch worktree (its own `.venv`), not by switching.
+- **An old local records branch kept its name** after its squash merge: pick a fresh name.
+
+### Next
+
+1. **12-11 06:00 Chicago:** the first run publishing `track.json` and `latest.json` v3. Check
+   both files' schema, version and counts (19 to 20 days), not their errors.
+2. **Owner:** add 'Browser tests' to the 'Protect main' ruleset; then #280's last box, and it
+   closes.
+3. **#287** (badge at desktop width), check first; then **#31**, the page, which the browser
+   check now covers. CAMS credit per the Copernicus licence §5.1.2–5.1.3; recheck the PDF
+   Open-Meteo links. Then #32. Cut line 2026-12-16.
+4. **12-11 and 12-12:** the first score with persistence beside it, then the TCN's first score;
+   the TCN's first rolling point is 12-18 if CAMS misses no day. Check-in Saturday 12-12.
+5. **Monday 2026-12-14:** the first scheduled drift run (Part B); then #30's boxes, and #30
+   and #236 close together on the owner's OK.
+6. #79 (boxes 1, 4, 6) and #81 (box 4) wait on T27. #160 waits upstream.
+7. **After T28, at the owner's go only:** the `REPORT_LIVE` PR (D-096).

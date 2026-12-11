@@ -23,6 +23,7 @@ from airwatch.devtools.basemap import _distance_to_segment, _inside, _round, cli
     ("p", "a", "b", "expected"),
     [
         ((3.0, 4.0), (0.0, 0.0), (0.0, 0.0), 5.0),
+        ((4.0, 6.0), (1.0, 2.0), (1.0, 2.0), 5.0),
         ((1.0, 2.0), (0.0, 0.0), (4.0, 0.0), 2.0),
         ((3.0, -1.5), (0.0, 0.0), (4.0, 0.0), 1.5),
         ((-3.0, 4.0), (0.0, 0.0), (4.0, 0.0), 5.0),
@@ -149,6 +150,7 @@ B = [(-111.9, 33.5), (-111.8, 33.5)]
 
 def test_freeways_sorts_lines_drops_short_and_outside_runs_and_reads_every_part() -> None:
     rows = [
+        ([B], ["Loop 202"]),
         ([B, A], ["I- 10"]),
         ([A], ["I- 10"]),
         ([[(-112.05, 33.45), (-112.05, 33.45)]], ["I- 10"]),

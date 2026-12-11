@@ -148,6 +148,7 @@ BASEMAP = """() => [...document.querySelectorAll("#map svg")].map((panel) => {
     under: marks.every((g) => layer.compareDocumentPosition(g) & Node.DOCUMENT_POSITION_FOLLOWING),
     freeways: panel.querySelectorAll(".freeway").length,
     counties: counties.map((p) => p.dataset.county),
+    countyStrokes: counties.map((p) => getComputedStyle(p).stroke),
     inside: marks.map((g) => {
       const c = g.querySelector("circle");
       const at = new DOMPoint(Number(c.getAttribute("cx")), Number(c.getAttribute("cy")));
@@ -164,9 +165,9 @@ LABEL_CLEAR_PX = 11 + 3
 def test_the_census_background_sits_under_the_marks_and_fits_them(
     open_at: Opener, width: int
 ) -> None:
-    """Freeways, both county outlines and the city names are drawn under every mark (#296);
-    each dot's centre is inside its own county's outline as drawn, and in no other; every city
-    name kept stands clear of every dot."""
+    """Freeways and the city names are drawn under every mark (#296, D-102); both county
+    outlines are there but never stroked, and each dot's centre is inside its own county's and
+    no other; every city name kept stands clear of every dot."""
     opened = open_at(width)
     panels = opened.page.evaluate(BASEMAP)
     assert [p["panel"] for p in panels] == ["map-metro", "map-inset"]
@@ -174,6 +175,7 @@ def test_the_census_background_sits_under_the_marks_and_fits_them(
         assert p["under"], p["panel"]
         assert p["freeways"] == 4
         assert p["counties"] == ["013", "021"]
+        assert p["countyStrokes"] == ["none", "none"], "outlines for the check, never drawn"
         for site, counties in p["inside"]:
             assert counties == [site[2:5]], (p["panel"], site, counties)
         for name, gap in p["labels"]:

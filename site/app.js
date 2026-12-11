@@ -513,9 +513,7 @@ function renderMap(latest, basemap) {
   );
   document.getElementById("map-ring-key").hidden = latest.no_forecast.length === 0;
   const credit = document.getElementById("map-credit");
-  credit.textContent = basemap
-    ? `Freeways (grey), county line (dashed) and city names: ${basemap.credit}.`
-    : "";
+  credit.textContent = basemap ? `Freeways (grey) and city names: ${basemap.credit}.` : "";
   credit.hidden = basemap === null;
   const figure = document.getElementById("map");
   let drawn = 0;

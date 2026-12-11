@@ -3941,6 +3941,10 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   3. **Each view shows 5 km of ground beyond its outermost dots,** on every side. D-101's view
      ended at the dots, so the background showed only between them: no county line, an empty
      Pinal strip, at most one city name.
+  4. **The county line isn't drawn.** With the 5 km margin it falls outside both views, and
+     its only visible piece was a sliver under the phone view's scale bar that looked like a
+     glitch. The outlines stay in the file and on the page, unstroked, for the in-county check;
+     the caption names only the freeways and the city names.
 - **Built:** `python -m airwatch.devtools.basemap` reads three files of the 2025 vintage
   (`tl_2025_04_prisecroads`, `cb_2025_us_county_500k`, `tl_2025_04_place`), each pinned by
   sha256, and refuses any other bytes. Lines are simplified (Douglas-Peucker, 0.0001°, about
@@ -3956,17 +3960,20 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   county's outline and no other, through the page's projection; the file stays under 64 KiB, in
   Arizona, of this page's version; the 5 km margin to scale on all four sides; the label rule;
   a failed or newer file. Browser tests at 360, 320 and 1280 px: the background sits under every
-  mark, each dot's centre is inside its own county path as drawn (`isPointInFill`), every kept
-  name clears the dots, the credit shows, no outside request. Python tests on small shapefiles
+  mark, the county paths are never stroked, each dot's centre is inside its own county path
+  (`isPointInFill`, which reads the shape, not its paint), every kept name clears the dots, the
+  credit shows, no outside request. Python tests on small shapefiles
   for the builder, and property tests for its line rules. Five planted mistakes each failed
   them: latitude and longitude swapped, the counties swapped, the background over the dots,
-  names allowed on dots, the margin dropped.
+  names allowed on dots, the margin dropped; a sixth, the county outline stroked, failed the
+  browser check.
 - **Why:** an area map gives a reader their bearings, at no cost to the page's rules. 5 km is the
   largest margin tried that kept every dot apart at 320 px: 8 km made two dots touch there.
 - **Alternatives (offered, not chosen):** OpenStreetMap data; live tiles; keeping the plain
   panel. For the layers: city outlines, the Salt River, or county lines and names only. For the
   view: 8 km on wide screens and 5 km on phones; 8 km everywhere (dots touch at 320 px); the
-  tight crop.
+  tight crop. For the county line: drawn only when a real piece is in view; a taller Pinal
+  inset reaching it; leaving the sliver.
 - **Status:** Active. Owner's choices, 2026-12-11. Supersedes D-101's decision 1 and its "the
   east-west span filling the width"; D-101's other decisions stand.
 

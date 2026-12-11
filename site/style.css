@@ -235,9 +235,7 @@ th.num {
 }
 
 .map .county {
-  stroke: var(--muted);
-  stroke-width: 1;
-  stroke-dasharray: 6 4;
+  stroke: none;
 }
 
 .map .place {

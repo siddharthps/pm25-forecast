@@ -726,7 +726,8 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
   would break the page.
 - **Alternatives:** A public prefix in one bucket, as D-012 literally says. Rejected for the
   risk above.
-- **Status:** Active. Owner's choice, 2026-11-18.
+- **Status:** Active. Owner's choice, 2026-11-18. Refined by D-100 (2026-12-11): the pipeline may
+  also list the public bucket, so a missing key reads as 404.
 
 ## D-029 · 2026-11-18 · `ruff format` skips the vendored skills (scoped, not loosened)
 
@@ -3865,6 +3866,29 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   the record: a note on D-098's Status line only.
 - **Status:** Active. Owner's choices, 2026-12-10. Refines D-036 (the monitor table's layout)
   and D-098 (the browser check).
+
+## D-100 · 2026-12-11 · The pipeline may list the public bucket (#291, refines D-028)
+
+- **Decision (owner's choice, 2026-12-11, the recommended option):** the pipeline role gets
+  `s3:ListBucket` on the public bucket, with no condition. On that bucket it may now put `*.json`
+  objects and list the bucket, nothing else. `infra/tests/storage.tftest.hcl` asserts exactly
+  those two action and resource pairs, and that the listing has no condition. Anonymous readers
+  still can't list it: the bucket policy grants them only `s3:GetObject` (D-028).
+- **Found:** the 2026-12-11 06:00 daily run ended Failed on `track.json failed (AccessDenied)`.
+  Every step before it succeeded. `publish_track()` reads `track.json` before writing it, and on
+  the first publish the file didn't exist yet. Without `s3:ListBucket`, S3 answers a read of a
+  missing key with 403 AccessDenied, not 404 NoSuchKey, and `S3Store.get` takes only
+  `NoSuchKey` as "missing". The test fakes return "missing" for any absent key, so the suite
+  couldn't see it. The same trap was met for the private `models/` pointer and fixed the same
+  way (D-066).
+- **Why:** it fixes the whole class (any read of a public key not yet written) with no code
+  change, and the store reads the same on both buckets. Listing shows the pipeline nothing new,
+  since every object there is public anyway.
+- **Alternatives (offered, not chosen):** drop the read before the write and always put
+  `track.json` (quicker, no apply, but any other public read keeps the trap); treat a 403 as
+  "missing" in `S3Store.get` (rejected: it would hide a real denial).
+- **Status:** Active. Owner's choice, 2026-12-11. Refines D-028 (the pipeline's rights on the
+  public bucket). The owner applies it (infra/README.md).
 
 ---
 

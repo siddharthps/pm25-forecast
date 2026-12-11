@@ -49,6 +49,12 @@ resource "aws_iam_policy" "pipeline" {
         Action   = "s3:PutObject"
         Resource = "${local.public_arn}/*.json"
       },
+      {
+        Sid      = "ListPublicBucket"
+        Effect   = "Allow"
+        Action   = "s3:ListBucket"
+        Resource = local.public_arn
+      },
     ]
   })
 }

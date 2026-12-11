@@ -136,13 +136,28 @@ run "pipeline_policy_is_least_privilege" {
   }
 
   assert {
-    # The pipeline writes only *.json to the public bucket, and nothing else there.
+    # On the public bucket the pipeline puts *.json and lists the bucket, so a missing key reads
+    # as 404, not 403 (D-100, #291); nothing else there.
+    condition = toset(flatten([
+      for s in jsondecode(aws_iam_policy.pipeline.policy).Statement : [
+        for pair in setproduct(flatten([s.Action]), flatten([s.Resource])) : "${pair[0]} ${pair[1]}"
+      ]
+      if anytrue([for r in flatten([s.Resource]) : startswith(r, "arn:aws:s3:::${aws_s3_bucket.public.bucket}")])
+      ])) == toset([
+      "s3:PutObject arn:aws:s3:::${aws_s3_bucket.public.bucket}/*.json",
+      "s3:ListBucket arn:aws:s3:::${aws_s3_bucket.public.bucket}",
+    ])
+    error_message = "On the public bucket the pipeline may only put *.json objects and list the bucket."
+  }
+
+  assert {
+    # The public listing carries no condition that could narrow it to some prefixes only.
     condition = alltrue([
       for s in jsondecode(aws_iam_policy.pipeline.policy).Statement :
-      flatten([s.Action]) == ["s3:PutObject"] && flatten([s.Resource]) == ["arn:aws:s3:::${aws_s3_bucket.public.bucket}/*.json"]
-      if anytrue([for r in flatten([s.Resource]) : startswith(r, "arn:aws:s3:::${aws_s3_bucket.public.bucket}")])
+      try(s.Condition, null) == null
+      if flatten([s.Resource]) == ["arn:aws:s3:::${aws_s3_bucket.public.bucket}"]
     ])
-    error_message = "On the public bucket the pipeline may only put *.json objects."
+    error_message = "The pipeline's listing of the public bucket must have no condition."
   }
 
   assert {
@@ -211,8 +226,8 @@ run "pipeline_reads_models_but_never_writes_them" {
     # would fail instead of keeping persistence.
     condition = anytrue([
       for s in jsondecode(aws_iam_policy.pipeline.policy).Statement :
-      flatten([s.Action]) == ["s3:ListBucket"] &&
-      contains(flatten([s.Condition.StringLike["s3:prefix"]]), "models/*")
+      contains(flatten(try(s.Condition.StringLike["s3:prefix"], [])), "models/*")
+      if flatten([s.Action]) == ["s3:ListBucket"] && flatten([s.Resource]) == ["arn:aws:s3:::${aws_s3_bucket.private.bucket}"]
     ])
     error_message = "The pipeline must list models/, so a missing pointer reads as absent (D-066)."
   }

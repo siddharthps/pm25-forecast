@@ -223,6 +223,28 @@ th.num {
   border: 1px solid var(--muted);
 }
 
+.map .basemap path {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.map .freeway {
+  stroke: #b4bec8;
+  stroke-width: 2.5;
+}
+
+.map .county {
+  stroke: none;
+}
+
+.map .place {
+  fill: var(--muted);
+  font-size: 12px;
+  font-style: italic;
+  text-anchor: middle;
+}
+
 .map .dot {
   stroke: var(--ink);
   stroke-width: 1.5;
@@ -253,10 +275,26 @@ th.num {
   fill: var(--ink);
 }
 
+.map .scale-bar path.halo,
+.map .north path.halo {
+  fill: none;
+  stroke: var(--panel);
+  stroke-width: 5;
+}
+
 .map .scale-bar text,
 .map .north text {
   fill: var(--ink);
   font-size: 12px;
+}
+
+.map .scale-bar,
+.map .north,
+.map .place {
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 4px;
+  stroke-linejoin: round;
 }
 
 .map .north text {

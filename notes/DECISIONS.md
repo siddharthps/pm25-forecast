@@ -3921,7 +3921,61 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 - **Alternatives (offered, not chosen):** faint freeway lines from OpenStreetMap, or a few
   place labels; a fixed number per monitor; the number before the monitor's name; leaving a
   no-forecast monitor off the map.
-- **Status:** Active. Owner's choices, 2026-12-11. Refines D-097's decision 8 (the map).
+- **Status:** Active, except decision 1 (no basemap) and the built detail "the east-west span
+  filling the width": both superseded by D-102 (#296), 2026-12-11. Owner's choices, 2026-12-11.
+  Refines D-097's decision 8 (the map).
+
+---
+
+## D-102 · 2026-12-11 · A faint Census basemap behind the page's map (#296, supersedes D-101's 1)
+
+- **Decision (owner's choices, 2026-12-11, one at a time, each the recommended option):**
+  1. **A basemap from US Census Bureau files,** shipped with the page as `site/basemap.json`:
+     public domain, read from the page's own origin, so the CSP stays `'self'` plus the public
+     bucket, and the browser check's "no outside request" still holds. Not OpenStreetMap data
+     (ODbL credit and share-alike), not live tiles (a CSP opening, visitors' IPs to a third
+     party), not a picture (it can't follow the redrawn width).
+  2. **Its layers:** the main freeways (I-10, I-17, Loops 101 and 202), the Maricopa and Pinal
+     county outlines, and six city names at the Census internal point (Phoenix, Glendale,
+     Scottsdale, Tempe, Mesa, Casa Grande), each shown only where it fits. No city outlines.
+  3. **Each view shows 5 km of ground beyond its outermost dots,** on every side. D-101's view
+     ended at the dots, so the background showed only between them: no county line, an empty
+     Pinal strip, at most one city name.
+  4. **The county line isn't drawn.** With the 5 km margin it falls outside both views, and
+     its only visible piece was a sliver under the phone view's scale bar that looked like a
+     glitch. The outlines stay in the file and on the page, unstroked, for the in-county check;
+     the caption names only the freeways and the city names.
+- **Built:** `python -m airwatch.devtools.basemap` reads three files of the 2025 vintage
+  (`tl_2025_04_prisecroads`, `cb_2025_us_county_500k`, `tl_2025_04_place`), each pinned by
+  sha256, and refuses any other bytes. Lines are simplified (Douglas-Peucker, 0.0001°, about
+  11 m) and rounded to 4 decimals; freeways are cut to a box around the monitors, and the county
+  outlines are kept whole, so the page can test a point against them. The same files give the
+  same bytes (`--check`). The page draws the file through the map's own projection, faintly and
+  under every mark; a city name is tried at its point, then a line above or below, and is kept
+  only inside the view and at least 14 px from every dot's centre. The scale bar, the north mark
+  and the names get a halo of the panel colour. A basemap that fails to load, or of another
+  version, leaves the map drawn as before, never held up. The caption credits the Census
+  Bureau. `basemap.json` is a page file (`PAGE_FILES`), so it deploys with the page.
+- **Checks:** Node tests on the real file: each of the ten monitors lies inside its own
+  county's outline and no other, through the page's projection; the file stays under 64 KiB, in
+  Arizona, of this page's version; the 5 km margin to scale on all four sides; the label rule;
+  a failed or newer file. Browser tests at 360, 320 and 1280 px: the background sits under every
+  mark, the county paths are never stroked, each dot's centre is inside its own county path
+  (`isPointInFill`, which reads the shape, not its paint), every kept name clears the dots, the
+  credit shows, no outside request. Python tests on small shapefiles
+  for the builder, and property tests for its line rules. Five planted mistakes each failed
+  them: latitude and longitude swapped, the counties swapped, the background over the dots,
+  names allowed on dots, the margin dropped; a sixth, the county outline stroked, failed the
+  browser check.
+- **Why:** an area map gives a reader their bearings, at no cost to the page's rules. 5 km is the
+  largest margin tried that kept every dot apart at 320 px: 8 km made two dots touch there.
+- **Alternatives (offered, not chosen):** OpenStreetMap data; live tiles; keeping the plain
+  panel. For the layers: city outlines, the Salt River, or county lines and names only. For the
+  view: 8 km on wide screens and 5 km on phones; 8 km everywhere (dots touch at 320 px); the
+  tight crop. For the county line: drawn only when a real piece is in view; a taller Pinal
+  inset reaching it; leaving the sliver.
+- **Status:** Active. Owner's choices, 2026-12-11. Supersedes D-101's decision 1 and its "the
+  east-west span filling the width"; D-101's other decisions stand.
 
 ---
 

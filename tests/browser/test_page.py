@@ -128,6 +128,64 @@ def test_no_two_map_marks_touch(open_at: Opener, width: int) -> None:
     assert clashes == []
 
 
+BASEMAP = """() => [...document.querySelectorAll("#map svg")].map((panel) => {
+  const layer = panel.querySelector(".basemap");
+  const marks = [...panel.querySelectorAll(".mark")];
+  const counties = [...panel.querySelectorAll(".county")];
+  const clear = (label) => {
+    const b = label.getBBox();
+    return Math.min(...marks.map((g) => {
+      const c = g.querySelector("circle");
+      const x = Number(c.getAttribute("cx"));
+      const y = Number(c.getAttribute("cy"));
+      const dx = Math.max(b.x - x, 0, x - (b.x + b.width));
+      const dy = Math.max(b.y - y, 0, y - (b.y + b.height));
+      return Math.hypot(dx, dy);
+    }));
+  };
+  return {
+    panel: panel.id,
+    under: marks.every((g) => layer.compareDocumentPosition(g) & Node.DOCUMENT_POSITION_FOLLOWING),
+    freeways: panel.querySelectorAll(".freeway").length,
+    counties: counties.map((p) => p.dataset.county),
+    countyStrokes: counties.map((p) => getComputedStyle(p).stroke),
+    inside: marks.map((g) => {
+      const c = g.querySelector("circle");
+      const at = new DOMPoint(Number(c.getAttribute("cx")), Number(c.getAttribute("cy")));
+      const holding = counties.filter((p) => p.isPointInFill(at));
+      return [g.dataset.site, holding.map((p) => p.dataset.county)];
+    }),
+    labels: [...panel.querySelectorAll(".place")].map((t) => [t.textContent, clear(t)]),
+  };
+})"""
+LABEL_CLEAR_PX = 11 + 3
+
+
+@pytest.mark.parametrize("width", WIDTHS)
+def test_the_census_background_sits_under_the_marks_and_fits_them(
+    open_at: Opener, width: int
+) -> None:
+    """Freeways and the city names are drawn under every mark (#296, D-102); both county
+    outlines are there but never stroked, and each dot's centre is inside its own county's and
+    no other; every city name kept stands clear of every dot."""
+    opened = open_at(width)
+    panels = opened.page.evaluate(BASEMAP)
+    assert [p["panel"] for p in panels] == ["map-metro", "map-inset"]
+    for p in panels:
+        assert p["under"], p["panel"]
+        assert p["freeways"] == 4
+        assert p["counties"] == ["013", "021"]
+        assert p["countyStrokes"] == ["none", "none"], "outlines for the check, never drawn"
+        for site, counties in p["inside"]:
+            assert counties == [site[2:5]], (p["panel"], site, counties)
+        for name, gap in p["labels"]:
+            assert gap >= LABEL_CLEAR_PX, (p["panel"], name, gap)
+    assert sum(len(p["labels"]) for p in panels) >= 2
+    assert opened.page.locator("#map-credit").is_visible()
+    assert "US Census Bureau" in opened.page.locator("#map-credit").inner_text()
+    assert opened.outside == []
+
+
 @pytest.mark.parametrize("width", WIDTHS)
 def test_axe_finds_no_wcag_aa_violation(open_at: Opener, width: int) -> None:
     page = open_at(width).page

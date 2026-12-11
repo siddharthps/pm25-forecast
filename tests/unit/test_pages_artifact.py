@@ -15,7 +15,12 @@ import pytest
 
 from airwatch.devtools import pages_artifact as pa
 
-PAGE = {"index.html": b"<!doctype html>\r\n<p>page</p>\n", "app.js": b"x=1\n", "style.css": b"a{}"}
+PAGE = {
+    "index.html": b"<!doctype html>\r\n<p>page</p>\n",
+    "app.js": b"x=1\n",
+    "style.css": b"a{}",
+    "basemap.json": b"{}\n",
+}
 
 
 def _site(tmp_path: Path) -> Path:
@@ -250,7 +255,8 @@ def test_main_manifest_prints_hash_and_path_lines(
     pa.assemble(tmp_path / "_site", _site(tmp_path), report=None)
     assert _main_in(tmp_path, ["manifest", "_site"], monkeypatch) == 0
     lines = capsys.readouterr().out.splitlines()
-    assert [line.split("  ")[1] for line in lines] == ["app.js", "index.html", "style.css"]
+    names = ["app.js", "basemap.json", "index.html", "style.css"]
+    assert [line.split("  ")[1] for line in lines] == names
     assert lines[0] == f"{pa.manifest(tmp_path / '_site')['app.js']}  app.js"
 
 

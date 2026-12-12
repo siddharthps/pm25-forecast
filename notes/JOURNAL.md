@@ -5589,3 +5589,33 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
 ### Next
 
 The midday entry's Next 1 to 3 and 5 stand; its Next 4 is #301.
+
+## 2026-12-12 early afternoon: #160's fix is released (CST, 13:05 to 13:15)
+
+- **Start:** the owner's question about phase 3's open issues; each one's open boxes were read.
+
+### Done
+
+- **Phase 3's open issues besides #32:** #30 and #236 wait on Monday's drift run; #79 and #81
+  on T27 and T29's window; #160 no longer on upstream.
+- **pytest-xdist 3.9.0** reached PyPI on 2026-12-11 at 10:54 UTC; its changelog lists #1386,
+  "Fix `--dist=loadgroup` with pytest main". Under D-056's 7-day wait it can be locked from
+  2026-12-18 at 10:54 UTC. The Monday 12-21 lock job takes it, or a manual
+  `uv lock --upgrade-package pytest-xdist` after 12-18. A comment on #160 says so; the
+  `tasks/todo.md` row is updated.
+
+### Traps found
+
+- **A "waits upstream" note goes stale silently:** check the release and its changelog, not the
+  note, at each phase check.
+
+### Next
+
+1. **Tonight, the owner's plan:** #32's scope, before any code: measure the real AQS lag for
+   our monitors, then 2 to 4 options, then the owner's choice as a D-entry. Cut line 2026-12-16.
+2. **Monday 2026-12-14:** the first scheduled drift run; then #30's boxes, and #30 and #236
+   close together on the owner's OK.
+3. **From 2026-12-18:** #160 with xdist 3.9.0: a D-entry, and the strict xfail turned into a
+   pass under workers; check 3.9.0's #1399 and #1425 against our hook. A fill-in (D-050).
+4. **About 12-16:** the TCN's first rolling point on the page.
+5. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.

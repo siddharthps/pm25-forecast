@@ -5568,3 +5568,24 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
    as model inputs", but the daily run already fetches GFS weather from Open-Meteo as model
    inputs (`features/daily.py`, `forecast/job.py`). Its own issue, on the owner's OK.
 5. #79, #81 wait on T27; #160 upstream; the `REPORT_LIVE` PR only at the owner's go after T28.
+
+## 2026-12-12 early afternoon: #301, the weather credit (CST, 12:45 to 13:05)
+
+- **Start:** the midday entry's Next 4, on the owner's go ("file it and fix it now").
+
+### Done
+
+- **Checked first:** the daily run fetches GFS from Open-Meteo as model inputs, and the model
+  trained on ERA5 from Open-Meteo for 2009 to 2024 (`weather/bulk.py`'s `ERA5_YEARS`). ERA5 is
+  C3S data; D-051 noted only CC BY 4.0 and CAMS's attribution.
+- **The owner's choice** (the recommended option): add a short C3S credit, though the page
+  shows no ERA5 value. Recorded on D-051's Status line.
+- **#301 filed**, then the check first in `tests/unit/test_site.py`: no source "being added",
+  the Open-Meteo item naming ERA5, GFS, model inputs and C3S, the 5.1.1 notice with the years
+  from `ERA5_YEARS`, and the 5.1.3 statement. Red on the old page, green after. Three planted
+  mistakes each caught: the notice left off, the wrong years, C3S unnamed.
+- **Every suite:** site 15; browser 37; `node --test` 57; every hook.
+
+### Next
+
+The midday entry's Next 1 to 3 and 5 stand; its Next 4 is #301.

@@ -22,6 +22,7 @@ from airwatch.config import Settings
 from airwatch.forecast.publish import check_public
 from airwatch.monitoring import weekly
 from airwatch.observations.sites import AGENCIES
+from airwatch.weather.bulk import ERA5_YEARS
 
 ROOT = Path(__file__).resolve().parents[2]
 SITE = ROOT / "site"
@@ -62,6 +63,33 @@ def test_agencies_and_airnow_are_credited() -> None:
         assert agency in TEXT, agency
     assert "U.S. EPA AirNow program" in TEXT
     assert "https://www.airnow.gov/partners/" in [a.get("href") for a in tags("a")]
+
+
+CREDITS_HTML = HTML.split('<section aria-labelledby="credits-heading"')[1].split("</section>")[0]
+CREDITS = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", CREDITS_HTML))
+C3S_NOTICE = (
+    "Generated using Copernicus Climate Change Service information "
+    f"{ERA5_YEARS[0]}\N{EN DASH}{ERA5_YEARS[-1]}"
+)
+NOT_RESPONSIBLE = (
+    "Neither the European Commission nor ECMWF is responsible for any use that may be made of "
+    "the Copernicus information or data it contains."
+)
+
+
+def test_the_credits_describe_each_source_as_it_is_used_now() -> None:
+    """#301: no source is still "being added". The weather is a model input: ERA5 history
+    trained it and GFS forecasts feed each day's run, both through Open-Meteo. ERA5 is C3S
+    data, credited with the Copernicus licence's notice (v1.2, 5.1.1) for its years and the
+    5.1.3 statement."""
+    assert "being added" not in CREDITS
+    items = [re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", li)) for li in CREDITS_HTML.split("<li>")]
+    weather = [li for li in items if "Open-Meteo" in li and "CC BY 4.0" in li]
+    assert len(weather) == 1
+    for words in ("model inputs", "ERA5", "GFS", "Copernicus Climate Change Service (C3S)"):
+        assert words in weather[0], words
+    assert C3S_NOTICE in CREDITS
+    assert NOT_RESPONSIBLE in CREDITS
 
 
 def test_every_planned_source_is_credited() -> None:

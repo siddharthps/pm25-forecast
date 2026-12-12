@@ -3754,7 +3754,7 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   map's colours still come from the JSON) and D-044 (the page's live record); supersedes
   D-087's public line for persistence. The table: #278 (merged #281). `track.json` and
   version 3: #279 (merged #282; first published by the 2026-12-11 run).
-  The browser check: #280 (D-098). The page: #31.
+  The browser check: #280 (D-098). The page: #31; its map D-101, its charts D-103.
   *Refined 2026-12-10 (#279, owner's choice, the recommended option):* a day in the window
   counts only if it has at least one common monitor-day, so a scored day without one
   (before CAMS saves began, or with no CAMS mean at any monitor) breaks the window, and a
@@ -3976,6 +3976,64 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   inset reaching it; leaving the sliver.
 - **Status:** Active. Owner's choices, 2026-12-11. Supersedes D-101's decision 1 and its "the
   east-west span filling the width"; D-101's other decisions stand.
+
+---
+
+## D-103 · 2026-12-12 · The page's track-record charts: model days, 60 days, a folded table (#31)
+
+- **Decision (owner's choices, 2026-12-12, one at a time, each the recommended option, before
+  any live error was looked at):**
+  1. **The issued line is drawn on model days only.** On a persistence-issued day the issued
+     forecast *was* persistence's (checked as equal, not as values, on all 14 launch days and
+     all 8 rolling points of the live `track.json`), so only persistence's own line is drawn
+     there, and a shaded band marks each run of persistence-issued days on both charts.
+  2. **The latest 60 calendar days,** ending at the last scored day. About 4 px a day at
+     320 px; every day fits until the record passes 60, and the window is tested now, not added
+     later. A day not scored stays a gap.
+  3. **A spoken summary and a folded table** for each chart: the SVG is `role="img"` with a
+     one-line label (its span, its days, the persistence-issued days), and a closed "The
+     numbers behind this chart" holds a table of the same rows, newest first.
+- **Built (the agent's, within existing rules):**
+  - **Two sections,** each named by its own heading, so each table's scroll box is named by
+    its section (#284): "How the forecasts have scored" (forecast against measured, city
+    means, with each day's mean error as bars below, as chart 3 in D-092) and "Mean error over
+    7 days, against three simple forecasts" (D-097's rolling MAE). A line or a bar breaks at a
+    missing day, a change of forecaster or a missing value, never joining across. After a
+    change of forecaster, a note says why the lines stop and the earliest day they restart.
+  - **Emphasis, not categories:** the issued forecast in the page's blue (`#257de0`, the
+    write-up's model colour), the three baselines in the page's own blue-greys (`#1e2a36`,
+    `#4d5b69`, `#7b8794`), told apart by dash pattern; measured is a dashed dark line. The page
+    rule that its own colours never look like an AQI category (hue 190 to 235 or grey) ruled
+    out a four-hue palette: an orange, green or yellow line reads as a verdict here. Every line
+    clears 3:1 on the page (WCAG 1.4.11), the bars 3.56:1.
+  - **Hover:** a full-height column per day, its `title` giving that day's values.
+  - **The line names have one home,** `TRACK_LINES` in `app.js`, which builds the keys, the
+    rolling table's header and the hover text, so the HTML holds no forecaster's name or
+    description (#224's rule).
+  - **The CAMS credit, under its chart:** the Copernicus licence's notice for modified data
+    (v1.2, November 2019, clause 5.1.2: "Contains modified Copernicus Atmosphere Monitoring
+    Service information [Year]", the years of the days CAMS was compared on), its clause
+    5.1.3 statement that neither the European Commission nor ECMWF is responsible, and a link
+    to Open-Meteo beside the data (CC BY 4.0). Both read from the source on 2026-12-12. Hidden
+    when no day has CAMS.
+  - **A missing or unknown `track.json`** shows one line, and the rest of the page as before.
+- **Checks:** Node tests for the window, the bands, the line segments, the note, the notice,
+  the tables, the summaries, the axes and the date labels. Browser tests at 360, 320 and
+  1280 px against a `track.json` built by `track.build` (a persistence launch, the model, an
+  unscored day, 70 days): one hover column per shown day and point, the issued line on model
+  days only and every baseline through both periods, no line across a gap, the band on the
+  launch days, no two date labels overlapping, the credit, the opened tables fitting at
+  1280 px, and the page without `track.json`. Six planted mistakes each failed them: the issued
+  line on persistence days, the window a day too long, lines joined across a gap, the band cut
+  short, the notice left off, crowded date labels. The gap plant first passed the browser
+  check, because the fixture had no gap with points on both sides; the unscored day moved
+  earlier, and it failed it.
+- **Why:** each is the simplest choice that keeps the record honest (D-044's split, D-097's
+  common days) and readable at 320 px.
+- **Alternatives (offered, not chosen):** both lines overlapping on launch days; model days
+  only; every scored day; the latest 30 days; a summary only; the table always shown.
+- **Status:** Active. Owner's choices, 2026-12-12. Refines D-097 (the page's live record)
+  and D-044 (the page's live charts).
 
 ---
 

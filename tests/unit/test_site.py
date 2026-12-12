@@ -47,7 +47,9 @@ def tags(name: str) -> list[dict[str, str | None]]:
 
 
 def test_every_airnow_section_is_labelled_preliminary() -> None:
-    assert TEXT.count("Preliminary, not validated") == 3, "tomorrow, monitors, history"
+    assert TEXT.count("Preliminary, not validated") == 5, (
+        "tomorrow, monitors, history, the track record's two charts"
+    )
 
 
 def test_the_forecast_is_labelled_experimental_with_a_link_to_airnow() -> None:
@@ -158,5 +160,5 @@ def test_every_scrolling_table_can_be_reached_and_named_by_keyboard() -> None:
                 assert attrs.get("tabindex") == "0", heading.group(1)
                 assert attrs.get("role") == "region", heading.group(1)
                 assert attrs.get("aria-labelledby") == heading.group(1)
-    assert boxes == 3, "monitors, recent forecasts, the weekly input check"
+    assert boxes == 5, "monitors, recent forecasts, the two track charts, the input check"
     assert re.search(r"\.scroll:focus-visible \{\n  outline: 3px solid var\(--link\);", CSS)

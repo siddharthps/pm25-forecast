@@ -4,7 +4,8 @@ Each payload is what the run would publish from these synthetic private inputs, 
 schema and the secret scan, so a fixture can't drift from the files the bucket gets. The inputs
 are the widest case the page must fit: every AQI category up to Hazardous and past AQI 500,
 the longest monitor and category names, a monitor with no forecast, more history days than the
-page shows, and a drift verdict on every input with several drifted.
+page shows, a drift verdict on every input with several drifted, and a track record longer than
+its charts show, with a persistence launch, a change to the model and an unscored day.
 """
 
 from datetime import date, timedelta
@@ -19,8 +20,11 @@ from airwatch.training import climatology_table
 
 FORECAST_DAY = date(2026, 12, 11)
 HISTORY_DAYS = 16
-TRACK_DAYS = 9
+TRACK_DAYS = 70
+MODEL_DAYS = 40
+UNSCORED_BACK = 20
 METHOD = "tcn"
+LAUNCH_METHOD = "persistence"
 SITES = tuple(SITE_NAMES)
 NO_FORECAST = "040210001"
 FORECASTS = dict(
@@ -62,6 +66,23 @@ def _record(day: str, shift: float) -> dict[str, Any]:
             "forecasts": [{**f, "forecast_ug_m3": f["forecast_ug_m3"] * 0.9} for f in forecasts]
         },
     }
+
+
+def _launch_record(day: str, shift: float) -> dict[str, Any]:
+    """A launch day's record: persistence issued it, so it has no `persistence` field."""
+    record = _record(day, shift)
+    del record["persistence"]
+    return record | {"method": LAUNCH_METHOD}
+
+
+def track_records() -> list[dict[str, Any]]:
+    """The track's scored days, oldest first: a persistence launch, then the model, one day
+    unscored among the model's, more days than the charts show."""
+    return [
+        (_launch_record if back > MODEL_DAYS else _record)(_day(back), shift=back / 10)
+        for back in range(TRACK_DAYS, 0, -1)
+        if back != UNSCORED_BACK
+    ]
 
 
 def _score(record: dict[str, Any]) -> dict[str, Any]:
@@ -129,12 +150,12 @@ def payloads() -> dict[str, dict[str, Any]]:
     records = [_record(_day(back), shift=back / 10) for back in range(HISTORY_DAYS)]
     scored = records[1:]
     scores = {r["forecast_date"]: _score(r) for r in scored}
-    tracked = scored[:TRACK_DAYS]
+    tracked = track_records()
     built = {
         publish.LATEST_KEY: publish.public_payload(records[0]),
         publish.HISTORY_KEY: publish.history_payload(records, scores),
         track.TRACK_KEY: track.build(
-            [scores[r["forecast_date"]] for r in tracked],
+            [_score(r) for r in tracked],
             {r["forecast_date"]: r for r in tracked},
             {r["forecast_date"]: _cams(r["forecast_date"]) for r in tracked},
             climatology_table.load(),

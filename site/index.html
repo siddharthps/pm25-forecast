@@ -93,6 +93,92 @@
           <p class="label">Preliminary, not validated: based on AirNow data.</p>
         </section>
 
+        <section aria-labelledby="track-heading" id="track-section">
+          <h2 id="track-heading">How the forecasts have scored</h2>
+          <p>
+            Each forecast is scored against what the monitors then measured: the mean error is
+            how far it was off, in µg/m³, averaged over the monitors. The latest 60 days are
+            shown.
+          </p>
+          <p id="track-unavailable" class="verdict" hidden></p>
+          <div id="track-charts" hidden>
+            <figure class="chart">
+              <figcaption class="chart-title">Forecast against what was measured</figcaption>
+              <svg id="track-forecast" role="img"></svg>
+              <ul class="chart-key" id="track-forecast-key"></ul>
+              <details>
+                <summary>The numbers behind this chart</summary>
+                <div
+                  class="scroll"
+                  tabindex="0"
+                  role="region"
+                  aria-labelledby="track-heading"
+                >
+                  <table>
+                    <caption id="track-forecast-numbers" class="visually-hidden">
+                      Forecast against measured PM2.5, each scored day, newest first
+                    </caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Day</th>
+                        <th scope="col" class="num">Forecast (µg/m³)</th>
+                        <th scope="col" class="num">Measured (µg/m³)</th>
+                        <th scope="col" class="num">Mean error</th>
+                        <th scope="col" class="num">Monitors</th>
+                        <th scope="col">Issued by</th>
+                      </tr>
+                    </thead>
+                    <tbody id="track-forecast-rows"></tbody>
+                  </table>
+                </div>
+              </details>
+            </figure>
+
+          </div>
+          <p class="label">Preliminary, not validated: based on AirNow data.</p>
+        </section>
+
+        <section aria-labelledby="rolling-heading" id="rolling-section" hidden>
+          <h2 id="rolling-heading">Mean error over 7 days, against three simple forecasts</h2>
+        <figure class="chart">
+          <svg id="track-rolling" role="img"></svg>
+          <ul class="chart-key" id="track-rolling-key"></ul>
+          <p id="track-rolling-note" class="label" hidden></p>
+          <p class="label">
+            Lower is better. Each point pools the monitor-days of 7 scored days on which
+            every line has a value, so all four are scored on the same days.
+          </p>
+          <p id="track-credit" class="label">
+            CAMS: the Copernicus Atmosphere Monitoring Service's global atmospheric
+            composition forecasts, through
+            <a href="https://open-meteo.com/">Open-Meteo.com</a>.
+            <span id="track-notice"></span>.
+            Neither the European Commission nor ECMWF is responsible for any use that may
+            be made of the Copernicus information or data it contains.
+          </p>
+          <details>
+            <summary>The numbers behind this chart</summary>
+            <div
+              class="scroll"
+              tabindex="0"
+              role="region"
+              aria-labelledby="rolling-heading"
+            >
+              <table>
+                <caption id="track-rolling-numbers" class="visually-hidden">
+                  7-day mean error by forecaster, newest first
+                </caption>
+                <thead>
+                  <tr id="track-rolling-head"></tr>
+                </thead>
+                <tbody id="track-rolling-rows"></tbody>
+              </table>
+            </div>
+          </details>
+        </figure>
+          <p class="label">Preliminary, not validated: based on AirNow data.</p>
+        </section>
+
         <section aria-labelledby="drift-heading">
           <h2 id="drift-heading">Weekly check of the model's inputs</h2>
           <p>
@@ -159,8 +245,10 @@
             history and forecasts, being added as model inputs.
           </li>
           <li>
-            <strong>Copernicus Atmosphere Monitoring Service (CAMS)</strong>: atmospheric
-            composition forecasts, being added as a comparison.
+            <strong>Copernicus Atmosphere Monitoring Service (CAMS)</strong>: global atmospheric
+            composition forecasts, through Open-Meteo, saved each morning as issued and compared
+            in the track record. The notice and statement the Copernicus licence asks for are
+            under that chart.
           </li>
         </ul>
       </section>

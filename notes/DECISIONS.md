@@ -1807,7 +1807,11 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   seasons, every hour of the Phoenix day (and the end-stamped hour after it) uses a run published
   before the issue time, given a generous delay. The live job's recorded run start times show the
   margin holds in practice.
-- **Status:** Active. Owner's choices, 2026-11-23.
+- **Status:** Active. Owner's choices, 2026-11-23. *Credited 2026-12-12 (#301, owner's
+  choice, the recommended option):* the page's credits name the weather as a model input
+  (ERA5 history for training, GFS each day, through Open-Meteo) and credit ERA5's source,
+  the Copernicus Climate Change Service, with the licence's notice (v1.2, 5.1.1) for
+  `ERA5_YEARS` and its 5.1.3 statement, though the page shows no ERA5 value.
 
 ---
 

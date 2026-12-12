@@ -1493,6 +1493,9 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   *Refined 2026-12-10 (#80, D-094):* how the charts are drawn at build time, and what they
   show before their results exist. *Refined 2026-12-10 (#82, D-096):* the report's switch,
   `REPORT_LIVE` in `pages.yml`, and the builder that puts the report under `report/`.
+  *Refined 2026-12-10 (#31, D-097)* and *2026-12-12 (#31, D-103):* the page's live record:
+  three baselines on common monitor-days, and its two charts (added here 2026-12-12; D-097's
+  refinement had not been noted on this line).
 
 ---
 
@@ -1912,7 +1915,9 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
     mean keeps the record readable; both are small.
   - Saving under `raw/`: old versions expire there.
 - **Status:** Active. 2026-11-24. The first real file (`forecast_date=2026-11-26`) was
-  checked on 2026-11-25; #78 is closed.
+  checked on 2026-11-25; #78 is closed. *Shown 2026-12-12 (#31, D-103):* the page shows
+  mean errors computed from these saves, with the licence's notice (5.1.2), its statement
+  (5.1.3) and the link to Open-Meteo, the wording re-read from the licence that day.
 
 ---
 

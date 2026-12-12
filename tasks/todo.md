@@ -41,7 +41,7 @@ line** (2026-12-16) · **D: Complete**.
 | T22 | [#28](https://github.com/siddharthps/pm25-forecast/issues/28) | Skew measurements | C | closed 2026-12-05 (#189, #197; D-077) |
 | T23 | [#29](https://github.com/siddharthps/pm25-forecast/issues/29) | Select the headline and promote it (selection by D-010/D-081 merged #205, 2026-12-06: the TCN; final fit merged #213; promoted 2026-12-08 15:31 UTC, `tcn_final.bin`, run `e3270f9e…`; the first live forecast, for 2026-12-10, made by 12-09's run `aspiring-robin`; closed 2026-12-09) | C | closed |
 | T24 | [#30](https://github.com/siddharthps/pm25-forecast/issues/30) | Weekly drift and flags | C | open |
-| T25 | [#31](https://github.com/siddharthps/pm25-forecast/issues/31) | Page map and track-record charts (cut line 2) | C | open |
+| T25 | [#31](https://github.com/siddharthps/pm25-forecast/issues/31) | Page map and track-record charts (cut line 2): the map merged #294 (D-101), its basemap #297 (D-102), the charts #299 (D-103) | C | closed 2026-12-12 |
 | T26 | [#32](https://github.com/siddharthps/pm25-forecast/issues/32) | AQS re-scoring (cut line 3) | C | open |
 | T27 | [#33](https://github.com/siddharthps/pm25-forecast/issues/33) | Final test, read once | D | open |
 | T28 | [#34](https://github.com/siddharthps/pm25-forecast/issues/34) | Write-up | D | open |
@@ -124,7 +124,7 @@ line** (2026-12-16) · **D: Complete**.
 | [#280](https://github.com/siddharthps/pm25-forecast/issues/280) | T25c: A browser check of the page at 360 px, with an accessibility scan, in CI (D-098; merged #286, 2026-12-11 UTC; 'Browser tests' required by the owner, closed 2026-12-11 UTC) | #31's scoping (T25, split on the owner's choices), 2026-12-10 | C |
 | [#284](https://github.com/siddharthps/pm25-forecast/issues/284) | T25d: Keyboard access to the page's scrolling tables (WCAG 2.1.1; merged #285, closed 2026-12-11 UTC) | #280's browser check, 2026-12-10 | C |
 | [#287](https://github.com/siddharthps/pm25-forecast/issues/287) | T25e: Keep the category badges whole in the monitor table at desktop width (D-099; merged #289, closed 2026-12-11 UTC) | #280's CI run, 2026-12-10 | C |
-| [#291](https://github.com/siddharthps/pm25-forecast/issues/291) | track.json fails AccessDenied on first publish: the pipeline can't list the public bucket (D-100; merged #292, applied 2026-12-11; open until track.json is live) | The 2026-12-11 daily run | C |
+| [#291](https://github.com/siddharthps/pm25-forecast/issues/291) | track.json fails AccessDenied on first publish: the pipeline can't list the public bucket (D-100; merged #292, applied 2026-12-11; track.json live from the 2026-12-12 run, closed 2026-12-12) | The 2026-12-11 daily run | C |
 | [#296](https://github.com/siddharthps/pm25-forecast/issues/296) | T25f: A faint Census basemap behind the page's map: freeways, city names, 5 km of ground (D-102; merged #297, closed 2026-12-11 UTC) | The owner's look at the live map, 2026-12-11 | C |
 
 The **State** column is a snapshot. GitHub is the source of truth, and this column is not kept in

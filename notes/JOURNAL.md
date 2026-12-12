@@ -5499,3 +5499,72 @@ before with mutmut's exact error. Planted mistakes: per-phase judging fails it; 
    `drift/latest.json` read is a 403 (a missing key, for anonymous readers) and shows "isn't
    available yet", as designed.
 5. #79, #81 wait on T27; #160 upstream; the `REPORT_LIVE` PR only at the owner's go after T28.
+
+## 2026-12-12 midday: the run completes, #291 closed; #31's charts live (D-103) (CST, 11:58 to 12:45)
+
+- **Start:** the afternoon entry's Next 1 and 2. No file holding 2025 results was opened. Live
+  files were read for schemas, versions, dates, methods and counts only; the one equality check
+  compared issued with persistence without printing either.
+
+### Done
+
+- **The 12-12 06:00 run** (`dynamic-goose`, started 12:02:00 UTC) ended **Completed** in 60 s:
+  the 12-13 record (`tcn`, 10 monitors, 0 without a forecast, published), the retrain rule
+  judged through 12-10 with 0 flags, CAMS saved, 51 of 500 free minutes this month.
+  - `track.json` from the public URL: 200, last modified 12:02:56 UTC, passes
+    `check_public(…, "track")`, version 1: 21 scored days (11-20 to 12-10) and 8 rolling
+    points. **12-10 is the TCN's first score**, 10 of 10 monitors.
+  - The watchdog (CloudWatch, after an SSO login): 08:00 `retry` and 09:00 `verify` found the
+    record and started nothing. Prefect lists one daily run for the day.
+  - `latest.json` v3 for 12-13; the page and `basemap.json` 200; `drift/latest.json` 403 until
+    Monday, as designed.
+- **#291's box 4 ticked** with an evidence comment; closed on the owner's OK.
+- **#31's charts (D-103).** The owner's three choices, one at a time, each the recommended
+  option:
+  - the issued line on model days only, with a band on persistence-issued days;
+  - the latest 60 calendar days;
+  - a spoken summary and a folded table per chart.
+- **The build:** two sections ("How the forecasts have scored", and the 7-day rolling chart),
+  SVG at the box's width; an emphasis palette (blue for the issued forecast, the page's
+  blue-greys for the baselines, by dash pattern); the line names from `TRACK_LINES` only; the
+  Copernicus notice and statement and the Open-Meteo link under the rolling chart. The licence
+  (v1.2, November 2019, 5.1.2 and 5.1.3) and Open-Meteo's terms were re-read from their
+  sources, which settles the old "recheck the Open-Meteo links" item. The save is
+  `cams_global`, so the credit names the global forecasts.
+- **Check first:** 16 Node tests, 12 browser tests against a `track.json` built by
+  `track.build` (a launch, the model, an unscored day, 70 days). Six planted mistakes each
+  caught.
+- **PR #299**, all 8 checks green, squash-merged as `a5384ad` on the owner's go ("merge when
+  green"). The Pages deploy (run 49010551931) succeeded. The live page at 320 and 1280 px: 21
+  days, 8 points, three baseline lines (no model point yet), the band, the restart note (16 Dec
+  at the earliest), the notice "2026", no sideways scroll; its only console error is the drift
+  file's 403. #31's two boxes ticked with an evidence comment; #31 closed (T25 done).
+- **Every suite before the PR:** core 2,314; browser 37; `node --test` 57; every hook.
+
+### Traps found
+
+- **The page's older rules caught the new code three times:** an AQI-like palette (orange and
+  green read as verdicts here), a fixed forecaster name in the HTML (#224), and table boxes
+  named by a caption instead of their section's heading (#284). Read `tests/unit/test_site.py`
+  before designing anything for the page.
+- **A planted mistake passed the browser check** (lines joined across a gap): the fixture's
+  unscored day sat too near the end for any rolling point to follow it. A fixture must hold
+  the case on both sides of the rule.
+- **`3.15.toFixed(1)` is "3.1" in JavaScript** (binary 3.1499…): a fixture value on a
+  rounding edge tests the float, not the code.
+- **A Playwright route on the context doesn't fire** when the page has its own catch-all route
+  that continues the request: serve a folder without the file instead.
+- **The Pages workflow's name is "Pages"**: `gh run list --workflow pages.yml --commit` found
+  nothing; list the runs and read the names.
+
+### Next
+
+1. **Monday 2026-12-14:** the first scheduled drift run (Part B); then #30's boxes, and #30
+   and #236 close together on the owner's OK. The page's drift panel then fills.
+2. **#32's scope, in its own session, before any code:** measure the real AQS lag for our
+   monitors, then 2 to 4 options, then the owner's choice as a D-entry. Cut line 2026-12-16.
+3. **About 12-16:** the TCN's first rolling point on the page, if CAMS misses no day.
+4. **A stale credit, found today:** the page's credits call Open-Meteo's weather "being added
+   as model inputs", but the daily run already fetches GFS weather from Open-Meteo as model
+   inputs (`features/daily.py`, `forecast/job.py`). Its own issue, on the owner's OK.
+5. #79, #81 wait on T27; #160 upstream; the `REPORT_LIVE` PR only at the owner's go after T28.

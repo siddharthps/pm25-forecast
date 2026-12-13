@@ -56,7 +56,8 @@ module in the order validation → features → training → monitoring → site
   from AQS's *hourly* data with this rule, not from AQS's daily summary records, and only from
   continuous FEM instruments (D-032).
 - **Training labels** come from AQS. **Live labels** come from AirNow: day T is scored on the
-  morning of T+2, once its files have settled (D-042). The AQS re-score follows later (D-004).
+  morning of T+2, once its files have settled (D-042). Live forecasts are not re-scored against
+  AQS: T26 is cut (D-104).
 - **Weather lead mapping (D-051):** for target day D+1 (a Phoenix day) issued at 06:00 Chicago
   on day D, weather values valid during D+1 are 19–44 hours ahead of issue. When rebuilding
   history from the Previous Runs API, every hour of D+1 uses `_previous_day3`: the last GFS run

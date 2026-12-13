@@ -89,7 +89,8 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
   - **Overlap for measuring the gap:** AirNow files from 2019-05-28 against AQS, which gives about
     6.5 years.
 - **Status:** Active. Display obligations from the Data Use Guidelines → D-025. The gap's
-  period and rule: D-077 (2026-12-04).
+  period and rule: D-077 (2026-12-04). *2026-12-12 (#32, D-104):* the AQS re-score of live
+  forecasts is cut; live scores stay AirNow only, and the gap is measured on history.
   - *2026-11-19 (T5):* the live input uses the **hourly file product**, which needs no key and
     carries `AQSID`. The planned API history check wasn't needed, so the API window is still
     unconfirmed. Checked on a real file: `PM25` is the raw hourly value, times are UTC, and each
@@ -400,7 +401,8 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
   retrain rule is set, with persistence scored beside the model on the same monitor-days.
   *2026-12-08 (#234, D-088):* the weekly job runs as its own deployment, Mondays 07:00 Chicago.
   The page gets the weekly verdict (`drift/latest.json`); the full Evidently report stays
-  private (owner's choice).
+  private (owner's choice). *2026-12-12 (#32, D-104):* the AQS re-score is cut; live scores
+  stay AirNow only.
 
 ---
 
@@ -426,7 +428,8 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
 - **Status:** Active, refined by D-050 (the 2026-11-25 review, held on 2026-11-23): the dates
   stand, the cut line can move once, at a check-in on 2026-12-12.
   *2026-12-04 UTC:* the TCN, first on the cut line, is evaluated (T21, D-076), so it is not cut;
-  the map and AQS re-scoring remain on the line.
+  the map and AQS re-scoring remain on the line. *2026-12-12:* the map is built (T25, D-101 to
+  D-103); AQS re-scoring is cut by the owner's choice (T26, D-104).
 
 ---
 
@@ -655,7 +658,8 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
 - **Why:** These are the data provider's terms, and following them visibly is part of the
   "production ML done properly" story.
 - **Status:** Active. Added to T7's "done when" list. The AQI rules, the colours' one home and
-  the go-live gate are in D-036.
+  the go-live gate are in D-036. *2026-12-12 (#32, D-104):* obligation 2's "re-scored against
+  AQS later" is dropped (T26 cut); the obligation is still met as D-104 says.
   *2026-11-20:* obligation 6 is met. The owner emailed the signed form, and AirNow's
   reply is in D-039.
 
@@ -1397,7 +1401,8 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
   keep the scores private until T25.
 - **Status:** Active. Owner's choices, 2026-11-20. First real score: the 2026-11-22 run scores
   2026-11-20. *2026-12-08 (#233, D-087):* a failed scoring writes a note the watchdog emails, and
-  the day's failure fails the run after its last step.
+  the day's failure fails the run after its last step. *2026-12-12 (#32, D-104):* no AQS
+  re-score follows; T26 is cut.
 
 ---
 
@@ -4043,6 +4048,49 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   only; every scored day; the latest 30 days; a summary only; the table always shown.
 - **Status:** Active. Owner's choices, 2026-12-12. Refines D-097 (the page's live record)
   and D-044 (the page's live charts).
+
+---
+
+## D-104 · 2026-12-12 · T26 is cut: live forecasts are not re-scored against AQS (#32)
+
+- **Decision (owner's choice, 2026-12-12, against the agent's recommendation):**
+  - **T26 is cut** before the cut line (D-014, D-050), not built. No job re-scores live
+    forecasts against AQS, and the page shows only the AirNow score, labelled preliminary as
+    now (D-025).
+  - **The write-up reports it as "not evaluated"** (D-014's rule for a cut item), with the reason
+    below. The AirNow-vs-AQS gap stays measured on history only (T22, D-077).
+  - **D-025's obligation 2 is still met:** every analysis (training, CV, the 2025 test) uses
+    AQS, and every live value is labelled preliminary. The guidelines ask for validated data
+    "whenever possible", and for the live days it isn't available yet.
+- **Why:** the owner's call that, in a learning project, a job with nothing to score before
+  the freeze isn't worth its build. The deciding fact was measured first, read-only
+  (`sampleData/bySite`, 2026, the project's own parser and 18-hour rule; dates and counts only):
+
+  | Monitors | Agency | AQS data up to | Last change in AQS |
+  | --- | --- | --- | --- |
+  | 6 of 7 Maricopa sites | Maricopa County | 2026-09-30 | 2026-11-04 to 11-05 |
+  | Phoenix JLG Supersite | ADEQ | 2026-09-30 | 2026-10-19 |
+  | Casa Grande, Hidden Valley | Pinal County | 2026-06-30 | 2026-09-24 |
+  | Durango Complex | Maricopa County | no 2026 rows (2025 ends 2025-12-22) | n/a |
+
+  - The agencies post a whole quarter at once: about 3 to 5 weeks after its end for Maricopa
+    and ADEQ, about 12 for Pinal (one quarter seen each; the last change can be later than the
+    first post).
+  - The first live forecast was for 2026-11-21, in Q4. At that pace its AQS data arrives about
+    late January 2027 (Pinal about late March), after the research freeze (2026-12-23). Built
+    now, the job would score nothing before the write-up.
+  - The cut is by a data fact, not by any result: no score, AirNow or AQS, was looked at to
+    make it (D-008, D-014).
+- **Alternatives (offered, not chosen):**
+  - Build the job now inside an existing deployment (the weekly drift run), proved on fakes and
+    known history, the page saying "pending" until about February 2027 (the agent's
+    recommendation).
+  - Re-score history only, with no live job (overlaps T22's gap study).
+- **Facts:** clock checked 2026-12-13 01:39 UTC (2026-12-12 19:39 CST). Durango Complex has live
+  AirNow data but no 2026 AQS rows; that is a data-quality finding, not part of this cut.
+- **Status:** Active. Owner's choice, 2026-12-12. Refines D-004 (its "re-score and show both
+  scores"), D-013 (its AQS re-score), D-025 (obligation 2's "re-scored later") and D-042 (its
+  "AQS re-score follows").
 
 ---
 

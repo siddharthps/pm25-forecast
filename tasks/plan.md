@@ -155,7 +155,9 @@ T14 weather → T12b validation (rest) → T15 features → T16 CV harness + bas
   #280 merged #286, D-098, with #284 merged #285 first; #287 merged #289, D-099; the map
   merged #294, D-101; its basemap #296 merged #297, D-102; the charts merged #299, D-103;
   closed 2026-12-12)
-- [ ] T26: AQS re-scoring of past forecasts, **third on the cut line**
+- [x] T26: AQS re-scoring of past forecasts, **third on the cut line** (cut by the owner's
+  choice, 2026-12-12, D-104: AQS posts a quarter at a time, so no live day has AQS data before
+  the freeze; reported as "not evaluated")
 
 Soft waypoints (D-050; signals for the check-in, not deadlines): **11-29** T14 and #78 ·
 **12-05** T12b, T15, T16, T17 · **12-12** the check-in: T18–T20, T22, #79, #81 · **12-16**

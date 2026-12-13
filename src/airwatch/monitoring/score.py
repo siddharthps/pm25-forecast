@@ -18,7 +18,7 @@ would miss its last hours.
 - Each run looks back a week, so a day missed by a failed run is scored by the next one. A failing
   day doesn't stop the others; the failures are raised together at the end.
 
-Live scores are preliminary (AirNow). The AQS re-score comes later (T26, D-004).
+Live scores are preliminary (AirNow), and are not re-scored against AQS (T26 cut, D-104).
 """
 
 import json

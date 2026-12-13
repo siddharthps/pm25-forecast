@@ -21,7 +21,7 @@ sheet is [STYLE.md](STYLE.md).
 | Models and evaluation | `docs/models.md` | Which variants, how the headline was chosen, the test result | CV MAE per variant; `test_vs.*`; **charts 1, 2, 4** | D-007 to D-010, D-045 | #80 skeleton, T16 to T23, T27, T28 |
 | The live record | `docs/live.md` | How the daily forecasts have scored, by forecaster | `live.*`; **chart 3** | D-042, D-044 | #80 skeleton, T28, after T29 |
 | How it runs | `docs/how-it-runs.md` | How the daily job stays up and acts once | job, watchdog, drill, tests, cost; the daily feature rows, kept once; the weekly drift verdict (shown after go-live; the full report private) and its flags | D-011, D-013, D-019, D-040 to D-042, D-083, D-086, D-088 | T28 |
-| Limits and next steps | `docs/limits.md` | What would change the answer; what v2 doesn't do | `skew.*`; the backfilled days' stand-in inputs (D-083) | SPEC § Out of scope, D-083 | T28 |
+| Limits and next steps | `docs/limits.md` | What would change the answer; what v2 doesn't do | `skew.*`; the backfilled days' stand-in inputs (D-083); the live scores' AQS re-score, not evaluated (D-104) | SPEC § Out of scope, D-083, D-104 | T28 |
 
 A page is added to `docs/` (and the nav) in the task that writes its skeleton. The docs check
 runs on every page from its first commit.
@@ -47,6 +47,8 @@ and kept pending until their results exist: D-094 (the commands are in DEVELOPME
   `method`). The persistence launch period is shown apart.
 - **Against all three baselines:** CAMS's D+1 forecast is saved each morning as issued, so the
   live comparison is fair.
+- **Against AirNow only:** live scores are preliminary. The AQS re-score is cut (D-104) and
+  named on the limits page as "not evaluated" (D-014).
 - **The page's live charts** read `track.json`: the same city means as chart 3, and each
   forecaster on common monitor-days with a full 7-day rolling MAE (D-097), over the latest
   60 days, the issued line on model days only (D-103).

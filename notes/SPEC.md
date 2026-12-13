@@ -359,6 +359,8 @@ V1 is done when all of the following hold. Each is checkable.
 - A real-time API or user accounts: out of scope in the intent.
 - Running on AWS ECS: only if Prefect's free plan changes (D-011).
 - A custom domain for the page: it costs money and isn't needed.
+- Re-scoring live forecasts against AQS: AQS posts a quarter at a time, so no live day has its
+  data before the freeze. Cut (T26, D-104), and reported as "not evaluated".
 
 ---
 

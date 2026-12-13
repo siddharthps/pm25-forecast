@@ -169,8 +169,9 @@ UTC, #171 and #174 merged (#172, #175; #174 applied), and the `semver` fix, #164
 
 ### Check-in (Sat 2026-12-12, D-050)
 
-- [ ] Keep the cut line or move it later, once: by progress and the owner's free time only,
+- [x] Keep the cut line or move it later, once: by progress and the owner's free time only,
   never by scores; at most one week, and the freeze moves with it; a new D-entry that day
+  (kept: cut line 2026-12-16, freeze 2026-12-23; D-105, #306)
 
 ### Checkpoint C: Cut line (2026-12-16)
 

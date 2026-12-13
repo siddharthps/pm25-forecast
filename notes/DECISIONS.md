@@ -429,7 +429,8 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
   stand, the cut line can move once, at a check-in on 2026-12-12.
   *2026-12-04 UTC:* the TCN, first on the cut line, is evaluated (T21, D-076), so it is not cut;
   the map and AQS re-scoring remain on the line. *2026-12-12:* the map is built (T25, D-101 to
-  D-103); AQS re-scoring is cut by the owner's choice (T26, D-104).
+  D-103); AQS re-scoring is cut by the owner's choice (T26, D-104). The check-in kept both
+  dates (D-105).
 
 ---
 
@@ -1732,6 +1733,8 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 - **Facts:** clock checked 2026-11-23 19:38 CST (2026-11-24 01:38 UTC). No test-period result
   has been read (D-008). Thanksgiving is Thu 11-26, the first day of the deepening phase.
 - **Status:** Active. Owner's choices, 2026-11-23. Next review: the 2026-12-12 check-in.
+  *2026-12-12 (#306, D-105):* the check-in kept the cut line at 2026-12-16 and the freeze at
+  2026-12-23; the one move is not used.
 
 ---
 
@@ -4091,6 +4094,28 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 - **Status:** Active. Owner's choice, 2026-12-12. Refines D-004 (its "re-score and show both
   scores"), D-013 (its AQS re-score), D-025 (obligation 2's "re-scored later") and D-042 (its
   "AQS re-score follows").
+
+---
+
+## D-105 · 2026-12-12 · The check-in: the cut line stays Wed 2026-12-16 (#306)
+
+- **Decision (owner's choice, 2026-12-12, the recommended option):** the cut line stays **Wed
+  2026-12-16** and the research freeze **Wed 2026-12-23**. D-050's one move is not used, and
+  can't be used later: the check-in was the only chance.
+- **Why:** by progress, not by scores (D-050):
+  - Everything on the cut line is settled: the TCN is evaluated (T21, D-076), the map and the
+    charts are built (T25, D-101 to D-103), and AQS re-scoring is cut (T26, D-104).
+  - What's still open in milestone C needs no extra time. #30 and #236 close after the
+    first scheduled drift run (Mon 2026-12-14). #160 is fill-in and waits for a release
+    lockable from 2026-12-18, which D-050 allows after the cut. #79 and #81 finish inside T27,
+    after the freeze.
+  - Keeping the dates keeps the delivery week whole (D-050's reason for moving the freeze with
+    the cut line).
+- **Alternatives (offered, not chosen):** move the cut line and the freeze later by up to a
+  week (to 12-23 and 12-30).
+- **Facts:** clock checked 2026-12-12 19:53 CST (2026-12-13 01:53 UTC). No test-period result
+  has been read (D-008).
+- **Status:** Active. Owner's choice, 2026-12-12. Settles D-050's check-in.
 
 ---
 

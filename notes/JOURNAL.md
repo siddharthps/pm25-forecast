@@ -5636,7 +5636,9 @@ The midday entry's Next 1 to 3 and 5 stand; its Next 4 is #301.
   #32 closed as not planned, its box unticked.
 - **#305** filed: Durango Complex's AQS gap, and a typed validation check for the kind of gap.
 - **The D-050 check-in** (#306): the owner kept the cut line at 2026-12-16 and the freeze at
-  2026-12-23 (D-105); PR #307.
+  2026-12-23 (D-105); merged #307, #306 closed with its boxes ticked.
+- **A sweep for other mentions** found two more: SPEC § Out of Scope and the outline's live
+  record and limits page now name the AQS re-score as cut, "not evaluated" (on this branch).
 
 ### Traps found
 
@@ -5645,6 +5647,10 @@ The midday entry's Next 1 to 3 and 5 stand; its Next 4 is #301.
   before planning around a source's timing.
 - **A monitor can be live in AirNow and absent from AQS** (Durango): the validation report checks
   values and coverage per source, not one source against the other (#305).
+- **A check-run can stick on "in progress" after it finished:** #307's Secret scan showed
+  `in_progress` for half an hour, yet its record had `conclusion: success` and a completion
+  time 6 s after start, and the PR was `CLEAN`. Read the check-run from the API
+  (`commits/<sha>/check-runs`) before cancelling or re-running.
 
 ### Next
 

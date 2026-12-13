@@ -42,7 +42,7 @@ line** (2026-12-16) · **D: Complete**.
 | T23 | [#29](https://github.com/siddharthps/pm25-forecast/issues/29) | Select the headline and promote it (selection by D-010/D-081 merged #205, 2026-12-06: the TCN; final fit merged #213; promoted 2026-12-08 15:31 UTC, `tcn_final.bin`, run `e3270f9e…`; the first live forecast, for 2026-12-10, made by 12-09's run `aspiring-robin`; closed 2026-12-09) | C | closed |
 | T24 | [#30](https://github.com/siddharthps/pm25-forecast/issues/30) | Weekly drift and flags | C | open |
 | T25 | [#31](https://github.com/siddharthps/pm25-forecast/issues/31) | Page map and track-record charts (cut line 2): the map merged #294 (D-101), its basemap #297 (D-102), the charts #299 (D-103) | C | closed 2026-12-12 |
-| T26 | [#32](https://github.com/siddharthps/pm25-forecast/issues/32) | AQS re-scoring (cut line 3) | C | open |
+| T26 | [#32](https://github.com/siddharthps/pm25-forecast/issues/32) | AQS re-scoring (cut line 3): cut by the owner's choice (D-104, merged #304), as AQS posts a quarter at a time | C | closed 2026-12-12, not planned |
 | T27 | [#33](https://github.com/siddharthps/pm25-forecast/issues/33) | Final test, read once | D | open |
 | T28 | [#34](https://github.com/siddharthps/pm25-forecast/issues/34) | Write-up | D | open |
 | T29 | [#35](https://github.com/siddharthps/pm25-forecast/issues/35) | Live acceptance | D | open |
@@ -127,6 +127,8 @@ line** (2026-12-16) · **D: Complete**.
 | [#291](https://github.com/siddharthps/pm25-forecast/issues/291) | track.json fails AccessDenied on first publish: the pipeline can't list the public bucket (D-100; merged #292, applied 2026-12-11; track.json live from the 2026-12-12 run, closed 2026-12-12) | The 2026-12-11 daily run | C |
 | [#296](https://github.com/siddharthps/pm25-forecast/issues/296) | T25f: A faint Census basemap behind the page's map: freeways, city names, 5 km of ground (D-102; merged #297, closed 2026-12-11 UTC) | The owner's look at the live map, 2026-12-11 | C |
 | [#301](https://github.com/siddharthps/pm25-forecast/issues/301) | The page's credits call Open-Meteo's weather 'being added'; it is already a model input, and ERA5's C3S origin is credited (D-051's Status) | The 2026-12-12 records (journal Next 4) | C |
+| [#305](https://github.com/siddharthps/pm25-forecast/issues/305) | Durango Complex reports live in AirNow but has no 2026 AQS rows; its 2025 AQS data ends 2025-12-22 | #32's AQS lag check (D-104) | - |
+| [#306](https://github.com/siddharthps/pm25-forecast/issues/306) | The D-050 check-in: keep the cut line or move it later, once (kept 2026-12-16, D-105; merged #307, closed 2026-12-12) | The plan's check-in (D-050) | C |
 
 The **State** column is a snapshot. GitHub is the source of truth, and this column is not kept in
 sync.

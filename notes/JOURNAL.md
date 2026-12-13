@@ -5619,3 +5619,46 @@ The midday entry's Next 1 to 3 and 5 stand; its Next 4 is #301.
    pass under workers; check 3.9.0's #1399 and #1425 against our hook. A fill-in (D-050).
 4. **About 12-16:** the TCN's first rolling point on the page.
 5. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.
+
+## 2026-12-12 evening: #32 measured and cut (D-104); the check-in keeps 12-16 (D-105) (CST)
+
+- **Start:** 19:30 to 20:15. Journal Next 1, #32's scope before any code.
+
+### Done
+
+- **The AQS lag, measured read-only** (a scratch script on `aqs.fetch_site_year`,
+  `parse_sample_rows` and `daily_means`; dates and counts only). The agencies post a whole
+  quarter at once. Maricopa and ADEQ data run to 2026-09-30 (last changed 10-19 to 11-05);
+  Pinal's run to 2026-06-30 (09-24). Durango Complex has no 2026 rows, and its 2025 rows end
+  2025-12-22. No live day (the first is 2026-11-21) gets AQS data before the freeze.
+- **#32 cut** by the owner's choice, against the agent's recommendation (build the job, page
+  "pending"): D-104, with Status lines on D-004, D-013, D-014, D-025, D-042; merged #304.
+  #32 closed as not planned, its box unticked.
+- **#305** filed: Durango Complex's AQS gap, and a typed validation check for the kind of gap.
+- **The D-050 check-in** (#306): the owner kept the cut line at 2026-12-16 and the freeze at
+  2026-12-23 (D-105); merged #307, #306 closed with its boxes ticked.
+- **A sweep for other mentions** found two more: SPEC § Out of Scope and the outline's live
+  record and limits page now name the AQS re-score as cut, "not evaluated" (on this branch).
+
+### Traps found
+
+- **A legal deadline isn't the posting pace:** D-004 quoted "by the end of the following
+  quarter". The real pace was 3 to 5 weeks for two agencies and about 12 for the third. Measure
+  before planning around a source's timing.
+- **A monitor can be live in AirNow and absent from AQS** (Durango): the validation report checks
+  values and coverage per source, not one source against the other (#305).
+- **A check-run can stick on "in progress" after it finished:** #307's Secret scan showed
+  `in_progress` for half an hour, yet its record had `conclusion: success` and a completion
+  time 6 s after start, and the PR was `CLEAN`. Read the check-run from the API
+  (`commits/<sha>/check-runs`) before cancelling or re-running.
+
+### Next
+
+1. **Monday 2026-12-14:** the first scheduled drift run; then #30's boxes, and #30 and #236
+   close together on the owner's OK.
+2. **#305 before T27:** the cause from AQS monitor metadata, the 2025 days missing per site
+   (counts only, D-008), and the typed check.
+3. **From 2026-12-18:** #160 with xdist 3.9.0: a D-entry, and the strict xfail turned into a
+   pass under workers; check 3.9.0's #1399 and #1425 against our hook. A fill-in (D-050).
+4. **About 12-16:** the TCN's first rolling point on the page.
+5. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.

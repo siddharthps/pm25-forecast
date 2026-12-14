@@ -127,7 +127,7 @@ line** (2026-12-16) · **D: Complete**.
 | [#291](https://github.com/siddharthps/pm25-forecast/issues/291) | track.json fails AccessDenied on first publish: the pipeline can't list the public bucket (D-100; merged #292, applied 2026-12-11; track.json live from the 2026-12-12 run, closed 2026-12-12) | The 2026-12-11 daily run | C |
 | [#296](https://github.com/siddharthps/pm25-forecast/issues/296) | T25f: A faint Census basemap behind the page's map: freeways, city names, 5 km of ground (D-102; merged #297, closed 2026-12-11 UTC) | The owner's look at the live map, 2026-12-11 | C |
 | [#301](https://github.com/siddharthps/pm25-forecast/issues/301) | The page's credits call Open-Meteo's weather 'being added'; it is already a model input, and ERA5's C3S origin is credited (D-051's Status) | The 2026-12-12 records (journal Next 4) | C |
-| [#305](https://github.com/siddharthps/pm25-forecast/issues/305) | Durango Complex reports live in AirNow but has no 2026 AQS rows; its 2025 AQS data ends 2025-12-22 | #32's AQS lag check (D-104) | - |
+| [#305](https://github.com/siddharthps/pm25-forecast/issues/305) | Durango Complex reports live in AirNow but has no 2026 AQS rows; its 2025 AQS data ends 2025-12-22 (cause: a temporary site ID, `04-013-2601`; 8 days skipped; the `aqs_quarter_missing` check; D-106) | #32's AQS lag check (D-104) | - |
 | [#306](https://github.com/siddharthps/pm25-forecast/issues/306) | The D-050 check-in: keep the cut line or move it later, once (kept 2026-12-16, D-105; merged #307, closed 2026-12-12) | The plan's check-in (D-050) | C |
 
 The **State** column is a snapshot. GitHub is the source of truth, and this column is not kept in

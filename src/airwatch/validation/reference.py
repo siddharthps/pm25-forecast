@@ -54,6 +54,7 @@ class Monitor:
     lon: float
     cbsa_code: str | None
     last_method_code: str | None
+    agency_code: str | None = None
 
 
 @dataclass(frozen=True)
@@ -99,6 +100,11 @@ def parse_monitors(rows: Iterable[Mapping[str, Any]]) -> tuple[Monitor, ...]:
                 cbsa_code=None if r.get("cbsa_code") in (None, "") else str(r["cbsa_code"]),
                 last_method_code=(
                     None if r.get("last_method_code") in (None, "") else str(r["last_method_code"])
+                ),
+                agency_code=(
+                    None
+                    if r.get("monitoring_agency_code") in (None, "")
+                    else str(r["monitoring_agency_code"])
                 ),
             )
         )

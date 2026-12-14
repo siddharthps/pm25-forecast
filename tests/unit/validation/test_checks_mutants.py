@@ -83,6 +83,7 @@ EXPECTED = {
     "method_changed": ("key reuse", Severity.INFO),
     "coverage_gap": ("coverage gaps", Severity.WARN),
     "site_missing": ("coverage gaps", Severity.WARN),
+    "aqs_quarter_missing": ("coverage gaps", Severity.WARN),
     "site_outside_city": ("wrong entity", Severity.HARD),
     "site_moved": ("key reuse", Severity.WARN),
     "airnow_method_stale": ("key reuse", Severity.WARN),

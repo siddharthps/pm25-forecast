@@ -3378,7 +3378,8 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   - It wrote `report.html` (4.8 MB) at 13:02:46 UTC, `summary.json` a second later, then the
     public `drift/latest.json` (13:02:47), in that order.
   - Verdict: `scored`, 28 days (2026-11-17 to 2026-12-14), 17 columns, none drifted, no flag
-    file. Billed **4 min**; December's runs so far 65 of 500.
+    file. Billed **4 min**; December's runs so far 65 minutes,
+    on course for about 180, under SPEC criterion 7's 300.
   - The watchdog's 08:00 and 09:00 checks ran without an error. The summary was there, so
     D-089's Monday email didn't fire. No manual action.
 

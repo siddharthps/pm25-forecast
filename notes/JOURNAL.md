@@ -5757,6 +5757,18 @@ The midday entry's Next 1 to 3 and 5 stand; its Next 4 is #301.
 - **On the real download:** Durango 2026-Q1 to Q3, plus three older quarters that
   `coverage_gap` already shows as empty months. The report passes.
 - **Core suite:** 2,332 passed (61 s, not a quiet timing run).
+- **mutmut** on GitHub (run 49376499928, 40 min, both modules): `checks.py` 63 survived and 1
+  timeout, against the recorded 59 and 1; the 4 new ones in `_quarters_missing`. Their diffs
+  from WSL (`~/pm25-mut`, the three functions only):
+  - killed by new tests: a site with hours but no monitor record (the `None` default), a site
+    with two agencies, and `parse_monitors`' blank required field (`match="no open_date"`:
+    the mutant's own `ValueError` from `fromisoformat` would pass a bare `raises`);
+  - removed as code: the agency order trick (now `min` of the codes that posted) and the
+    `peer != site` guard, redundant beside `q not in quarters[site]`;
+  - **equivalent, left:** `q >= first` to `q > first`: a site always holds its first quarter.
+  - `_reference_rules` 36, 61, 89, 90, 96, 97: lines from #129 (2026-11-24), unchanged here,
+    inside the earlier 59. 61 is equivalent (one point: 0 or 1.0 km, neither over 1.0); the
+    rest are item texts (`"none"`, the CBSA list's separator) no test reads. Not #305's.
 
 ### Traps found
 
@@ -5769,8 +5781,8 @@ The midday entry's Next 1 to 3 and 5 stand; its Next 4 is #301.
 
 ### Next
 
-1. **#305:** mutmut on `validation/checks.py` and `validation/reference.py` (GitHub), then the PR
-   on the owner's OK; tick and close on merge.
+1. **#305:** the PR on the owner's OK; tick and close on merge. A new issue for the five
+   `_reference_rules` text survivors, if the owner wants one.
 2. **From 2026-12-18:** #160 with xdist 3.9.0: a D-entry, and the strict xfail turned into a
    pass under workers; check 3.9.0's #1399 and #1425 against our hook. A fill-in (D-050).
 3. **About 12-16:** the TCN's first rolling point on the page.

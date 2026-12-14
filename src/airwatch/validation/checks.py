@@ -458,7 +458,8 @@ def _quarters_missing(
     tz: ZoneInfo,
 ) -> Finding:
     """Each AirNow-listed site's local quarters, from its first AQS hour, that another site of
-    its agency has in AQS and it hasn't. A quarter none of them has is the posting lag."""
+    its agency has in AQS and it hasn't. A quarter none of them has is the posting lag. A site
+    with two agencies names the lowest code among those that posted the quarter."""
     aqs = df[df["source"] == "aqs"]
     local = aqs["time_utc"].dt.tz_convert(tz)
     index = local.dt.year * 4 + (local.dt.month - 1) // 3
@@ -473,15 +474,15 @@ def _quarters_missing(
         if site not in reference.airnow_coords:
             continue
         first = min(quarters[site])
-        posted: dict[int, str] = {}
-        for agency in sorted(agencies[site], reverse=True):
-            for peer, held in quarters.items():
-                if peer != site and agency in agencies[peer]:
-                    posted.update(dict.fromkeys(held, agency))
-        for q in sorted(posted):
+        posted: defaultdict[int, set[str]] = defaultdict(set)
+        for peer, held in quarters.items():
+            shared = agencies[site] & agencies[peer] if peer != site else set()
+            for q in held:
+                posted[q] |= shared
+        for q in sorted(q for q, by in posted.items() if by):
             if q >= first and q not in quarters[site]:
                 quarter = f"{q // 4}-Q{q % 4 + 1}"
-                items.append({"site_id": site, "quarter": quarter, "agency": posted[q]})
+                items.append({"site_id": site, "quarter": quarter, "agency": min(posted[q])})
     return Finding(
         "coverage gaps", "aqs_quarter_missing", Severity.WARN, len(items), items=tuple(items)
     )

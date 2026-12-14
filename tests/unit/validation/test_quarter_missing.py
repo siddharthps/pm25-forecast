@@ -193,3 +193,44 @@ def test_the_agency_code_parses_from_aqs_monitor_rows() -> None:
     [blank] = parse_monitors([{**row, "monitoring_agency_code": ""}])
     [absent] = parse_monitors([{k: v for k, v in row.items() if k != "monitoring_agency_code"}])
     assert (with_code.agency_code, blank.agency_code, absent.agency_code) == (MARICOPA, None, None)
+
+
+def test_a_site_with_hours_but_no_monitor_record_is_not_judged() -> None:
+    """AQS listing no monitor is `site_outside_city`'s finding; this rule just skips the site."""
+    df = concat(hours_on(DURANGO, LATE_2025), hours_on(TEMPE, LATE_2025, Q1))
+    ref = reference({TEMPE: MARICOPA}, airnow=(DURANGO, TEMPE))
+    assert check(df, ref).finding(RULE).count == 0
+
+
+def _two_agency_reference() -> Reference:
+    lat, lon = SITE_COORDS[DURANGO]
+    return Reference(
+        monitors=(
+            Monitor(DURANGO, 3, date(2010, 5, 1), None, lat, lon, CBSA, "182", MARICOPA),
+            Monitor(DURANGO, 5, date(2014, 11, 19), None, lat, lon, CBSA, "182", OTHER_AGENCY),
+            monitor(TEMPE, MARICOPA),
+            monitor(CASA_GRANDE, OTHER_AGENCY),
+        ),
+        airnow_coords={s: (SITE_COORDS[s],) for s in (DURANGO, TEMPE, CASA_GRANDE)},
+        city_cbsa=CBSA,
+    )
+
+
+@pytest.mark.parametrize(
+    ("tempe", "casa_grande", "named"),
+    [
+        ((Q1,), (Q1,), MARICOPA),
+        ((), (Q1,), OTHER_AGENCY),
+        ((Q1,), (), MARICOPA),
+    ],
+)
+def test_a_site_with_two_agencies_names_the_lowest_code_that_posted(
+    tempe: tuple[datetime, ...], casa_grande: tuple[datetime, ...], named: str
+) -> None:
+    df = concat(
+        hours_on(DURANGO, LATE_2025),
+        hours_on(TEMPE, LATE_2025, *tempe),
+        hours_on(CASA_GRANDE, LATE_2025, *casa_grande),
+    )
+    f = check(df, _two_agency_reference()).finding(RULE)
+    assert f.items == ({"site_id": DURANGO, "quarter": "2026-Q1", "agency": named},)

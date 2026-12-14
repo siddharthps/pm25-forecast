@@ -5673,7 +5673,8 @@ The midday entry's Next 1 to 3 and 5 stand; its Next 4 is #301.
   2026-12-15) and `track.json` 9 s apart after it. 5 min.
 - **The first scheduled drift run (Part B):** the private `report.html` and `summary.json`,
   then the public verdict, in D-088's order. Scored, 28 days, no column drifted, no flag. 4 min;
-  December 65 of 500 over 16 runs. Recorded in D-088's Status line.
+  December 65 min over 16 runs, on course for about 180 of criterion 7's 300. Recorded in
+  D-088's Status line.
 - **The watchdog:** the 08:00 and 09:00 checks each logged one INFO line, no error. At 08:00 it
   started the lock job (`lock-runs/date=2026-12-14/`: `dispatch.json`, `run.json`).
 - **PRs waiting:** #310, the weekly lock (37 bumps, among them Prefect 3.9.6, pandas 3.1.2 and
@@ -5700,3 +5701,36 @@ The midday entry's Next 1 to 3 and 5 stand; its Next 4 is #301.
 4. **From 2026-12-18:** #160 with xdist 3.9.0, as before.
 5. **About 12-16:** the TCN's first rolling point on the page.
 6. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.
+
+## 2026-12-14 early afternoon: #30 and #236 closed; #309 and #310 merged (CST, 13:35 to 14:00)
+
+- **Start:** after #311 merged. The midday entry's Next 1 and 2, on the owner's OK.
+
+### Done
+
+- **#30 and #236 closed** on the owner's OK: each box ticked, then closed, with the evidence in
+  a comment on each. T24 is done; `tasks/plan.md` and `tasks/todo.md` say so.
+- **#309 and #310 merged** on the owner's OK, #309 first. #309's CI run on `main` was cancelled
+  by CI's concurrency rule when #310 landed 20 s later; #310's run tested both and passed.
+- **#309 redeployed the live page** (it touched `pages.yml`): the Pages run passed, the page
+  answers 200, `/report/` still 404 (`REPORT_LIVE` off).
+- **This PC:** `uv sync --frozen` on the new lock.
+- **Two record fixes:** T23's box in `tasks/plan.md`, unticked since #29 closed on 12-09; and
+  the minutes, stated against SPEC criterion 7's cap of 300 rather than Prefect's 500 (D-088's
+  Status line, the midday entry). #30's comment still says "65 of 500".
+
+### Traps found
+
+- **A Dependabot bump to an action in `pages.yml` redeploys the live page** on merge, like any
+  `pages.yml` change: read a bot PR's file list before merging it.
+- **Two minutes budgets:** Prefect's plan allows 500; the project's success criterion is 300.
+  Quote the criterion's.
+
+### Next
+
+1. **#305 before T27:** the cause from AQS monitor metadata, the 2025 days missing per site
+   (counts only, D-008), and the typed check.
+2. **From 2026-12-18:** #160 with xdist 3.9.0: a D-entry, and the strict xfail turned into a
+   pass under workers; check 3.9.0's #1399 and #1425 against our hook. A fill-in (D-050).
+3. **About 12-16:** the TCN's first rolling point on the page.
+4. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.

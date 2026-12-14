@@ -147,9 +147,12 @@ T14 weather → T12b validation (rest) → T15 features → T16 CV harness + bas
   (2026-12-04 UTC, D-076, #185)
 - [x] T22: Skew measurements: forecasts-only variant + the AirNow-vs-AQS gap
   (both measured 2026-12-05 UTC, D-077, #189; in `results.json` by #197; closed 2026-12-05)
-- [ ] T23: Select the headline by the frozen rule, then promote it into the daily forecast
-- [ ] T24: Weekly Evidently drift + flags (email + GitHub issue)
-  (split 2026-12-08: #232 to #236; #232 merged #237, D-086; #233 merged #241, D-087)
+- [x] T23: Select the headline by the frozen rule, then promote it into the daily forecast
+  (the TCN, D-081; promoted 2026-12-08 UTC; closed 2026-12-09, #29)
+- [x] T24: Weekly Evidently drift + flags (email + GitHub issue)
+  (split 2026-12-08: #232 to #236; #232 merged #237, D-086; #233 merged #241, D-087; #234
+  merged #243, D-088; #235 merged #245, D-089; #236 merged #250; the first scheduled run
+  2026-12-14; closed 2026-12-14)
 - [x] T25: Page: per-monitor map + track-record charts, **second on the cut line**
   (split 2026-12-10: #278 to #280, #31 the page; #278 merged #281, #279 merged #282, D-097;
   #280 merged #286, D-098, with #284 merged #285 first; #287 merged #289, D-099; the map

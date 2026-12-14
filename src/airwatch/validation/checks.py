@@ -476,9 +476,8 @@ def _quarters_missing(
         first = min(quarters[site])
         posted: defaultdict[int, set[str]] = defaultdict(set)
         for peer, held in quarters.items():
-            shared = agencies[site] & agencies[peer] if peer != site else set()
             for q in held:
-                posted[q] |= shared
+                posted[q] |= agencies[site] & agencies[peer]
         for q in sorted(q for q, by in posted.items() if by):
             if q >= first and q not in quarters[site]:
                 quarter = f"{q // 4}-Q{q % 4 + 1}"

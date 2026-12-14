@@ -5662,3 +5662,41 @@ The midday entry's Next 1 to 3 and 5 stand; its Next 4 is #301.
    pass under workers; check 3.9.0's #1399 and #1425 against our hook. A fill-in (D-050).
 4. **About 12-16:** the TCN's first rolling point on the page.
 5. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.
+
+## 2026-12-14 midday: Monday's runs checked; the first scheduled drift run (CST, 12:20 to 13:00)
+
+- **Start:** 12:23. Journal Next 1: the Monday runs, then the issues waiting on them.
+
+### Done
+
+- **The daily run:** the record and minutes at 12:03 UTC; the public `latest.json` (TCN, for
+  2026-12-15) and `track.json` 9 s apart after it. 5 min.
+- **The first scheduled drift run (Part B):** the private `report.html` and `summary.json`,
+  then the public verdict, in D-088's order. Scored, 28 days, no column drifted, no flag. 4 min;
+  December 65 of 500 over 16 runs. Recorded in D-088's Status line.
+- **The watchdog:** the 08:00 and 09:00 checks each logged one INFO line, no error. At 08:00 it
+  started the lock job (`lock-runs/date=2026-12-14/`: `dispatch.json`, `run.json`).
+- **PRs waiting:** #310, the weekly lock (37 bumps, among them Prefect 3.9.6, pandas 3.1.2 and
+  mutmut 3.10.0; pytest-xdist unchanged, so #160's plan holds), and #309, Dependabot's
+  `setup-uv` and `setup-node` bumps. Both green, both unmerged.
+- **#30's boxes against the evidence**, read-only: the weekly report (today's run, with
+  D-088's private report and public verdict); the flags and the drill (#269, 2026-12-10); the
+  budget (2 of Hobby's 5 deployments, the minutes above); the issues token
+  (`pm25-forecast-watchdog-issues` in `notes/TOKENS.md`, its parameter a SecureString, checked
+  by name and type only); the owner's first report (Part A, 2026-12-09).
+
+### Traps found
+
+- **Git Bash rewrites a log group's name:** `/aws/lambda/…` became a Windows path, and
+  CloudWatch refused it. Prefix `MSYS_NO_PATHCONV=1`, as for `/mnt/c` paths in WSL commands.
+- **Zero `REPORT` lines didn't mean no invocation:** the stream's last-event times showed both
+  checks. Count all events before reading a filtered zero as absence.
+
+### Next
+
+1. **#30 and #236:** tick and close on the owner's OK, with the evidence above.
+2. **#309 and #310:** merge on the owner's OK.
+3. **#305 before T27**, as before.
+4. **From 2026-12-18:** #160 with xdist 3.9.0, as before.
+5. **About 12-16:** the TCN's first rolling point on the page.
+6. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.

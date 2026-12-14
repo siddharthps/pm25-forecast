@@ -3373,6 +3373,14 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   missing file or one of another version shows one line and never stops the forecast. The
   owner's first report (D-023) is a local dry run's, saved by `drift_job --html` to a new file
   in `data/` only, then the first scheduled one fetched from the private bucket.
+  *2026-12-14, the first scheduled run:* Monday 07:00 Chicago (13:00 UTC), `publish` by the
+  schedule.
+  - It wrote `report.html` (4.8 MB) at 13:02:46 UTC, `summary.json` a second later, then the
+    public `drift/latest.json` (13:02:47), in that order.
+  - Verdict: `scored`, 28 days (2026-11-17 to 2026-12-14), 17 columns, none drifted, no flag
+    file. Billed **4 min**; December's runs so far 65 of 500.
+  - The watchdog's 08:00 and 09:00 checks ran without an error. The summary was there, so
+    D-089's Monday email didn't fire. No manual action.
 
 ---
 

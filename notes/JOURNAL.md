@@ -6439,16 +6439,17 @@ The midday entry's Next 1 to 3 and 5 stand; its Next 4 is #301.
 - **A leftover `mutants/` folder in a WSL clone fails 3 disk-walking tests**
   (`test_comments.py::test_every_folder_with_code_is_in_scope`, `test_lint_config.py`'s
   `test_every_code_folder_is_linted` and `test_every_web_file_is_checked_by_biome`): they treat
-  mutmut's gitignored output as unlinted code. The unplanted baseline gave exactly these 3. Not
-  filed yet; the owner's call.
+  mutmut's gitignored output as unlinted code. The unplanted baseline gave exactly these 3.
+  Filed as #342 (owner's go).
 - **The probe commit skipped the pre-commit hooks** (`--no-verify`), against the rules; it
   touched only the throwaway branch, deleted after the run. Both #338 commits ran every hook.
 
 ### Next
 
-1. **#338's PR** at the owner's go; on merge, tick its boxes (the upstream report stays
-   unticked unless the owner says otherwise) and close it.
-2. Whether to file the `mutants/` trap above as its own issue: the owner's call.
+1. **#338: PR #343 merged** (squash `b78a879`, 8 checks green); its met boxes ticked. It
+   stays open on its one unmet box, the optional upstream report to joblib/loky: the
+   owner's call (report it, or drop the box and close).
+2. **#342** (the `mutants/` folder in WSL's suite): filed, a fill-in.
 3. **Wed 12-16, the cut line;** then T27 and T28 (12-17 to 12-23).
-4. **Fill-ins after #338:** #316 (`cams.py` first), #160 from 12-18.
+4. **Fill-ins:** #316 (`cams.py` first), #342, #160 from 12-18.
 5. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.

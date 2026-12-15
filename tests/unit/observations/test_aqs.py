@@ -102,6 +102,25 @@ def test_available_at_is_the_end_of_the_last_change_day() -> None:
     assert (df["available_at_utc"] == pd.Timestamp("2023-07-19 00:00", tz="UTC")).all()
 
 
+def test_every_row_is_marked_as_aqs() -> None:
+    df = parse_sample_rows(recorded())
+    assert df["source"].tolist() == ["aqs"] * 24
+
+
+def test_a_measurement_time_in_another_format_stops_parsing() -> None:
+    """A month-first date is refused, never guessed: 07/04 could be July 4 or April 7."""
+    row = hour(datetime(2024, 7, 4, 5, tzinfo=UTC))
+    row["date_gmt"] = "07/04/2024"
+    with pytest.raises(ValueError, match=r"doesn't match format \"%Y-%m-%d %H:%M\""):
+        parse_sample_rows([row])
+
+
+def test_a_last_change_date_in_another_format_stops_parsing() -> None:
+    row = hour(datetime(2024, 7, 4, 5, tzinfo=UTC), changed="08/01/2024")
+    with pytest.raises(ValueError, match=r"doesn't match format \"%Y-%m-%d\""):
+        parse_sample_rows([row])
+
+
 def test_only_hourly_pm25_rows_are_kept() -> None:
     t = datetime(2024, 1, 1, 12, tzinfo=UTC)
     rows = [hour(t), hour(t, code="X"), hour(t, param="88502")]
@@ -129,9 +148,18 @@ def test_data_is_never_available_before_it_was_measured(offset_h: int, lag_days:
     assert (df["available_at_utc"] > df["time_utc"]).all()
 
 
+CHANGED_BEFORE = r"^a record's last-change date is before its measurement$"
+
+
 def test_a_change_date_before_the_measurement_stops_parsing() -> None:
-    with pytest.raises(ValueError, match="before"):
+    with pytest.raises(ValueError, match=CHANGED_BEFORE):
         parse_sample_rows([hour(datetime(2024, 5, 2, 12, tzinfo=UTC), changed="2024-05-01")])
+
+
+def test_an_hour_at_the_very_end_of_the_change_day_stops_parsing() -> None:
+    """Changed on May 1, known from May 2 00:00 UTC: the 00:00 hour equals that moment."""
+    with pytest.raises(ValueError, match=CHANGED_BEFORE):
+        parse_sample_rows([hour(datetime(2024, 5, 2, 0, tzinfo=UTC), changed="2024-05-01")])
 
 
 def test_schema_rejects_naive_timestamps() -> None:
@@ -172,6 +200,19 @@ def test_daily_mean_over_a_full_local_day() -> None:
     assert out.iloc[0]["date_local"] == DAY
     assert out.iloc[0]["mean_ug_m3"] == pytest.approx(12.0)
     assert out.iloc[0]["n_hours"] == 24
+
+
+def test_daily_means_has_exactly_its_columns_and_a_fresh_index() -> None:
+    rows = phoenix_day(DAY, 24) + phoenix_day(DAY - timedelta(days=1), 17)
+    out = daily_means(parse_sample_rows(rows), PHOENIX)
+    assert list(out.columns) == [
+        "site_id",
+        "date_local",
+        "mean_ug_m3",
+        "n_hours",
+        "available_at_utc",
+    ]
+    assert out.index.tolist() == [0]
 
 
 @pytest.mark.parametrize(("hours", "kept"), [(17, 0), (18, 1)])
@@ -247,3 +288,23 @@ def test_fetch_failure_names_no_secret() -> None:
         fetch_site_year(c, AUTH, "040130019", 2009)
     for secret in AUTH.values():
         assert secret not in str(e.value)
+    assert str(e.value) == "AQS sampleData: status 'Failed' for site 040130019, 2009"
+
+
+def test_fetch_without_a_header_fails_as_an_unknown_status() -> None:
+    def handler(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"Data": recorded()})
+
+    with (
+        httpx.Client(transport=httpx.MockTransport(handler)) as c,
+        pytest.raises(RuntimeError, match=r"^AQS sampleData: status '' for site"),
+    ):
+        fetch_site_year(c, AUTH, "040130019", 2009)
+
+
+def test_fetch_success_without_data_is_empty() -> None:
+    def handler(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"Header": [{"status": "Success"}]})
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as c:
+        assert fetch_site_year(c, AUTH, "040130019", 2009) == []

@@ -129,6 +129,9 @@ On 2026-12-10 UTC, on GitHub: #255's one (`watchdog/handler.py`; 1,653 mutants, 
 and #201's two (`training/cv.py`, `training/run_models.py`; 121 of them `main()`'s `no tests`) 13 min.
 On 2026-12-15 UTC, #317's nine new modules (D-107; about 1,826 mutants, 125 of them
 `validation/report.py`'s `main()`'s `no tests`) 22 min on GitHub, 15 min in WSL.
+On 2026-12-15 UTC, #322's three (`docs_macros.py`, `devtools/docs_check.py`,
+`validation/report.py`; 125 of them `main()`'s `no tests`) about 5 min on GitHub, with
+`PYTHONWARNDEFAULTENCODING=1` (D-108).
 A fixture shared by several tests (`scope="module"`) credits only the first test using it, so mutmut
 runs no other test on its mutants: keep fixtures per test in mutated modules' tests. A module
 fixture that runs none of the mutated code is safe: the watchdog tests' moto inbox (#245) left the

@@ -4232,6 +4232,10 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 - **Decision 3 (owner's choice, 2026-12-15, the recommended option of two):** #322's mutmut
   run covers `validation/report` with `docs_macros` and `devtools/docs_check`. The four
   `save_report` mutants above are expected killed; `"UTF-8"` (34, 51) stays equivalent.
+  **Result** (GitHub run 49594482512, 2026-12-15, about 5 min): all nine `encoding=None` and
+  dropped-`encoding` mutants killed (`docs_macros` 3, `docs_check` 2, `save_report` 28, 30,
+  45, 47). The seven `encoding` mutants left are all `"UTF-8"`, equivalent everywhere
+  (`docs_macros` 3, `docs_check`'s `check` 6 and 24, `save_report` 34 and 51).
 - **Third-party warnings (D-029: scoped, not loosened):** nine `EncodingWarning`s from code we
   don't own are ignored by message, category and module only, each found by a run with the flag
   on 2026-12-15 (the core suite and all four marker jobs, on Windows). Seven open a text

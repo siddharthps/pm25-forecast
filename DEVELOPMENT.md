@@ -15,6 +15,33 @@ would pass (#322, D-108). Python reads it only at start, so a run without it sto
 and names it. The commands below set it for one command (Bash, WSL); in PowerShell, set it
 for the session first: `$env:PYTHONWARNDEFAULTENCODING = "1"`.
 
+To skip typing it in PowerShell 7, put these lines in your profile (`$PROFILE`; D-109): before
+each prompt they turn the flag on inside the project folder and off outside it. A one-line
+`cd` into the project followed by a test run misses it until the next prompt, and a project
+script run there prints botocore's two-line `EncodingWarning`, which is harmless.
+
+```powershell
+# pm25-forecast (D-108, D-109): PYTHONWARNDEFAULTENCODING=1 while the current folder is inside
+# the project, off again outside it. Checked at every prompt, i.e. after each command.
+$global:Pm25Root = Join-Path $HOME 'code\pm25-forecast'
+$global:Pm25SetFlag = $false
+$global:Pm25PreviousPrompt = $function:prompt
+
+function global:prompt {
+    $here = $ExecutionContext.SessionState.Path.CurrentFileSystemLocation.ProviderPath
+    $inside = $here -ieq $global:Pm25Root -or
+        $here.StartsWith("$global:Pm25Root\", [StringComparison]::OrdinalIgnoreCase)
+    if ($inside -and -not $env:PYTHONWARNDEFAULTENCODING) {
+        $env:PYTHONWARNDEFAULTENCODING = '1'
+        $global:Pm25SetFlag = $true
+    } elseif (-not $inside -and $global:Pm25SetFlag) {
+        Remove-Item Env:PYTHONWARNDEFAULTENCODING -ErrorAction SilentlyContinue
+        $global:Pm25SetFlag = $false
+    }
+    & $global:Pm25PreviousPrompt
+}
+```
+
 ```bash
 uv sync --frozen                       # install exactly what uv.lock says
 uv run ruff check . && uv run ruff format --check .

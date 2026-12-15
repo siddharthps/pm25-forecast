@@ -6170,3 +6170,35 @@ The midday entry's Next 1 to 3 and 5 stand; its Next 4 is #301.
 3. **About 12-16:** the TCN's first rolling point on the page.
 4. **From 2026-12-18:** #160 with xdist 3.9.0.
 5. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.
+
+## 2026-12-15 noon: #322 closed; #332, the flag set by a profile hook (CST, 11:00 to 11:30)
+
+- **Start:** the midday entry's Next 1 (the owner's ask: both PRs merged when green), then the
+  owner's question: can the flag be set without typing it each session?
+
+### Done
+
+- **#322:** after the owner's ask to prefix SPEC.md, the flag reached SPEC's commands and WSL's
+  mutmut block, and four local mentions (`pyproject.toml`, three docstrings). PR #330 merged
+  2026-12-15 17:13 UTC (squash `55dbb6f`), records PR #331 at 17:17 UTC (`3fda095`, `main`
+  merged in first, its files unchanged by that merge), each with all 8 checks green. All six
+  boxes verified on `main` and ticked; closed with an evidence comment.
+- **#332** (filed on the owner's go; D-109): the owner chose a PowerShell profile hook (the
+  recommended option of three). The profile (none existed; policy `RemoteSigned`) turns the
+  flag on inside the project folder before each prompt and off outside it. Checked in a fresh
+  `pwsh`, both the DEVELOPMENT.md copy alone (`-NoProfile`) and the installed profile: off at
+  home, on in the project and a subfolder, off in a look-alike `pm25-forecast-old`, the tests
+  passing without the prefix, off again on leaving.
+
+### Traps found
+
+- **A folder check by prefix needs its separator:** `StartsWith` on the bare root would count
+  `pm25-forecast-old` as inside. The look-alike folder is in the check.
+
+### Next
+
+1. **#332's PR:** merged when green (the owner's ask); then its boxes ticked and closed.
+2. **#321 (XS, low), then #316.**
+3. **About 12-16:** the TCN's first rolling point on the page.
+4. **From 2026-12-18:** #160 with xdist 3.9.0.
+5. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.

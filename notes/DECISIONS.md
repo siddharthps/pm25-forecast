@@ -4252,7 +4252,31 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   warnings from botocore in every AWS script and from other projects.
 - **Alternatives (offered, not chosen):** the variable set for the Windows user and WSL's
   profile; one ordinary test asserting the flag. Not offered: ruff's `PLW1514` (preview only).
-- **Status:** Active. Owner's choices, 2026-12-15.
+- **Status:** Active. Owner's choices, 2026-12-15. Its local route refined by D-109.
+
+---
+
+## D-109 · 2026-12-15 · The encoding flag set by a PowerShell profile hook inside the project (#332)
+
+- **Facts:** D-108 refuses a test run without `PYTHONWARNDEFAULTENCODING=1` and puts the flag
+  before each local command, never for the whole PC. The owner asked not to type it each
+  session. This PC had no PowerShell profile; its execution policy (`RemoteSigned`) runs one.
+  With the flag on, a project script prints botocore's two-line `EncodingWarning` and runs on.
+- **Decision (owner's choice, 2026-12-15, the recommended option of three):** a PowerShell 7
+  profile hook, given in DEVELOPMENT.md's Checks section. Before each prompt it turns the flag on
+  while the current folder is inside `~/code/pm25-forecast` and off outside it, clearing only a
+  flag it set itself, and keeps whatever prompt was there before. The per-command prefix stays
+  the documented route for Bash and WSL, and CI and `mutmut.yml` keep setting it themselves.
+- **Checked (2026-12-15):** the DEVELOPMENT.md copy loaded alone into `pwsh -NoProfile`, and the
+  installed profile: off at home, on in the project and a subfolder (Python's
+  `sys.flags.warn_default_encoding` = 1), off in a look-alike `pm25-forecast-old`,
+  `uv run pytest` passing without the prefix, off again on leaving.
+- **Limits:** PowerShell 7 only; a one-line `cd` into the project followed by a test run misses
+  it until the next prompt (the refusal says so); project scripts run there print botocore's
+  warning.
+- **Alternatives (offered, not chosen):** VS Code's `terminal.integrated.env.windows` (its
+  terminals only); Claude Code's `.claude/settings.local.json` (agent commands only).
+- **Status:** Active. Owner's choice, 2026-12-15. Refines D-108's local route.
 
 ---
 

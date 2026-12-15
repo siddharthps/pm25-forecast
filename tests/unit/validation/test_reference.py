@@ -204,6 +204,29 @@ def test_airnow_hours_are_not_judged_on_monitor_dates() -> None:
     assert result.finding("outside_active_period").count == 0
 
 
+def test_a_site_in_two_outside_cbsas_names_both_comma_separated() -> None:
+    ref = reference(monitor(poc=1, cbsa="31080"), monitor(poc=3, cbsa="10740"))
+    result = check(frame(varying(24), method="182"), ref)
+    assert result.finding("site_outside_city").items == (
+        {"site_id": SITE_A, "reason": "cbsa 10740,31080"},
+    )
+
+
+def test_a_site_with_no_current_verified_instrument_shows_aqs_as_none() -> None:
+    ref = reference(monitor(poc=1, method="145"), monitor(poc=3, closed=date(2014, 12, 31)))
+    f = check(frame(varying(24), method="182"), ref).finding("airnow_method_stale")
+    assert f.items == ({"site_id": SITE_A, "listed": "182", "aqs": "none"},)
+
+
+def test_a_site_with_no_listed_instrument_shows_listed_as_none() -> None:
+    """A site outside `AIRNOW_METHOD` and `SITE_COORDS`, as `test_checks_t12b`'s UNLISTED."""
+    unlisted = "040139998"
+    ref = reference(monitor(unlisted, coords=SITE_COORDS[SITE_A]), airnow={})
+    df = frame(varying(24), method="182", site=unlisted)
+    f = check(df, ref, sites=(unlisted,)).finding("airnow_method_stale")
+    assert f.items == ({"site_id": unlisted, "listed": "none", "aqs": "182"},)
+
+
 def test_reference_rules_never_judge_an_unlisted_site() -> None:
     ref = reference(monitor(cbsa="31080"), monitor(SITE_B))
     result = check(frame(varying(24), method="182", site=SITE_B), ref, sites=(SITE_B,))

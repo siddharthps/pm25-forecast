@@ -873,9 +873,7 @@ def configure_logging() -> None:
         logging.getLogger(name).setLevel(logging.WARNING)
 
 
-def _urllib_post(  # pragma: no cover  (holds a rule: issue 335)
-    url: str, body: bytes, headers: Mapping[str, str]
-) -> tuple[int, bytes]:
+def _urllib_post(url: str, body: bytes, headers: Mapping[str, str]) -> tuple[int, bytes]:
     request = urllib.request.Request(  # noqa: S310  (Config.from_env allows only https)
         url, data=body, headers=dict(headers), method="POST"
     )
@@ -886,9 +884,7 @@ def _urllib_post(  # pragma: no cover  (holds a rule: issue 335)
         return int(exc.code), b"{}"
 
 
-def _urllib_get(  # pragma: no cover  (holds a rule: issue 335)
-    url: str, headers: Mapping[str, str]
-) -> tuple[int, bytes]:
+def _urllib_get(url: str, headers: Mapping[str, str]) -> tuple[int, bytes]:
     request = urllib.request.Request(url, headers=dict(headers), method="GET")  # noqa: S310
     try:
         with urllib.request.urlopen(request, timeout=HTTP_TIMEOUT_S) as response:  # noqa: S310

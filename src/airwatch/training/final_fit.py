@@ -143,7 +143,7 @@ def _fold_mae(report: dict[str, Any], name: str, year: int) -> float:
     raise FinalFitError(f"fold_missing: {name}, {year}")
 
 
-def main(argv: Sequence[str] | None = None) -> int:  # pragma: no cover  (holds a rule: issue 335)
+def main(argv: Sequence[str] | None = None) -> int:
     import boto3  # noqa: PLC0415
 
     from airwatch.config import get_settings  # noqa: PLC0415

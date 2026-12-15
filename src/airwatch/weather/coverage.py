@@ -212,7 +212,7 @@ def render_markdown(report: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def main() -> int:  # pragma: no cover  (holds a rule: issue 335)
+def main() -> int:
     configure()
     settings = get_settings()
     session = boto3.Session(profile_name=settings.aws_profile, region_name=settings.aws_region)

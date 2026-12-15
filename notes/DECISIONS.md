@@ -4311,6 +4311,7 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   research `main()`s run once on the owner's data, and their outputs are frozen).
 - **Status:** Active. Owner's direction, 2026-12-15. Refines D-048 (what a `no tests` mutant
   may be left as).
+  *2026-12-15 (#335 part 2):* items 9 to 13 tested; no `(holds a rule: …)` marker is left.
 
 ---
 

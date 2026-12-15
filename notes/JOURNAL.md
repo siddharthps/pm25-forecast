@@ -6455,3 +6455,80 @@ The midday entry's Next 1 to 3 and 5 stand; its Next 4 is #301.
 3. **Wed 12-16, the cut line;** then T27 and T28 (12-17 to 12-23).
 4. **Fill-ins:** #316 (`cams.py` first), #342, #160 from 12-18.
 5. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.
+
+## 2026-12-15 night: #316, part 1, `weather/cams.py` (CST, 15:35 to 16:10)
+
+- **Start:** the evening entry's Next 4 (the owner's go; `cams.py` only, its own PR). The
+  owner, away for some hours, lifted the "sorted list before any test" checkpoint.
+
+### Done
+
+- **Check first, on `main` (1963e16):** GitHub run 49654384351 (about 7 min) and WSL
+  `~/pm25-mut` (407 s): 484 mutants, 417 killed, **67 survived**, 0 `no tests`, 0 timeouts.
+  Both lists and the whole-list run's (48406825579, 2026-12-09) hold the same 67 names, so
+  none appeared or went since. D-110 doesn't apply (no `no tests`).
+- **Killed with new tests (6; branch `316-cams-survivors`, 70fdf40):**
+  `x_fetch__mutmut_16` and `_17` (`fetch` drops `attempts=` or `backoff_s=`),
+  `x_fetch_live__mutmut_17` and `_18` (the metadata reads drop them), `_29` and `_30` (the data
+  read drops them). `fetch_json`'s defaults (4, 5.0) then silently replace the caller's.
+  No real caller passes either today, but the signature promises them and the tests rely on
+  `backoff_s=0`. The tests use 1 attempt and a 0.25 s pause, unlike the defaults, with
+  `time.sleep` faked. Planted in memory one at a time (bytes restored, checked): each time
+  the old cams tests passed (under the three `backoff_s` mutants in 5.4 s instead of 0.4 s,
+  the hidden retry sleep) and one new test failed.
+- **Second run, on the branch (70fdf40):** GitHub run 49656854881 (8 min 43 s):
+  **61 survived**, `main`'s 67 less exactly those six, none new.
+- **The per-mutant record (the 61 left):**
+  - **Explained before, by name (5):** `xǁCamsQueryǁhours_ok__mutmut_19` (`count - 2`) and
+    `_20` (`>=` to `>`), the #112 entry (2026-11-24): equality needs `count - 1 = 120 +
+    offset` with `count % 24 == 0`, unreachable; `x_daily_means__mutmut_3`
+    (`dropna(subset=None)`), `_7` (no `sort=True`) and `_25` (`//` to `/`), the #140 entry.
+  - **Equivalent (22):**
+    - `xǁCamsQueryǁ_days__mutmut_1` (`or` to `and`), `_4`, `_5`, `_6` (its message) and
+      `xǁCamsQueryǁ_run__mutmut_2`, `_3`, `_4` (its message): unreachable guards, kept for
+      mypy's narrowing. `__post_init__` refuses a non-run query without both days and a run
+      query without its run; `_days` is called only for non-run queries, `_run` only for run
+      ones (`parse`'s `else` is RUN only, a LIVE query without its run refused first);
+    - `x_parse__mutmut_33`, `_36`, `_37` (`zip`'s `strict` as `None`, dropped, `False`):
+      `_check`'s `column_length` rule has made the lists equal;
+    - `x_parse__mutmut_58` (`columns=None`) and `_60` (`columns` dropped): the dict is
+      already in `COLUMNS` order;
+    - `x_parse__mutmut_66`, `_68`, `_69`, `_75`, `_77`, `_78`, `_82`, `_84`, `_85` (`utc=`
+      as `None`, dropped or `False` on the three time columns): every input is aware UTC
+      (`tzinfo=UTC`, `stitched_run_start`, `ensure_utc`, `parse_live_run`); a probe on
+      pandas 3.1.2 gave the same values and dtype (`datetime64[us, UTC]`) all four ways;
+    - `x_fetch_live__mutmut_11` (`{}` to `None` as the metadata read's params): httpx 0.29.0
+      sends the same URL (probe).
+  - **Text only (30):** the rule name, exception type and `before_run_start`'s count stay
+    pinned; these change only the words after it (an `XX` wrap, a case change, `None`).
+    `pytest.raises(match=)` searches, so a wrapped message still matches.
+    `xǁCamsQueryǁ__post_init____mutmut_6`, `_10`, `_13`, `_14`, `_15`, `_19`;
+    `x__check__mutmut_5`, `_10`, `_11`, `_12`, `_19`, `_24`, `_25`, `_26`, `_37`, `_43`,
+    `_51`, `_61`, `_78`, `_100`; `x_parse__mutmut_5`; `x_fetch__mutmut_5`;
+    `x_fetch_live__mutmut_5`, `_35`, `_40`, `_41`, `_42`, `_45`, `_50`, `_51`.
+  - **Retry defaults, explained before as a class (4):** `x_fetch__mutmut_1` and
+    `x_fetch_live__mutmut_1` (`attempts` 4 to 5), `x_fetch__mutmut_2` and
+    `x_fetch_live__mutmut_2` (`backoff_s` 5.0 to 6.0): the #112 entry's "a retry count,
+    backoff or timeout default, which no test times". Left unpinned; #140 pinned
+    `storage.create_if_absent`'s, so pinning these is the owner's call.
+- **Local checks:** ruff, mypy, the core suite (2,507 passed: 2,504 and the 3 new).
+  DEVELOPMENT.md has the times (the issue branch).
+
+### Traps found
+
+- **A pass-through can look equivalent by coincidence:** a dropped keyword falls back to the
+  callee's default, which here equals the caller's. A test must use values unlike the
+  defaults, or the mutant survives.
+- **WSL's uv (0.11.28) is below the floor (0.13.9):** DEVELOPMENT.md's `uvx --from
+  uv==0.13.9` prefix worked; `uv self update` in WSL would end it.
+
+### Next
+
+1. **#316 part 1's PR** (Refs #316, from `316-cams-survivors`) at the owner's go; #316 stays
+   open. Its box "`weather/cams.py` has a per-mutant record" is met once this entry merges;
+   "each new test shown to fail under its mutant" holds for part 1 only.
+2. **#316's other modules** (`sequence`, T22's four, `run_cv`, `baselines`), each its own
+   session; the owner's call on pinning the retry defaults (above).
+3. **Wed 12-16, the cut line;** then T27 and T28 (12-17 to 12-23).
+4. **Fill-ins:** #342, #160 from 12-18.
+5. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.

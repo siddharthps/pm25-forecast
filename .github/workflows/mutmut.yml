@@ -30,6 +30,8 @@ jobs:
     timeout-minutes: ${{ inputs.modules == '' && 360 || 90 }}
     env:
       MUTMUT_MODULES: ${{ inputs.modules }}
+      # PEP 597: an open without an encoding kills its mutant (#322, D-108).
+      PYTHONWARNDEFAULTENCODING: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:

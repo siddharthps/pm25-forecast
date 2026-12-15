@@ -7,6 +7,10 @@ fix (mlflow/mlflow#27467).
 Six more come from Evidently's dependencies on pandas 3.1, numpy 2 and litestar 2.23 (#232):
 each is ignored only for the third-party module raising it, so the same warning raised from our
 own code is still an error, as every warning is in this suite.
+
+Nine come from PEP 597's flag (#322, D-108): other people's text opens without an encoding,
+and their calls to `locale.getpreferredencoding()`, each ignored for its module only, so our
+own `EncodingWarning` still fails (tests/unit/test_encoding_guard.py).
 """
 
 import importlib.metadata
@@ -31,6 +35,19 @@ EVIDENTLY_IGNORED = [
     "ignore:invalid escape sequence:SyntaxWarning:"
     ".*[\\\\/]evidently[\\\\/]descriptors[\\\\/]text_match",
 ]
+OPEN = "ignore:'encoding' argument not specified:EncodingWarning:"
+LOCALE = "ignore:UTF-8 Mode affects locale.getpreferredencoding:EncodingWarning:"
+ENCODING_IGNORED = [
+    OPEN + "axe_playwright_python\\.base",
+    OPEN + "botocore\\.configloader",
+    OPEN + "matplotlib\\.font_manager",
+    OPEN + "nltk\\.pathsec",
+    OPEN + "prefect\\.logging\\.configuration",
+    OPEN + "prefect\\.settings\\.profiles",
+    OPEN + "zoneinfo\\._tzpath",
+    LOCALE + "regex\\._main",
+    LOCALE + "torch\\._inductor\\.cpp_builder",
+]
 FILTERED = [
     (Pandas4Warning, "The 'mode.chained_assignment' option is deprecated"),
     (Pandas4Warning, "The inplace keyword in DataFrame.dropna is deprecated"),
@@ -38,13 +55,15 @@ FILTERED = [
     (DeprecationWarning, "Call to deprecated function 'Dependency'"),
     (DeprecationWarning, "Use of deprecated class 'DependencyKwarg'"),
     (SyntaxWarning, "invalid escape sequence"),
+    (EncodingWarning, "'encoding' argument not specified"),
+    (EncodingWarning, "UTF-8 Mode affects locale.getpreferredencoding"),
 ]
 
 
 def test_only_the_listed_warnings_are_ignored() -> None:
     pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     filters = pyproject["tool"]["pytest"]["ini_options"]["filterwarnings"]
-    assert filters == ["error", IGNORED, *EVIDENTLY_IGNORED]
+    assert filters == ["error", IGNORED, *EVIDENTLY_IGNORED, *ENCODING_IGNORED]
 
 
 def test_our_own_code_never_uses_noload() -> None:

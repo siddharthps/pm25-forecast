@@ -4209,6 +4209,47 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 
 ---
 
+## D-108 · 2026-12-15 · The encoding guard: every test run has PEP 597's flag on (#322)
+
+- **Facts (2026-12-14 and 12-15, #317's triage):** ten `encoding="utf-8"` mutants in
+  `docs_macros` and `devtools/docs_check`, and four in `validation/report`'s `save_report`
+  (28 and 30 on the JSON file, 45 and 47 on the Markdown file), survived as `encoding=None` or
+  a dropped `encoding`. Linux's default is UTF-8, so mutmut, which runs only on Linux (D-048),
+  can't kill them. This PC's is cp1252, where a planted one was killed by `µg/m³`. ruff's
+  `PLW1514` runs only in preview mode. The flagged runs and a search on 2026-12-15 found nine
+  text reads without an encoding: eight `subprocess(text=True)` calls (one in `src/`,
+  `devtools/uv_lock_pr.py`; seven in `tests/`) and one `read_text()` in `tests/`.
+- **Decision 1:** `PYTHONWARNDEFAULTENCODING=1` (PEP 597) is set for every CI job that runs
+  pytest (job level: core, MLflow, LSTM, Evidently, browser) and for `mutmut.yml`'s job. A text
+  open without an encoding then raises `EncodingWarning`, which the suite's `error` filter makes
+  a failure, on Linux too. `tests/unit/test_encoding_guard.py` fails on a pytest job or a
+  documented pytest command without it.
+- **Decision 2 (owner's choice, 2026-12-15, the recommended option of three):** a run without
+  the flag is a usage error before any test (`tests/encoding_guard.py`, loaded by
+  `tests/conftest.py`), as a bad `SUITE_BUDGET_S` is (D-046). Locally the flag goes before each
+  command, as DEVELOPMENT.md's pytest lines give it (PowerShell: set it for the session). It is
+  never set for the whole PC.
+- **Decision 3 (owner's choice, 2026-12-15, the recommended option of two):** #322's mutmut
+  run covers `validation/report` with `docs_macros` and `devtools/docs_check`. The four
+  `save_report` mutants above are expected killed; `"UTF-8"` (34, 51) stays equivalent.
+- **Third-party warnings (D-029: scoped, not loosened):** nine `EncodingWarning`s from code we
+  don't own are ignored by message, category and module only, each found by a run with the flag
+  on 2026-12-15 (the core suite and all four marker jobs, on Windows). Seven open a text
+  file without an encoding: axe-playwright's script load, botocore's config loader, matplotlib's
+  font cache, nltk's `open` wrapper (reached through Evidently), Prefect's profile and logging
+  readers, and the standard library's `zoneinfo` reading `tzdata`'s zone list. Two call
+  `locale.getpreferredencoding()`: `regex` and torch's inductor (Windows only). Our own
+  `EncodingWarning`s were fixed: `encoding="utf-8"` on the nine calls above.
+- **Why:** the guard catches the mistake where the tests run, Linux included, instead of only on
+  a Windows run with non-ASCII text. Refusing early names the missing variable in one line, where
+  a single failing test among 2,400 is easy to read past. Setting it for the whole PC would print
+  warnings from botocore in every AWS script and from other projects.
+- **Alternatives (offered, not chosen):** the variable set for the Windows user and WSL's
+  profile; one ordinary test asserting the flag. Not offered: ruff's `PLW1514` (preview only).
+- **Status:** Active. Owner's choices, 2026-12-15.
+
+---
+
 ## Open questions (to settle, then move into a D-entry)
 
 - Further open items are listed in [SPEC.md](SPEC.md) § Open Questions.

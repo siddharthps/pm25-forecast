@@ -66,7 +66,7 @@ files. A pragma followed by prose counts: keep the pragma, sort the prose.
    ```bash
    uv run ruff format . && uv run ruff check .
    uv run python -m airwatch.devtools.comments --update   # refuses to raise any allowance
-   uv run pytest && node --test tests/site/ && uv run pre-commit run --all-files
+   PYTHONWARNDEFAULTENCODING=1 uv run pytest && node --test tests/site/ && uv run pre-commit run --all-files
    ```
 
 6. **Commit** the TSV, the new D-entries, the code and the lowered baseline together, and say

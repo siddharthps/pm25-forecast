@@ -31,7 +31,7 @@ import pytest
 from filelock import FileLock
 from hypothesis import settings
 
-pytest_plugins = ["pytester", "tests.suite_budget", "tests.lstm_guard"]
+pytest_plugins = ["pytester", "tests.suite_budget", "tests.lstm_guard", "tests.encoding_guard"]
 
 settings.register_profile("default", derandomize=True, print_blob=True)
 settings.register_profile("explore", max_examples=2_000, print_blob=True)

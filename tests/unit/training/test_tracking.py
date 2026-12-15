@@ -80,7 +80,9 @@ def test_a_logged_run_is_stored_and_found_again(
     found = mlflow.get_run(run.info.run_id)
     assert found.data.params == {"variant": "persistence"}
     assert found.data.metrics == {"cv_mae": 3.452}
-    assert [p.read_text() for p in (tmp_path / "files").rglob("notes.txt")] == ["hello"]
+    assert [p.read_text(encoding="utf-8") for p in (tmp_path / "files").rglob("notes.txt")] == [
+        "hello"
+    ]
     assert tracking.run_exists(db, "0" * 32) is False
     assert mlflow.get_experiment(experiment_id).name == tracking.EXPERIMENT
     mlflow.set_tracking_uri((tmp_path / "elsewhere").as_uri())

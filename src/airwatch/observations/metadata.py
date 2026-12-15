@@ -268,7 +268,10 @@ def fetch_response(
     AQS takes credentials as query parameters, so failures are reported by type and status only.
     httpx and httpcore log every request URL at INFO/DEBUG; those loggers are held at WARNING so
     a credentialed URL can never reach a log, whatever level the caller's logging is set to.
+    `attempts` below 1 is refused before any request.
     """
+    if attempts < 1:
+        raise ValueError(f"attempts must be at least 1, got {attempts}")
     _quiet_http_loggers()
     for attempt in range(1, attempts + 1):
         try:

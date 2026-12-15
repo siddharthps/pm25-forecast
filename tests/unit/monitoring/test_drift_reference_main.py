@@ -78,7 +78,9 @@ def test_apply_uploads_the_reference_to_the_private_bucket(
     assert [r.getMessage() for r in caplog.records] == [f"{ref.REFERENCE_KEY}: uploaded"]
 
 
-def test_record_writes_the_local_file_only(aws: FakeAws, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_record_writes_the_local_file_only(
+    aws: FakeAws, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
     asked: list[tuple[Any, ...]] = []
     record = {"sha256": "abc", "rows": 1, "days": 1}
 
@@ -87,7 +89,11 @@ def test_record_writes_the_local_file_only(aws: FakeAws, monkeypatch: pytest.Mon
         return record
 
     monkeypatch.setattr(ref, "record_for", record_for)
-    assert ref.main(["--record"]) == 0
+    with caplog.at_level(logging.INFO, logger=ref.log.name):
+        assert ref.main(["--record"]) == 0
+    assert [r.getMessage() for r in caplog.records] == [
+        f"wrote {ref.RECORD_FILE.name}: 1 rows, 1 days"
+    ]
     assert ref.RECORD_FILE.read_bytes() == (json.dumps(record, indent=2) + "\n").encode("utf-8")
     [(source_sha, data, reference)] = asked
     assert source_sha == ref.digest(ref.SOURCE.read_bytes())

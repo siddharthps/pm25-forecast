@@ -3,6 +3,7 @@
 - `backup` and `promote` write nothing unless `--apply`; with it, they write to the private
   bucket only.
 - `promote` refuses a run the logbook doesn't hold: exit 1, and nothing promoted.
+- A missing command, model file, method or run id is refused (exit 2) before any AWS session.
 - `promote` hands on the model file's bytes, the method, the run id and the UTC clock.
 
 `airwatch.training.tracking` loads MLflow, so a stand-in module holds its two names here.
@@ -144,6 +145,36 @@ def test_an_applied_promotion_writes_to_the_private_bucket(
     assert [r.getMessage() for r in caplog.records] == [
         f"promotion written: {POINTER['model_key']}"
     ]
+
+
+@pytest.mark.parametrize(
+    ("argv", "missing"),
+    [
+        pytest.param([], "command", id="no-command"),
+        pytest.param(
+            ["promote", "--method", "tcn", "--run-id", KNOWN_RUN], "--model-file", id="no-model"
+        ),
+        pytest.param(
+            ["promote", "--model-file", "m.bin", "--run-id", KNOWN_RUN], "--method", id="no-method"
+        ),
+        pytest.param(
+            ["promote", "--model-file", "m.bin", "--method", "tcn"], "--run-id", id="no-run-id"
+        ),
+    ],
+)
+def test_a_missing_argument_is_refused_before_any_aws_session(
+    aws: FakeAws,
+    promoted: Promoted,
+    capsys: pytest.CaptureFixture[str],
+    argv: list[str],
+    missing: str,
+) -> None:
+    with pytest.raises(SystemExit) as stopped:
+        registry.main(argv)
+    assert stopped.value.code == 2
+    assert f"the following arguments are required: {missing}" in capsys.readouterr().err
+    assert aws.sessions == []
+    assert promoted.calls == []
 
 
 def test_a_run_missing_from_the_logbook_is_refused(

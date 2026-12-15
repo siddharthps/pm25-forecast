@@ -112,9 +112,15 @@ def test_the_private_and_public_stores_write_to_their_own_buckets(
     assert aws.sessions == [{"profile_name": PROFILE, "region_name": REGION}]
 
 
-def test_a_clean_run_exits_0(daily: Callable[..., Recorder]) -> None:
+def test_a_clean_run_exits_0_and_logs_its_status(
+    daily: Callable[..., Recorder], caplog: pytest.LogCaptureFixture
+) -> None:
     daily(CLEAN)
-    assert run.main([]) == 0
+    with caplog.at_level(logging.INFO, logger=run.log.name):
+        assert run.main(["--target-day", "2026-12-16"]) == 0
+    assert [(r.levelno, r.getMessage()) for r in caplog.records] == [
+        (logging.INFO, "2026-12-16: recorded")
+    ]
 
 
 def test_a_fallback_exits_1_and_logs_it(

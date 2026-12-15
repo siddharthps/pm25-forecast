@@ -130,7 +130,7 @@ def upload(store: Store, data: bytes, *, sha: str, apply: bool) -> str:
     return "uploaded"
 
 
-def main(argv: Sequence[str] | None = None) -> int:  # pragma: no cover  (real edges only)
+def main(argv: Sequence[str] | None = None) -> int:
     import boto3  # noqa: PLC0415
 
     from airwatch.config import get_settings  # noqa: PLC0415

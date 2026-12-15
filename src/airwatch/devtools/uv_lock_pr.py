@@ -48,7 +48,9 @@ class StepFailedError(RuntimeError):
     """A step's command exited non-zero. The message names the step and exit code, no output."""
 
 
-def _real_run(args: Sequence[str]) -> subprocess.CompletedProcess[str]:  # pragma: no cover
+def _real_run(  # pragma: no cover  (pure wiring: one subprocess call)
+    args: Sequence[str],
+) -> subprocess.CompletedProcess[str]:
     return subprocess.run(list(args), capture_output=True, encoding="utf-8", check=False)  # noqa: S603  (fixed git/gh arguments)
 
 
@@ -151,7 +153,7 @@ SUMMARY = {
 }
 
 
-def main() -> int:  # pragma: no cover  (the workflow's edge)
+def main() -> int:  # pragma: no cover  (holds a rule: issue 335)
     try:
         outcome = open_pr(_real_run, os.environ.get("APP_SLUG", ""))
     except StepFailedError as exc:

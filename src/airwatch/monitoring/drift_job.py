@@ -84,7 +84,7 @@ class DriftOutcome:
     usage: Usage | None
 
 
-def _real_stores(settings: Settings) -> tuple[Store, Store]:  # pragma: no cover  (real AWS only)
+def _real_stores(settings: Settings) -> tuple[Store, Store]:
     import boto3  # noqa: PLC0415
 
     from airwatch.storage import S3Store  # noqa: PLC0415
@@ -159,7 +159,7 @@ def drift_job(  # noqa: PLR0913  (each argument is one injected edge or the run'
         raise DriftJobFailedError(f"{prefix}weekly drift failed: {type(exc).__name__}") from None
 
 
-def main(argv: Sequence[str] | None = None) -> int:  # pragma: no cover  (real edges only)
+def main(argv: Sequence[str] | None = None) -> int:
     from airwatch.config import get_settings  # noqa: PLC0415
     from airwatch.logutil import configure  # noqa: PLC0415
 

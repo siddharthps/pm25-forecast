@@ -6242,3 +6242,92 @@ The midday entry's Next 1 to 3 and 5 stand; its Next 4 is #301.
    first), #160 from 12-18.
 3. **About 12-16:** the TCN's first rolling point on the page.
 4. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.
+
+## 2026-12-15 afternoon: #335, part 1 (CST, from 12:05)
+
+- **Start:** the late-noon entry's Next 2, #335 first among the fill-ins (the owner's go).
+
+### Done
+
+- **The sort** (#335's first box; every `main()` and real-service builder in `src/`, read in
+  full). Holds a rule (13):
+  1. `forecast/run.py` `main()`: dry run unless `--publish`; private and public buckets to
+     their stores; exit 1 on a crash or a fallback; the crash line names the type only.
+  2. `features/backfill.py` `main()`: `--apply` off by default (the run and its log line).
+  3. `monitoring/drift_reference.py` `main()`: `--apply` off by default; `--record` and
+     `--apply` exclusive; `--record` writes only the local file; the private bucket.
+  4. `monitoring/drill.py` `main()`: `--apply` off by default; the default day in Chicago.
+  5. `monitoring/drill.py` `_real_store`: the private bucket.
+  6. `training/registry.py` `main()`: `backup` and `promote` dry by default; a run missing
+     from the logbook refused with exit 1 before anything is promoted; the private bucket.
+  7. `monitoring/drift_job.py` `_real_stores`: private first, public second.
+  8. `monitoring/drift_job.py` `main()`: a manual run never publishes (`publish=False`, no flag).
+  9. `validation/report.py` `main()`: exit 1 if either source fails.
+  10. `weather/coverage.py` `main()`: exit 1 when the report fails.
+  11. `evaluation/results.py` `main()`: a refusal exits 1 and writes nothing.
+  12. `training/final_fit.py` `main()`: `--reproduce` exits 1 when the MAE differs.
+  13. `devtools/uv_lock_pr.py` `main()` (exit 1 on a failed step) and the watchdog's
+      `_urllib_post` and `_urllib_get` (an HTTP error returns its status, never raises).
+
+  Pure wiring (10, and the guards): the `main()`s of `features/history`, `monitoring/drift_calibrate`,
+  `training/airnow_gap`, `climatology_table` (its `save` refuses a rerun), `run_cv`,
+  `run_models` and `skew` (one-off runs on the owner's data, outputs frozen; the rules they
+  call are tested); the watchdog's `lambda_handler` (builds the clients by keyword) and
+  `watchdog/build.py`'s `build` (one `uv` call); `uv_lock_pr._real_run` (one subprocess call);
+  and the 25 `__main__` guards (out of D-110's check: not a `def`). Searched every `boto3`,
+  `httpx`, `subprocess` and `urlopen` call: none outside these and `forecast/job.py` (#240).
+  The Prefect flows default to `publish=False` and were already covered.
+- **The split** (the owner's choice, the recommended option of three): items 1 to 8 first,
+  with the D-entry; 9 to 13 in a second PR; #335 stays open until it merges.
+- **Part 1's tests** (items 1 to 8), offline: moto's S3 behind a `boto3.Session` recorder
+  (`tests/unit/edges.py`), each store checked by where its bytes land, a frozen clock. 33
+  tests in six files. Planted in memory (a scratch runner execs the mutated source into the
+  module before pytest collects; never committed), 54 mutants, 54 caught, among them: publish
+  on, `--apply` on in each of five commands, each bucket swapped, each exit code flipped, the
+  crash line printing its message, a `--publish` flag added that defaults to on, drill's day
+  taken in UTC. The eight pragmas came off; the six modules are fully covered. Suite: 2,455
+  passed; 96.65 %.
+- **D-110** (refines D-048): untested only when pure wiring, `(pure wiring: <why>)` on the
+  `def` line, `(holds a rule: issue <n>)` while a test is owed. `test_untested_reasons.py`
+  checks it; it failed first on part 1's commit, naming the 16 functions still marked.
+  Every remaining pragma now says why.
+- **mutmut on GitHub** (run 49614174355, the six modules, about 18 min): 97 survivors, 77 of
+  them in the tested `main()`s (the other 20 in functions this PR leaves alone, and added tests
+  can't make a survivor). Their diffs came from WSL's `mutmut show` (same source, same mutmut;
+  see the trap below). Sorted:
+  - **17 killed by new tests:** `registry`'s `required=True` on the subcommand,
+    `--model-file`, `--method` and `--run-id` (`None`, removed or `False`, three each: a promote
+    would run on without the argument, past the AWS session), refused now with exit 2 and no
+    session; `run.py`'s clean-run line (104, 105, 109) and `drift_reference --record`'s line
+    (57, 64), pinned. Each planted in memory with mutmut's own change and caught.
+  - **58 explained, help text:** `description=` and each `help=` set to `None`, dropped, or
+    recased or wrapped in `XX`, in all six; only `--help` changes (D-048's unpinned text).
+  - **2 equivalent:** `drift_reference` 55 (`"utf-8"` to `"UTF-8"`, the same codec, as #221
+    found) and `backfill` 76 (`log.info("%s", line)` to `log.info(line)`; the summary holds
+    no `%`).
+  Rerun after the new tests (run 49620597009, 12 min): 80 survivors, exactly the 97 less
+  the 17; the 60 left in the `main()`s are the explained ones, no new one.
+
+### Traps found
+
+- **A pragma's reason must hold no `#`:** the comment ban's pragma pattern stops at a second
+  `#`, so `(holds a rule: #335)` would count as a comment.
+- **A comment-only change to `watchdog/handler.py` changes the Lambda zip:** Terraform hashes
+  the built zip, so the next `watchdog.build` and `terraform apply` redeploys it, same
+  behaviour.
+- **mutmut in WSL stops at its stats run under D-108:** joblib's `loky` reads
+  `/sys/fs/cgroup/cpu.max` without an encoding, which WSL has and GitHub's runner doesn't, so
+  `test_the_forest_learns_from_the_numeric_inputs` fails and every mutant stays "not checked".
+  The filter list has no entry for `joblib.externals.loky`. Its mutants are still generated,
+  so `mutmut show` works; the fallback's run doesn't. Proposed as its own issue.
+- **A recorder can guard a hard-coded default:** a call with no flags must record
+  `publish is False`, so a later flag defaulting to on fails it (planted and caught).
+
+### Next
+
+1. **#335 part 1's PR,** at the owner's ask, once mutmut is read.
+2. **A new issue (at the owner's go):** the `loky` `EncodingWarning` filter, so WSL's mutmut runs.
+3. **#335 part 2:** items 9 to 13 (exit codes, the watchdog's senders); then #335 closes.
+4. **Wed 12-16, the cut line;** then T27 and T28 (12-17 to 12-23).
+5. **Fill-ins after #335:** #316 (`cams.py` first), #160 from 12-18.
+6. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.

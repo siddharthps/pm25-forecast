@@ -111,7 +111,7 @@ def summary(out: Outcome, *, apply: bool) -> str:
     return f"{head}, {out.kept} days to keep, {out.already} already kept (dry run, nothing written)"
 
 
-def main(argv: Sequence[str] | None = None) -> int:  # pragma: no cover  (real edges only)
+def main(argv: Sequence[str] | None = None) -> int:
     import boto3  # noqa: PLC0415
     import httpx  # noqa: PLC0415
 

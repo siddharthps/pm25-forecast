@@ -250,7 +250,7 @@ def reproduce_cv_2024(era5: pd.DataFrame, expected_mae: float) -> float:
     return got
 
 
-def main() -> int:  # pragma: no cover  (real edges only)
+def main() -> int:  # pragma: no cover  (pure wiring: a read-only report)
     import boto3  # noqa: PLC0415
     import mlflow  # noqa: PLC0415
 

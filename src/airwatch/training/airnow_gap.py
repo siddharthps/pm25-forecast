@@ -126,7 +126,7 @@ def _markdown(summary: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def main() -> int:  # pragma: no cover  (real edges only)
+def main() -> int:  # pragma: no cover  (pure wiring: a read-only report)
     import boto3  # noqa: PLC0415
 
     from airwatch.config import get_settings  # noqa: PLC0415

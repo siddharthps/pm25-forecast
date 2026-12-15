@@ -215,7 +215,7 @@ def run(  # noqa: PLR0913  (the store, the period, and where to write)
     return summary
 
 
-def main() -> int:  # pragma: no cover  (real edges only)
+def main() -> int:  # pragma: no cover  (pure wiring: a one-off read-only run)
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--weather", choices=[s.value for s in HISTORY_WEATHER], default="era5")
     weather = Source(parser.parse_args().weather)

@@ -6332,3 +6332,64 @@ The midday entry's Next 1 to 3 and 5 stand; its Next 4 is #301.
 4. **Wed 12-16, the cut line;** then T27 and T28 (12-17 to 12-23).
 5. **Fill-ins after #335:** #316 (`cams.py` first), #160 from 12-18.
 6. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.
+
+## 2026-12-15 late afternoon: #335, part 2; #335 closed (CST, to 15:00)
+
+- **Start:** the afternoon entry's Next 3 (the owner's go, before lunch; the PR reviewed after).
+
+### Done
+
+- **Part 2's tests** (the sort's items 9 to 13), offline: moto behind #337's recorder, a fake
+  `urlopen`, a frozen clock. Six files: `validation/report.py` `main()` (exit 1 if either
+  source fails; `--source airnow` starts no AWS session; the AirNow day is yesterday in the
+  city's zone), `weather/coverage.py` `main()` (exit 1 on a failed report, saved first; today
+  on the UTC clock), `evaluation/results.py` `main()` (a refused build exits 1 and writes
+  nothing), `training/final_fit.py` `main()` (`--reproduce` exits 1 unless the MAE matches CV
+  to 1e-9, no relative slack), `devtools/uv_lock_pr.py` `main()` (a failed step exits 1 on
+  stderr) and the watchdog's `_urllib_post` and `_urllib_get` (an HTTP error returns its
+  status, no answer raises). Planted in memory, 45 mutants, 45 caught. The seven
+  `(holds a rule: issue 335)` pragmas came off; none is left (D-110's Status line).
+- **mutmut on GitHub** (`report`, `results`, `final_fit`, `handler`; `coverage.py` and
+  `uv_lock_pr.py` are in `not_mutated`, D-107, so their planted mutants are the evidence):
+  - run 49629129659 stopped at its stats pass (trap below);
+  - run 49631575616 (26 min): 47 survivors in the tested functions. **19 killed by new
+    tests:** report's `--source` `required=True` and its `choices` (five; without them a run
+    with no or an unknown source checks nothing and exits 0); final_fit's `atol=1e-9`
+    (numpy's default is 1e-8: a case 5e-9 apart must exit 1), its column list (two), the
+    join's `how="left"` (a feature day with no label row kept), `model_file`'s arguments
+    (four) and `MODEL_DIR.mkdir`'s flags (six). Each planted with mutmut's own change on a
+    passing baseline and caught. **28 explained:** 18 `--help` text; 1 the log's elapsed
+    seconds (`perf_counter() + started`); 9 equivalent: urllib's default method (`POST` with
+    a body, `GET` without; four), `"UTF-8"` for `"utf-8"`, `to_numpy(None)` on a float
+    column, `on=` dropped from a merge whose only shared columns are those keys (two), and
+    report's first `passed &=` from `True` written as `=`. The 26 `no tests` are
+    `lambda_handler`'s, pure wiring under D-110;
+  - run 49638962455 (27 min): 72 survivors, the 91 less the 19, none new.
+- **PR #340** merged (squash `0afac0d`, 8 checks green); #335's last three boxes ticked on
+  `main` with the evidence in a comment, then closed.
+- **The scratch runner** now runs the tests unmutated first and stops if they fail: a test
+  that failed on the real code had been counted as "caught".
+
+### Traps found
+
+- **A stand-in module must also be the package's attribute:** `final_fit.main` imports
+  `from airwatch.training import tracking`, which reads the package's attribute before
+  `sys.modules`. Under xdist's `--dist loadfile` nothing had loaded the real module first, so
+  the stand-in worked; mutmut's stats pass runs the suite in one process, where another
+  test had, and the real MLflow call ran. Reproduced locally by importing the real module
+  first; the test sets both. Before a mutmut run, a suite change is checked with `-n 0`.
+- **A frozen clock on today's date hides a `date.today()` mutant:** `coverage.py`'s test
+  first froze the real day, so the mutant agreed; the clock moved to 2030-01-02 03:00 UTC
+  (still the 1st in Chicago).
+- **`watchdog/handler.py` changed again** (the pragmas off, two `def` lines folded by
+  `ruff format`): the next `watchdog.build` and `terraform apply` redeploys the Lambda, same
+  behaviour.
+
+### Next
+
+1. **#335 closed** (parts #337 and #340). Whether to add `uv_lock_pr.py` (it runs weekly) to
+   `only_mutate` is the owner's call; the recommendation was to leave D-107 as it is.
+2. **#338** (WSL mutmut's `loky` filter): next among the fill-ins.
+3. **Wed 12-16, the cut line;** then T27 and T28 (12-17 to 12-23).
+4. **Fill-ins after #338:** #316 (`cams.py` first), #160 from 12-18.
+5. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.

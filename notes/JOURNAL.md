@@ -5787,3 +5787,28 @@ The midday entry's Next 1 to 3 and 5 stand; its Next 4 is #301.
    pass under workers; check 3.9.0's #1399 and #1425 against our hook. A fill-in (D-050).
 3. **About 12-16:** the TCN's first rolling point on the page.
 4. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.
+
+## 2026-12-14 evening: #305 merged and closed; #314 filed (CST, 18:10 to 18:30)
+
+- **Start:** the afternoon entry's Next 1, on the owner's OK for the PR and the new issue.
+
+### Done
+
+- **#305:** PR #313 merged at 2026-12-15 00:23 UTC (18:23 CST, squash `aa2233a`), all 8 checks
+  green. Every box verified and ticked, an evidence comment, closed.
+- **#314** filed (fill-in, D-050): the five `_reference_rules` item-text survivors from #129,
+  each to be killed by a test reading the exact text, and mutant 61 explained as equivalent.
+- **Records:** `tasks/todo.md`'s #305 row says merged and closed; a row for #314.
+
+### Traps found
+
+- **The milestone column copies the issue:** #305 and #314 have no milestone, so their rows
+  show "-", unlike the earlier fill-ins in milestone C.
+
+### Next
+
+1. **From 2026-12-18:** #160 with xdist 3.9.0: a D-entry, and the strict xfail turned into a
+   pass under workers; check 3.9.0's #1399 and #1425 against our hook. A fill-in (D-050).
+2. **About 12-16:** the TCN's first rolling point on the page.
+3. **#314** when there's room: a fill-in, small.
+4. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.

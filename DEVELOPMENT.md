@@ -166,6 +166,8 @@ On 2026-12-15 UTC, #335's part 1 six (`run`, `backfill`, `drift_reference`, `dri
 `final_fit`, `watchdog/handler.py`) 26 min, then 27 min, on GitHub.
 On 2026-12-15, #338's one (`aqi.py`; 113 mutants) about 9 min in WSL, most of it the stats
 pass, the first WSL run past it since D-108's flag (D-108's #338 note).
+On 2026-12-15, #316's one (`weather/cams.py`; 484 mutants, 67 survived on `main`) about 7 min on
+GitHub and 7 min in WSL (uv through `uvx`, WSL's own below the floor), then 9 min on the branch.
 mutmut's stats pass runs the whole suite in one process, unlike xdist's by-file split: a test
 that stands in for a module must set it as the package's attribute too, since
 `from airwatch.training import tracking` reads that before `sys.modules` (#335). After

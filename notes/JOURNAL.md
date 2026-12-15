@@ -6202,3 +6202,43 @@ The midday entry's Next 1 to 3 and 5 stand; its Next 4 is #301.
 3. **About 12-16:** the TCN's first rolling point on the page.
 4. **From 2026-12-18:** #160 with xdist 3.9.0.
 5. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.
+
+## 2026-12-15 late noon: #321 closed; #335 filed (CST, 11:30 to 12:00)
+
+- **Start:** the noon entry's Next 2 (the owner's order: #321, then #316).
+
+### Done
+
+- **#321:** checked first that `_luminance` is the only copy (`site/app.js` reads `text_color`
+  from the published JSON; the charts compute no luminance), and that both the W3C
+  Recommendation (WCAG 2.2, 12 December 2024) and `w3c/wcag`'s glossary file give
+  `<= 0.04045`, with the issue's note verbatim. The equivalence tests (every channel value 0
+  to 255 in each of R, G and B, and the six category colours, exactly `==` a reference with the
+  cut as a parameter) were written and passed before the constant changed. Planted in memory, a
+  cut of 0.05 failed 3 of them and an exponent of 2.2 failed 7; the real change and `<` for `<=`
+  passed, as they must. The module docstring's "WCAG contrast" stays unversioned, as in D-036.
+  mutmut on GitHub (run 49604715820, about 6.5 min): the same six survivors as #317's list;
+  `_luminance_8` (`<=` to `<`) is now explained at 0.04045 (an integer channel would need
+  v = 10.315). PR #334 merged 2026-12-15 17:53 UTC (squash `35c1bb6`), all 8 checks green; the
+  four boxes ticked; closed with an evidence comment.
+- **#335 filed** (the owner's go): the `no tests` mutants #316 leaves out include rules, not only
+  wiring: `forecast/run.py`'s `publish=args.publish` (a mutant to `True` would make a manual run
+  publish), its exit codes, and `drift_job._real_stores`' private/public order. #240's offline
+  pattern now covers such builders, so "untested by design" needs refining by a D-entry.
+- **The fill-ins' order, recommended to the owner** (not yet confirmed), behind T27 and T28
+  (cut line 12-16, freeze 12-23):
+  #335 first (it guards live outward actions), then #316 by module (`cams.py` first), then #160
+  from 12-18.
+
+### Traps found
+
+- **An equivalence test can't fail on the change it proves safe:** show it bites with a nearby
+  change that does matter (here a cut of 0.05, which puts channels 11 and 12 between the cuts).
+
+### Next
+
+1. **Wed 12-16, the cut line;** then T27 and T28 (12-17 to 12-23).
+2. **Fill-ins in gaps or after the freeze,** in the recommended order: #335, #316 (`cams.py`
+   first), #160 from 12-18.
+3. **About 12-16:** the TCN's first rolling point on the page.
+4. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.

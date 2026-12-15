@@ -4255,6 +4255,15 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 - **Alternatives (offered, not chosen):** the variable set for the Windows user and WSL's
   profile; one ordinary test asserting the flag. Not offered: ruff's `PLW1514` (preview only).
 - **Status:** Active. Owner's choices, 2026-12-15. Its local route refined by D-109.
+  *2026-12-15 (#338, owner's choice, the recommended option of two):* a tenth third-party
+  ignore, in the same form: `joblib.externals.loky.backend.context`, whose CPU count opens
+  `/sys/fs/cgroup/cpu.max` (or cgroup v1's quota files) without an encoding when the file
+  exists. WSL's distro has its own cgroup namespace whose root is a child cgroup, so the file
+  is there, and every forest fit with `n_jobs=-1` failed: mutmut's WSL stats pass stopped
+  (D-048's fallback). GitHub's runner sits in the init namespace at the true root, which has
+  no `cpu.max` (a probe run on 2026-12-15 found neither file), so CI never reaches the line.
+  joblib 1.6.0 is the latest, and loky's `main` still has the bare `open`. A bare `open` planted
+  in `validation/report.py` still failed the suite in WSL with the filter on.
 
 ---
 

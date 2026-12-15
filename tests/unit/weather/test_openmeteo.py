@@ -135,8 +135,13 @@ def test_live_params() -> None:
 
 
 def test_a_query_refuses_an_end_before_the_start() -> None:
-    with pytest.raises(ValueError, match="end before start"):
+    with pytest.raises(ValueError, match=r"^end before start$"):
         Query.for_site(Source.ERA5, SITE, date(2024, 6, 16), date(2024, 6, 15))
+
+
+def test_a_one_day_query_is_allowed() -> None:
+    day = date(2024, 6, 15)
+    assert len(Query.for_site(Source.ERA5, SITE, day, day).hours()) == 24
 
 
 @pytest.mark.parametrize("source", list(Source))
@@ -146,7 +151,8 @@ def test_parse_gives_one_row_per_utc_hour(source: Source) -> None:
     assert tuple(df.columns) == COLUMNS
     assert df["valid_utc"].tolist() == q.hours()
     assert len(df) == 48
-    assert str(df["valid_utc"].dt.tz) == "UTC"
+    for column in ("valid_utc", "run_start_utc", "available_at_utc"):
+        assert str(df[column].dt.tz) == "UTC", column
     assert (df["site_id"] == SITE).all()
     assert (df["source"] == source.value).all()
 
@@ -159,6 +165,12 @@ def test_values_are_the_responses_own(source: Source) -> None:
     for variable in VARIABLES:
         expected = [float("nan") if v is None else float(v) for v in raw[variable + suffix]]
         assert df[variable].tolist() == pytest.approx(expected, nan_ok=True), variable
+
+
+def test_a_null_value_becomes_nan() -> None:
+    payload = broken(Source.ERA5, lambda p: p["hourly"]["temperature_2m"].__setitem__(3, None))
+    temperature = parse(Source.ERA5, payload)["temperature_2m"]
+    assert temperature.isna().tolist() == [i == 3 for i in range(48)]
 
 
 def test_era5_is_available_when_fetched() -> None:
@@ -191,12 +203,13 @@ def test_parse_live_run_reads_the_metadata() -> None:
     ids=["absent", "null"],
 )
 def test_metadata_without_run_times_is_refused(meta: dict[str, Any]) -> None:
-    with pytest.raises(WeatherResponseError, match=r"^missing_run_time:"):
+    message = r"^missing_run_time: the metadata has no usable run times$"
+    with pytest.raises(WeatherResponseError, match=message):
         parse_live_run(meta)
 
 
 def test_live_parse_needs_its_run() -> None:
-    with pytest.raises(ValueError, match="live rows need the run"):
+    with pytest.raises(ValueError, match=r"^live rows need the run they came from$"):
         parse_hourly(query(Source.GFS_LIVE), PAYLOADS[Source.GFS_LIVE], fetched_utc=FETCHED)
 
 
@@ -232,12 +245,22 @@ def _drop_variable(p: dict[str, Any]) -> None:
     del p["hourly"]["cloud_cover"]
 
 
+def _drop_two_variables(p: dict[str, Any]) -> None:
+    del p["hourly"]["cloud_cover"]
+    del p["hourly"]["precipitation"]
+
+
 def _drop_times(p: dict[str, Any]) -> None:
     del p["hourly"]["time"]
 
 
 def _change_unit(p: dict[str, Any]) -> None:
     p["hourly_units"]["temperature_2m"] = "°F"
+
+
+def _change_two_units(p: dict[str, Any]) -> None:
+    p["hourly_units"]["temperature_2m"] = "°F"
+    p["hourly_units"]["precipitation"] = "inch"
 
 
 def _local_zone(p: dict[str, Any]) -> None:
@@ -257,32 +280,44 @@ def _short_column(p: dict[str, Any]) -> None:
     p["hourly"]["temperature_2m"].pop()
 
 
+HOURS_REFUSED = "hourly stamps, expected 48 from 2024-06-15 to 2024-06-16"
+
+
 @pytest.mark.parametrize(
-    ("change", "rule"),
+    ("change", "message"),
     [
-        (_error, "error_payload"),
-        (_local_zone, "not_utc"),
-        (_drop_variable, "missing_variable"),
-        (_drop_times, "missing_variable"),
-        (_change_unit, "unit"),
-        (_short_column, "column_length"),
-        (_drop_hour, "hours"),
-        (_other_days, "hours"),
-        (_shift_latitude, "grid_too_far"),
-        (_shift_longitude, "grid_too_far"),
+        (_error, "error_payload: Open-Meteo refused the request"),
+        (_local_zone, "not_utc: the response is not on UTC (GMT) time"),
+        (_drop_variable, "missing_variable: cloud_cover"),
+        (_drop_two_variables, "missing_variable: precipitation, cloud_cover"),
+        (_drop_times, "missing_variable: time"),
+        (_change_unit, "unit: 1 not in the expected unit: temperature_2m"),
+        (_change_two_units, "unit: 2 not in the expected unit: temperature_2m, precipitation"),
+        (_short_column, "column_length: 1 column(s) differ in length from the times"),
+        (_drop_hour, f"hours: 47 {HOURS_REFUSED}"),
+        (_other_days, f"hours: 48 {HOURS_REFUSED}"),
+        (_shift_latitude, "grid_too_far: the grid point is over 0.25 degrees away"),
+        (_shift_longitude, "grid_too_far: the grid point is over 0.25 degrees away"),
     ],
-    ids=lambda x: x if isinstance(x, str) else x.__name__,
+    ids=lambda x: x.__name__ if callable(x) else x.split(":")[0],
 )
 def test_a_bad_response_is_refused_by_rule(
-    change: Callable[[dict[str, Any]], None], rule: str
+    change: Callable[[dict[str, Any]], None], message: str
 ) -> None:
-    with pytest.raises(WeatherResponseError, match=rf"^{rule}:"):
+    with pytest.raises(WeatherResponseError) as caught:
         parse(Source.ERA5, broken(Source.ERA5, change))
+    assert str(caught.value) == message
 
 
 def test_a_point_just_inside_the_limit_is_kept() -> None:
     payload = broken(Source.ERA5, lambda p: p.update(latitude=33.40314 + 0.2499))
     assert len(parse(Source.ERA5, payload)) == 48
+
+
+def test_a_point_exactly_at_the_limit_is_kept() -> None:
+    q = Query(Source.ERA5, SITE, 33.25, -112.07526, *JUNE)
+    assert abs(PAYLOADS[Source.ERA5]["latitude"] - q.lat) == 0.25
+    assert len(parse_hourly(q, PAYLOADS[Source.ERA5], fetched_utc=FETCHED)) == 48
 
 
 def test_the_archive_columns_are_checked_by_their_suffixed_names() -> None:
@@ -301,7 +336,8 @@ def test_a_refusal_is_reportable_and_never_quotes_the_response() -> None:
 
 def test_a_live_run_published_after_the_fetch_is_refused() -> None:
     future = LiveRun(started_utc=FETCHED, available_utc=FETCHED + timedelta(minutes=1))
-    with pytest.raises(WeatherResponseError, match=r"^run_from_the_future:"):
+    message = r"^run_from_the_future: the run was published after the fetch$"
+    with pytest.raises(WeatherResponseError, match=message):
         parse_hourly(
             query(Source.GFS_LIVE),
             PAYLOADS[Source.GFS_LIVE],
@@ -310,21 +346,41 @@ def test_a_live_run_published_after_the_fetch_is_refused() -> None:
         )
 
 
+def test_a_live_run_published_at_the_fetch_second_is_kept() -> None:
+    same = LiveRun(started_utc=RUN.started_utc, available_utc=FETCHED)
+    df = parse_hourly(
+        query(Source.GFS_LIVE), PAYLOADS[Source.GFS_LIVE], fetched_utc=FETCHED, live_run=same
+    )
+    assert (df["available_at_utc"] == FETCHED).all()
+
+
 def client_for(
-    routes: dict[str, list[dict[str, Any]]],
+    routes: dict[str, list[dict[str, Any] | int]],
 ) -> tuple[httpx.Client, list[httpx.Request]]:
-    """A fake Open-Meteo: each URL plays its JSON bodies in order, then answers 404."""
+    """A fake Open-Meteo: each URL plays its answers in order (a JSON body, or an HTTP status
+    for a failure), then answers 404."""
     seen: list[httpx.Request] = []
-    queues = {url: list(bodies) for url, bodies in routes.items()}
+    queues = {url: list(answers) for url, answers in routes.items()}
 
     def handler(request: httpx.Request) -> httpx.Response:
         seen.append(request)
         url = str(request.url.copy_with(query=None))
         if not queues.get(url):
             return httpx.Response(404)
-        return httpx.Response(200, json=queues[url].pop(0))
+        answer = queues[url].pop(0)
+        if isinstance(answer, int):
+            return httpx.Response(answer)
+        return httpx.Response(200, json=answer)
 
     return httpx.Client(transport=httpx.MockTransport(handler)), seen
+
+
+@pytest.fixture
+def sleeps(monkeypatch: pytest.MonkeyPatch) -> list[float]:
+    """Every retry wait `fetch_response` asks for, recorded instead of slept."""
+    waits: list[float] = []
+    monkeypatch.setattr("airwatch.observations.metadata.time.sleep", waits.append)
+    return waits
 
 
 def _url(request: httpx.Request) -> str:
@@ -341,7 +397,7 @@ def test_fetch_hourly_sends_the_query_and_stamps_the_clock() -> None:
 
 def test_fetch_hourly_refuses_the_live_source() -> None:
     client, seen = client_for({})
-    with pytest.raises(ValueError, match="use fetch_live"):
+    with pytest.raises(ValueError, match=r"^the live forecast needs its run: use fetch_live$"):
         fetch_hourly(client, query(Source.GFS_LIVE), now=lambda: FETCHED)
     assert seen == []
 
@@ -367,12 +423,56 @@ def test_fetch_live_refuses_a_run_that_changed_mid_fetch() -> None:
     client, _ = client_for(
         {GFS_META_URL: [META, newer], URLS[Source.GFS_LIVE]: [PAYLOADS[Source.GFS_LIVE]]}
     )
-    with pytest.raises(WeatherResponseError, match=r"^run_changed:"):
+    with pytest.raises(
+        WeatherResponseError, match=r"^run_changed: a new GFS run was published during the fetch$"
+    ):
         fetch_live(client, query(Source.GFS_LIVE), now=lambda: FETCHED, backoff_s=0)
 
 
 def test_fetch_live_refuses_another_source() -> None:
     client, seen = client_for({})
-    with pytest.raises(ValueError, match="takes a GFS_LIVE query"):
+    with pytest.raises(ValueError, match=r"^fetch_live takes a GFS_LIVE query$"):
         fetch_live(client, query(Source.ERA5), now=lambda: FETCHED)
     assert seen == []
+
+
+def test_fetch_hourly_retries_four_times_five_seconds_apart_by_default(sleeps: list[float]) -> None:
+    client, seen = client_for({URLS[Source.ERA5]: [503, 503, 503, 503]})
+    with pytest.raises(FetchError, match=r"after 4 attempt\(s\)"):
+        fetch_hourly(client, query(Source.ERA5), now=lambda: FETCHED)
+    assert len(seen) == 4
+    assert sleeps == [5.0, 10.0, 15.0]
+
+
+def test_fetch_hourly_passes_on_its_retry_settings(sleeps: list[float]) -> None:
+    client, seen = client_for({URLS[Source.ERA5]: [503, 503, PAYLOADS[Source.ERA5]]})
+    with pytest.raises(FetchError, match=r"after 2 attempt\(s\)"):
+        fetch_hourly(client, query(Source.ERA5), now=lambda: FETCHED, attempts=2, backoff_s=0.25)
+    assert len(seen) == 2
+    assert sleeps == [0.25]
+
+
+def test_fetch_live_retries_four_times_five_seconds_apart_by_default(sleeps: list[float]) -> None:
+    client, seen = client_for({GFS_META_URL: [503, 503, 503, 503]})
+    with pytest.raises(FetchError, match=r"after 4 attempt\(s\)"):
+        fetch_live(client, query(Source.GFS_LIVE), now=lambda: FETCHED)
+    assert len(seen) == 4
+    assert sleeps == [5.0, 10.0, 15.0]
+
+
+def test_fetch_live_passes_its_retry_settings_to_the_metadata_read(sleeps: list[float]) -> None:
+    client, seen = client_for({GFS_META_URL: [503, 503, META, META]})
+    with pytest.raises(FetchError, match=r"after 2 attempt\(s\)"):
+        fetch_live(client, query(Source.GFS_LIVE), now=lambda: FETCHED, attempts=2, backoff_s=0.25)
+    assert len(seen) == 2
+    assert sleeps == [0.25]
+
+
+def test_fetch_live_passes_its_retry_settings_to_the_data_read(sleeps: list[float]) -> None:
+    client, seen = client_for(
+        {GFS_META_URL: [META, META], URLS[Source.GFS_LIVE]: [503, 503, PAYLOADS[Source.GFS_LIVE]]}
+    )
+    with pytest.raises(FetchError, match=r"after 2 attempt\(s\)"):
+        fetch_live(client, query(Source.GFS_LIVE), now=lambda: FETCHED, attempts=2, backoff_s=0.25)
+    assert [_url(r) for r in seen] == [GFS_META_URL, URLS[Source.GFS_LIVE], URLS[Source.GFS_LIVE]]
+    assert sleeps == [0.25]

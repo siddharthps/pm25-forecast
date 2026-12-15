@@ -112,6 +112,14 @@ def test_an_event_day_keeps_its_included_row_once(excluded: str) -> None:
     assert day.mean == pytest.approx(80.0)
 
 
+def test_rows_after_an_excluded_event_row_are_still_read() -> None:
+    rows = [row(event="Events Excluded"), row(day=date(2020, 1, 2)), row(day=date(2020, 1, 3))]
+    assert sorted(d for _, d in site_days(rows, keep_values=True)) == [
+        date(2020, 1, 2),
+        date(2020, 1, 3),
+    ]
+
+
 def test_an_unknown_event_type_stops_the_check() -> None:
     with pytest.raises(ValueError, match="event_type"):
         site_days([row(event="Something New")], keep_values=True)
@@ -228,8 +236,11 @@ def city(  # noqa: PLR0913  (one knob per frozen rule)
 def test_a_city_with_everything_passes() -> None:
     score = city(5)
     assert score.passes, score.reasons
+    assert score.name == "Test City"
+    assert score.weather_ok is True
     assert len(score.qualifying) == 5
     assert score.test_year_monitors == 5
+    assert score.bad_air_share == 30 / 2922, "30 bad days in 2017 to 2024's 2,922, per site"
 
 
 def test_fewer_than_five_qualifying_monitors_fails() -> None:
@@ -242,7 +253,12 @@ def test_qualifying_needs_eight_good_years() -> None:
     score = city(5, years=range(2018, 2025))
     assert not score.passes
     assert score.qualifying == ()
-    assert "0 qualifying monitors (< 5)" in score.reasons
+    assert score.bad_air_share == 0.0, "no qualifying monitor, no days to share"
+    assert score.reasons == (
+        "0 qualifying monitors (< 5)",
+        "bad-air share 0.00% (< 0.5%)",
+        "0 monitors with a good 2025 (< 5)",
+    )
 
 
 def test_qualifying_needs_2024_to_be_a_good_year() -> None:
@@ -263,10 +279,50 @@ def test_bad_air_share_must_reach_half_a_percent() -> None:
     assert BAD_AIR_UG_M3 == 35.0
     at = city(5, bad_days_per_site=0)
     assert at.bad_air_share == 0.0
-    assert not city(5, bad_days_per_site=10).passes, (
+    below = city(5, bad_days_per_site=10)
+    assert below.reasons == ("bad-air share 0.34% (< 0.5%)",), (
         "8 years of about 365 days per site: 0.5% needs about 15 bad days per site"
     )
     assert city(5, bad_days_per_site=20).passes
+
+
+def test_a_share_of_exactly_half_a_percent_passes() -> None:
+    """73 bad days in 14,600 valid ones: each site's 2,922 days less 2 short ones, 15 or 14 bad."""
+    hist = city_history(SITES5, bad_days_per_site=0)
+    for i, s in enumerate(SITES5):
+        rows = [r for r in hist if r["site_number"] == s]
+        for r in rows[:2]:
+            r["observation_count"] = 10
+        for r in rows[2 : 2 + (15 if i < 3 else 14)]:
+            r["arithmetic_mean"] = 50.0
+    score = score_city(
+        "Edge",
+        history_rows=hist,
+        test_rows=strip_values([r for s in SITES5 for r in year_of_rows(2025, site=s)]),
+        airnow_active=ACTIVE5,
+        weather_ok=True,
+    )
+    assert score.bad_air_share == 0.005
+    assert score.passes, score.reasons
+
+
+def test_the_share_counts_only_qualifying_monitors_valid_days() -> None:
+    """A sixth site off AirNow, and the five's short 2016 days, all at 50, change nothing."""
+    hist = city_history(SITES5) + city_history(["0006"], bad_days_per_site=2922)
+    short = [
+        row(site=s, day=date(2016, 1, 1) + timedelta(days=i), hours=10, mean=50.0)
+        for s in SITES5
+        for i in range(10)
+    ]
+    score = score_city(
+        "Edge",
+        history_rows=hist + short,
+        test_rows=strip_values([r for s in SITES5 for r in year_of_rows(2025, site=s)]),
+        airnow_active=ACTIVE5,
+        weather_ok=True,
+    )
+    assert score.qualifying == tuple(sorted(ACTIVE5))
+    assert score.bad_air_share == BASELINE5.bad_air_share == 30 / 2922
 
 
 def test_exactly_35_is_not_a_bad_air_day() -> None:
@@ -289,6 +345,7 @@ def test_test_year_needs_five_monitors_with_a_good_2025() -> None:
 def test_weather_coverage_is_required() -> None:
     score = city(5, weather_ok=False)
     assert not score.passes
+    assert score.weather_ok is False
     assert score.reasons == ("no weather coverage",)
 
 

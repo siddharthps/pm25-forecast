@@ -8,7 +8,9 @@
   reproduced year is left out of its MAE.
 
 The real fold logic runs on a small table; the model, its file, MLflow and AWS are fakes.
-`airwatch.training.tracking` loads MLflow, so a stand-in module holds its two names.
+`airwatch.training.tracking` loads MLflow, so a stand-in module holds its two names, both in
+`sys.modules` and as the package's attribute: `main` imports it as `from airwatch.training
+import tracking`, which reads the attribute first once another test has loaded the real one.
 """
 
 from __future__ import annotations
@@ -26,7 +28,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from airwatch import logutil
+from airwatch import logutil, training
 from airwatch.features import history
 from airwatch.training import final_fit, models, run_cv, run_models, sequence
 from tests.unit.edges import (
@@ -108,6 +110,7 @@ def run(
     tracking.DB_PATH = DB  # type: ignore[attr-defined]
     tracking.artifact_location = lambda bucket: f"s3://{bucket}/models/mlflow/"  # type: ignore[attr-defined]
     monkeypatch.setitem(sys.modules, "airwatch.training.tracking", tracking)
+    monkeypatch.setattr(training, "tracking", tracking, raising=False)
 
     def cv_mae(mae: float) -> None:
         folds = [

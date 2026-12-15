@@ -108,11 +108,14 @@ def aqi_scale() -> list[dict[str, str | int]]:
 
 
 def _luminance(rgb: tuple[int, int, int]) -> float:
-    """WCAG 2 relative luminance."""
+    """Relative luminance as WCAG 2.2 defines it (W3C Recommendation, 12 December 2024, the
+    glossary's "relative luminance"): a channel is linear up to s <= 0.04045. Before May 2021
+    WCAG gave 0.03928; no 8-bit channel lies between the two cuts, so the values are unchanged
+    (#321)."""
 
     def channel(v: int) -> float:
         s = v / 255
-        return s / 12.92 if s <= 0.03928 else ((s + 0.055) / 1.055) ** 2.4  # noqa: PLR2004
+        return s / 12.92 if s <= 0.04045 else ((s + 0.055) / 1.055) ** 2.4  # noqa: PLR2004
 
     r, g, b = (channel(v) for v in rgb)
     return 0.2126 * r + 0.7152 * g + 0.0722 * b

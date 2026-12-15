@@ -5997,3 +5997,80 @@ The midday entry's Next 1 to 3 and 5 stand; its Next 4 is #301.
 3. **About 12-16:** the TCN's first rolling point on the page.
 4. #322 (S), #321 (XS, low), #316 when there's room.
 5. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.
+
+## 2026-12-15 morning: #317's last three modules; #325 filed (CST, 09:25 to 10:15)
+
+- **Start:** the close entry's Next 1, on the owner's go module by module: `weather/openmeteo`,
+  `observations/metadata`, `validation/report` and the zone gap, on a new branch from `main`.
+  The owner asked for the PRs and their merge when green.
+
+### Done
+
+- **#317** (PR #326, `Refs #317`): each kill shown by planting the mutant in the source,
+  running the module's test file and restoring it (scratch scripts, nothing planted committed).
+  `validation/report`'s were planted on Windows and again in a fresh WSL clone (`~/pm25-plant`,
+  zone CST), where the process-zone tests run.
+  - **`weather/openmeteo`** (59; `6c63329`): 48 killed. Every refusal's exact message (two
+    missing variables and two wrong units, as a one-item `", ".join` hides the joiner);
+    `Query.__post_init___1` (a one-day query), `_check_101` (a grid point exactly 0.25 away:
+    a query at 33.25 against the fixture's 33.5), `parse_hourly_5` (a run published at the
+    fetch second); `_floats_1` (no fixture had a null: `float(None)` would crash); `parse_hourly`
+    51, 53, 58 (ERA5's all-null `run_start_utc` is `datetime64[s]` with no zone without
+    `utc=True`); the retry settings, defaults and pass-through in all three of `fetch_live`'s
+    reads (503s, `time.sleep` recorded; the only failing-fetch test used a 404, never retried).
+    Explained: `parse_hourly` 40, 42, 43, 62, 64, 65 (`pd.to_datetime` keeps an aware list's
+    zone; a naive `LiveRun` fails the comparison with the aware fetch time first), 55, 57
+    (`dtype` beside `utc=True`), 32, 34 (`columns=`: the dict is in `COLUMNS` order, as `aqs` 25,
+    27); `fetch_live_11` (httpx sends `{}` and `None` params alike).
+  - **`observations/metadata`** (28 and 3 timeouts; `7992767`): 22 and the 3 killed.
+    `site_days_16` (`continue` to `break`: a row after a dropped event row), `score_city` 35
+    (each half of `sid in q and d.valid` also planted alone; a sixth site off AirNow and
+    invalid 2016 days, at 50), 47 (no qualifying monitor, share 0), 61 (exactly 0.005: 73 bad
+    of 14,600 valid days), 62 (each reason's text), 69, 73 (name and weather flag);
+    `_quiet_http_loggers` 1 to 4, 6 (from levels reset to `NOTSET`: they survived on the level
+    an earlier test's real code had left); `fetch_response` 1, 2, 19, 21, 28, 35, 36, 41, 43, 45,
+    `fetch_json` 1, 2, 12 (defaults, growing waits, the `-` status, the retry warning's text).
+    Explained: `good_years_8` (0.75 × 365 or 366 is never whole), `score_city_16`
+    (`keep_values=None` is falsy), `fetch_response` 9, 46 to 48 (the loop's last attempt
+    always returns or raises, for `attempts >= 1`; below 1 is #325).
+  - **`validation/report`** (79 with the zone gap; `7b7923d`): 72 killed. `render_markdown`'s
+    27 by one whole-page comparison on a hand-built report (the verdict lists only hard rules
+    that caught something: 5, 8) and the more-line past the cap (105); `_summarise`'s 17
+    directly, passed and failed; `build_report` 3, 4, 29; `save_report` 20, 21, 23, 25, 37, 40,
+    41; `load_aqs_bulk` 5, 6; `validate_aqs_bulk` 16, 23, 25, 26 (22 gaps from the first
+    reading: March 2024 to December 2025), 49, 55, 56; `validate_airnow_day` 4 (the run's
+    exact Phoenix hours, on any zone), 22, 29, 47 (a reference given), 51, 57, 58. In Tokyo's
+    process zone: `validate_aqs_bulk_8` (2026-01-01 03:00 UTC is 2025 in Phoenix) and
+    `validate_airnow_day_18` (Phoenix's 2026-11-30 less 07 to 09 UTC: 21 of 24, no gap; cut
+    at Tokyo's month start, 5 of 8). Explained: `save_report` 28, 30, 34 (the JSON file is
+    ASCII: `json.dump`'s `ensure_ascii`), 45, 47 (UTF-8 on Linux; killed here on cp1252, #322),
+    51 (`"UTF-8"`); `load_aqs_bulk_27` (pandas' `auto` engine picks the installed pyarrow).
+  - **DEVELOPMENT.md** (`0d3e2f0`): the nine modules' run, 22 min on GitHub, 15 min in WSL.
+  - **Tally today:** 166 survivors, 142 killed, 24 explained. With the close entry's 62:
+    228 (the 227 and the zone gap), 182 killed, 46 explained.
+- **#325 filed** (owner's choice): `fetch_response` with `attempts < 1` makes no request and
+  raises the bare `AssertionError("unreachable")` its `pragma: no cover` calls unreachable.
+  No caller passes its own `attempts`.
+
+### Traps found
+
+- **A failing-fetch test can skip the code it means to test:** a 404 is never retried, so
+  `attempts` and `backoff_s` went unread. A retry test needs a retryable status and a
+  recorded sleep.
+- **Process-global state hides mutants:** mutmut forks from a process where the real code
+  already set httpx's logger to WARNING, so not setting it changed nothing. Reset the global
+  in the test first.
+- **A new test can miss its own claim:** "short days" put on days that already had a 24-hour
+  instrument stayed valid. Planting each half of an `and` alone showed it; the days moved to
+  2016.
+- **A zone test needs a date where the zones disagree on what's checked:** the year turning
+  between them, or a month boundary inside the local day. Chicago and Phoenix agree on most.
+
+### Next
+
+1. **#326 and this records PR:** merged when green (the owner's ask); then #317's boxes
+   checked, ticked and the issue closed.
+2. **From 2026-12-18:** #160 with xdist 3.9.0.
+3. **About 12-16:** the TCN's first rolling point on the page.
+4. #322 (S), #325 (XS), #321 (XS, low), #316 when there's room.
+5. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.

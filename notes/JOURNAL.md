@@ -6325,8 +6325,9 @@ The midday entry's Next 1 to 3 and 5 stand; its Next 4 is #301.
 
 ### Next
 
-1. **#335 part 1's PR,** at the owner's ask, once mutmut is read.
-2. **A new issue (at the owner's go):** the `loky` `EncodingWarning` filter, so WSL's mutmut runs.
+1. **#335 part 1 merged** (#337, squash `c234e41`, 2026-12-15 19:15 UTC, 8 checks green); two
+   of its boxes ticked on `main` (the sort, D-110), the issue open for part 2.
+2. **#338 filed** (the owner's go): the `loky` `EncodingWarning` filter, so WSL's mutmut runs.
 3. **#335 part 2:** items 9 to 13 (exit codes, the watchdog's senders); then #335 closes.
 4. **Wed 12-16, the cut line;** then T27 and T28 (12-17 to 12-23).
 5. **Fill-ins after #335:** #316 (`cams.py` first), #160 from 12-18.

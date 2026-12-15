@@ -457,6 +457,51 @@ def test_both_fetches_retry_a_server_error() -> None:
     assert dict(parse_qsl(data[-1].url.query.decode())) == live_query().params()
 
 
+def _fails_once_at(bad_url: str, queues: dict[str, list[dict[str, Any]]]) -> httpx.Client:
+    """`bad_url` answers 503 once; every URL then answers from its queue."""
+    failed: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        url = str(request.url.copy_with(query=None))
+        if url == bad_url and not failed:
+            failed.append(url)
+            return httpx.Response(503)
+        return httpx.Response(200, json=queues[url].pop(0))
+
+    return httpx.Client(transport=httpx.MockTransport(handler))
+
+
+def test_fetch_uses_the_callers_attempts_and_backoff(monkeypatch: pytest.MonkeyPatch) -> None:
+    """#316: neither is dropped on the way to the request (values unlike the defaults)."""
+    pauses: list[float] = []
+    monkeypatch.setattr("airwatch.observations.metadata.time.sleep", pauses.append)
+    url = URLS[CamsSource.HISTORY]
+    with pytest.raises(FetchError, match=r"after 1 attempt\(s\)"):
+        fetch(_fails_once_at(url, {url: [HISTORY]}), QUERIES[CamsSource.HISTORY], attempts=1)
+    client = _fails_once_at(url, {url: [HISTORY]})
+    assert len(fetch(client, QUERIES[CamsSource.HISTORY], attempts=2, backoff_s=0.25)) == 48
+    assert pauses == [0.25]
+
+
+@pytest.mark.parametrize("bad_url", [META_URL, URLS[CamsSource.LIVE]], ids=["meta", "data"])
+def test_fetch_live_uses_the_callers_attempts_and_backoff_on_each_read(
+    bad_url: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """#316: the run's metadata reads and the data read each get the caller's settings."""
+    pauses: list[float] = []
+    monkeypatch.setattr("airwatch.observations.metadata.time.sleep", pauses.append)
+
+    def client() -> httpx.Client:
+        queues = {META_URL: [CAMS_META, CAMS_META], URLS[CamsSource.LIVE]: [LIVE]}
+        return _fails_once_at(bad_url, queues)
+
+    with pytest.raises(FetchError, match=r"after 1 attempt\(s\)"):
+        fetch_live(client(), live_query(), now=lambda: LIVE_FETCHED, attempts=1)
+    df = fetch_live(client(), live_query(), now=lambda: LIVE_FETCHED, attempts=2, backoff_s=0.25)
+    assert len(df) == 48
+    assert pauses == [0.25]
+
+
 def test_a_run_published_exactly_at_the_fetch_is_not_from_the_future() -> None:
     client, _ = client_for({META_URL: [CAMS_META, CAMS_META], URLS[CamsSource.LIVE]: [LIVE]})
     df = fetch_live(client, live_query(), now=lambda: LIVE_RUN.available_utc, backoff_s=0)

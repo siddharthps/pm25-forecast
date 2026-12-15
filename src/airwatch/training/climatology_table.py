@@ -129,7 +129,7 @@ def lookup(values: Values, site_id: str, day: date) -> float | None:
     return row[int(calendar_place(pd.Series([day]))[0])]
 
 
-def main() -> int:  # pragma: no cover  (real edges only)
+def main() -> int:  # pragma: no cover  (pure wiring: run once, save refuses a rerun)
     import boto3  # noqa: PLC0415
 
     from airwatch.config import get_settings  # noqa: PLC0415

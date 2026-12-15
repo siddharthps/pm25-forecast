@@ -253,7 +253,7 @@ def _sha256(path: Any) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def main() -> int:  # pragma: no cover  (real edges only)
+def main() -> int:  # pragma: no cover  (pure wiring: run once, its output frozen)
     import os  # noqa: PLC0415
     from concurrent.futures import ProcessPoolExecutor  # noqa: PLC0415
 

@@ -1640,6 +1640,8 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   pass only on UTC, this entry's zone lesson again (#255).
   *2026-12-10 UTC (#255, merged #258):* two watchdog tests move the process zone off UTC, and
   the rerun on GitHub left WSL's 31 survivors, the two zone mutants killed.
+  *2026-12-15 (#335):* refined by D-110: a `no tests` mutant is left only in pure wiring, its
+  reason written on the `def` line; one in a rule gets an offline test.
 
 ---
 
@@ -4277,6 +4279,38 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 - **Alternatives (offered, not chosen):** VS Code's `terminal.integrated.env.windows` (its
   terminals only); Claude Code's `.claude/settings.local.json` (agent commands only).
 - **Status:** Active. Owner's choice, 2026-12-15. Refines D-108's local route.
+
+---
+
+## D-110 · 2026-12-15 · Untested only when pure wiring, the reason written beside it (#335)
+
+- **Facts:** D-048's whole-list run (2026-12-09) left 1,514 `no tests` mutants, "never yet
+  sorted": the command-line `main()`s and the real-service builders, each marked
+  `# pragma: no cover  (real edges only)` and called "untested by design" in the journal. Some
+  hold rules: `forecast/run.py` passes `publish=args.publish` (a mutant to `True` turns every
+  manual run into a real publish), returns 1 on a crash or a fallback, and gives the private
+  and public buckets to their stores; `drift_job._real_stores` returns them in that order.
+  #240 tested `forecast/job.py`'s real edges offline, so "needs real AWS" no longer explains
+  leaving one untested.
+- **Decision (owner's direction in #335, 2026-12-15):** a function may stay untested only when
+  it is pure wiring, and its pragma says why on the `def` line: `(pure wiring: <why>)`. A
+  function that holds a rule (a dry-run or `--apply` default, an exit code, a bucket or key
+  choice, a refusal) gets an offline test (fakes or moto, a frozen clock where time matters),
+  shown failing under its mutant applied in memory before it is trusted. While an open issue
+  still owes that test, the pragma says `(holds a rule: issue <n>)`. The reason holds no `#`,
+  so the comment ban (D-037) still reads the line as a bare pragma.
+- **The check:** `tests/unit/test_untested_reasons.py` fails on any `def` in `src/` marked
+  `# pragma: no cover` without one of those two reasons. Lines that are not a `def` (the
+  `__main__` guard, an unreachable `raise`) are out of its scope.
+- **The sort (2026-12-15):** 13 items hold a rule; 10 functions and the 25 `__main__` guards
+  are pure wiring. The list is in the journal's 2026-12-15 afternoon entry. Split by the
+  owner's choice: the publish and `--apply` defaults and the bucket choices first (this
+  entry's PR), then the exit codes and the watchdog's HTTP senders.
+- **Alternatives:** keep "real edges only" and sort the mutants module by module under #316
+  (leaves the publish default unguarded meanwhile); test every `main()`, wiring included (the
+  research `main()`s run once on the owner's data, and their outputs are frozen).
+- **Status:** Active. Owner's direction, 2026-12-15. Refines D-048 (what a `no tests` mutant
+  may be left as).
 
 ---
 

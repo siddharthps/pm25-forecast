@@ -264,7 +264,9 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def main(argv: Sequence[str] | None = None) -> int:  # pragma: no cover  (real edges only)
+def main(  # pragma: no cover  (pure wiring: a read-only report)
+    argv: Sequence[str] | None = None,
+) -> int:
     from airwatch.training import tracking  # noqa: PLC0415
 
     args = parse_args(argv)

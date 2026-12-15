@@ -192,7 +192,7 @@ def render_markdown(summary: dict[str, Any]) -> str:
     )
 
 
-def main() -> int:  # pragma: no cover  (real edges only)
+def main() -> int:  # pragma: no cover  (pure wiring: a read-only report)
     configure()
     settings = get_settings()
     session = boto3.Session(profile_name=settings.aws_profile, region_name=settings.aws_region)

@@ -276,7 +276,7 @@ def validate_airnow_day(  # noqa: PLR0913  (the client, the day, and the run's c
     return result
 
 
-def main(argv: Sequence[str] | None = None) -> int:  # pragma: no cover  (real edges only)
+def main(argv: Sequence[str] | None = None) -> int:  # pragma: no cover  (holds a rule: issue 335)
     parser = argparse.ArgumentParser(description="Data-quality report (reads only).")
     parser.add_argument("--source", choices=["aqs", "airnow", "all"], required=True)
     parser.add_argument(

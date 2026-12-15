@@ -10,7 +10,7 @@ this file. Building a store takes about 10 s with coverage, so the tests that ne
 `mlflow` and run in their own CI job (D-068), copying one store built per run
 (`mlflow_template`, tests/conftest.py). So does every other test here: importing MLflow takes
 about 2 s alone and 10 s in a full run (#184), so the core suite never loads it. Locally:
-`uv run pytest -m mlflow -n 0`.
+`PYTHONWARNDEFAULTENCODING=1 uv run pytest -m mlflow -n 0`.
 """
 
 import shutil

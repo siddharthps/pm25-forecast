@@ -195,7 +195,7 @@ module = ["shapefile"]
 ignore_missing_imports = true
 
 # ---------------------------------------------------------------------------
-# pytest: plain `uv run pytest` runs the fast, offline core suite.
+# pytest: `PYTHONWARNDEFAULTENCODING=1 uv run pytest` runs the fast, offline core suite (D-108).
 # `-m slow` / `-m live` select the others explicitly.
 # ---------------------------------------------------------------------------
 [tool.pytest.ini_options]

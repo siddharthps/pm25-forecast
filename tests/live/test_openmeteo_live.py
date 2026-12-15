@@ -1,4 +1,4 @@
-"""Live check (opt-in: `uv run pytest -m live`): each Open-Meteo source answers as expected.
+"""Live check (opt-in: `-m live`, DEVELOPMENT.md): each Open-Meteo source answers as expected.
 
 One request per source for one monitor, checked by the client's own rules. Reports counts and
 run times only, never values. Never runs in CI or the core suite (pyproject markers).

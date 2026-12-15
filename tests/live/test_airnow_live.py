@@ -1,4 +1,4 @@
-"""Live check (opt-in: `uv run pytest -m live`): yesterday's Phoenix day from real AirNow files.
+"""Live check (opt-in: `-m live`, DEVELOPMENT.md): yesterday's Phoenix day from real AirNow files.
 
 Reports row counts only, never values. Never runs in CI or the core suite (pyproject markers).
 """

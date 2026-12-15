@@ -296,6 +296,15 @@ only_mutate = [
     "src/airwatch/monitoring/drill.py",
     "src/airwatch/devtools/pages_artifact.py",
     "src/airwatch/devtools/basemap.py",
+    "src/airwatch/aqi.py",
+    "src/airwatch/observations/sites.py",
+    "src/airwatch/evaluation/names.py",
+    "src/airwatch/docs_macros.py",
+    "src/airwatch/observations/aqs.py",
+    "src/airwatch/observations/metadata.py",
+    "src/airwatch/weather/openmeteo.py",
+    "src/airwatch/validation/report.py",
+    "src/airwatch/devtools/docs_check.py",
 ]
 also_copy = [
     ".claude/",
@@ -340,6 +349,20 @@ pytest_add_cli_args_test_selection = [
     "tests/unit/test_mutmut_config.py::test_every_tracked_top_level_entry_is_copied",
 ]
 pytest_add_cli_args = ["-n", "0", "-p", "no:cacheprovider", "-m", "not slow and not live"]
+
+[tool.airwatch.not_mutated]
+"src/airwatch/errors.py" = "one exception base class, no logic"
+"src/airwatch/logutil.py" = "logging setup; its UTC stamp is pinned by a property test (test_log_time)"
+"src/airwatch/flows/daily.py" = "thin Prefect wrapper around forecast/job.py, which is mutated"
+"src/airwatch/flows/drift.py" = "thin Prefect wrapper around monitoring/drift_job.py, which is mutated"
+"src/airwatch/observations/aqs_bulk.py" = "one-off history download, finished (T13)"
+"src/airwatch/weather/bulk.py" = "one-off history download, finished (T14)"
+"src/airwatch/weather/cams_gap.py" = "one-off study report, finished (T14, D-052)"
+"src/airwatch/weather/coverage.py" = "one-off check of a finished download (T14)"
+"src/airwatch/watchdog/build.py" = "builds the Lambda zip; test_build.py and the infra plan test check it"
+"src/airwatch/devtools/comments.py" = "repo tooling: the comment ratchet, no output to readers"
+"src/airwatch/devtools/mutmut_select.py" = "repo tooling: picks mutmut's modules, no output to readers"
+"src/airwatch/devtools/uv_lock_pr.py" = "repo tooling: the weekly lock PR, no output to readers"
 
 [tool.coverage.run]
 source = ["airwatch"]

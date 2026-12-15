@@ -65,7 +65,9 @@ D-016) over `_site`, laid out like the host so the report's `/pm25-forecast/…`
 mutmut needs `fork`, so it runs on Linux. By default it runs on GitHub (`mutmut.yml`, on UTC),
 which keeps this PC free: name the modules a change touched. Runs wait in line, one at a time,
 first in first out (#248). The paths it may mutate are in `pyproject.toml`'s `[tool.mutmut]`: add
-a module by extending `only_mutate`. A run picks its modules' mutants by name pattern
+a module by extending `only_mutate`. Every module in `src/` is either there or in
+`[tool.airwatch.not_mutated]` with its reason, and a test fails on one in neither (D-107).
+A run picks its modules' mutants by name pattern
 (`src/airwatch/monitoring/drift.py` is `airwatch.monitoring.drift.*`) and never rewrites
 `pyproject.toml`; `airwatch.devtools.mutmut_select` turns the paths into patterns and refuses
 one not in the list.

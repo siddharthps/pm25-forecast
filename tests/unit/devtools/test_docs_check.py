@@ -36,6 +36,10 @@ def test_a_typed_number_is_found_with_its_line() -> None:
     assert prose_numbers("# Title\n\nThe model's MAE was 4.2 here.\n") == [(3, "4.2")]
 
 
+def test_a_page_opening_with_a_blank_line_counts_it() -> None:
+    assert prose_numbers("\nTyped 7.\n") == [(2, "7")]
+
+
 @pytest.mark.parametrize(
     "text",
     [
@@ -199,8 +203,48 @@ def test_main_returns_one_on_problems_and_zero_when_clean(tmp_path: Path) -> Non
     assert main(["--root", str(root)]) == 0
 
 
+def test_main_prints_each_problem_with_its_page(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _site(tmp_path, {"a.md": "Typed 7."}, {})
+    main(["--root", str(root)])
+    assert capsys.readouterr().out == (
+        "docs/a.md: line 1: typed number '7' (use a macro from results.json)\n"
+    )
+
+
+def test_main_checks_the_current_folder_by_default(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = _site(tmp_path, {"a.md": "Typed 7."}, {})
+    monkeypatch.chdir(root)
+    assert main([]) == 1
+
+
+def test_main_help_opens_with_the_module_summary(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as e:
+        main(["--help"])
+    assert e.value.code == 0
+    assert "The docs rules (T11, D-022): no hand-typed numbers" in capsys.readouterr().out
+
+
 def test_the_bottom_line_is_capped_at_one_page() -> None:
     assert MAX_WORDS["index.md"] < DEFAULT_MAX_WORDS
+
+
+def test_the_bottom_line_page_is_held_to_its_own_cap(tmp_path: Path) -> None:
+    cap = MAX_WORDS["index.md"]
+    root = _site(tmp_path, {"index.md": "word " * (cap + 1)}, {})
+    assert check(root) == [Problem("docs/index.md", f"{cap + 1} words, over the cap of {cap}")]
+
+
+def test_a_page_exactly_at_its_cap_passes(tmp_path: Path) -> None:
+    root = _site(
+        tmp_path,
+        {"index.md": "word " * MAX_WORDS["index.md"], "a.md": "word " * DEFAULT_MAX_WORDS},
+        {},
+    )
+    assert check(root) == []
 
 
 def test_the_real_docs_pass() -> None:

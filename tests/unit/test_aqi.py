@@ -61,6 +61,11 @@ def test_half_points_round_up_as_in_the_tad() -> None:
     assert round_index(125.4999) == 125
 
 
+@pytest.mark.parametrize(("value", "index"), [(50.5, 51), (0.5, 1), (2.5, 3), (100.5, 101)])
+def test_a_half_above_an_even_index_still_rounds_up(value: float, index: int) -> None:
+    assert round_index(value) == index
+
+
 def test_a_negative_mean_reads_as_zero() -> None:
     assert pm25_aqi(-0.4) == 0
 
@@ -115,6 +120,26 @@ def test_each_index_falls_in_one_category(aqi: int, name: str) -> None:
 def test_text_on_each_colour_uses_the_higher_contrast(name: str, text: str) -> None:
     category = next(c for c in CATEGORIES if c.name == name)
     assert text_color(category) == text
+
+
+@pytest.mark.parametrize(
+    ("rgb", "luminance"),
+    [
+        pytest.param((255, 255, 255), 1.0, id="white"),
+        pytest.param((0, 0, 0), 0.0, id="black"),
+        pytest.param((255, 0, 0), 0.2126, id="red: its coefficient"),
+        pytest.param((0, 255, 0), 0.7152, id="green: its coefficient"),
+        pytest.param((0, 0, 255), 0.0722, id="blue: its coefficient"),
+        pytest.param((128, 128, 128), 0.2158605, id="mid grey, the curved segment"),
+        pytest.param((5, 5, 5), 5 / 255 / 12.92, id="dark grey, the linear segment"),
+    ],
+)
+def test_luminance_matches_wcag_reference_values(
+    rgb: tuple[int, int, int], luminance: float
+) -> None:
+    from airwatch.aqi import _luminance  # noqa: PLC0415
+
+    assert _luminance(rgb) == pytest.approx(luminance, rel=1e-6, abs=1e-12)
 
 
 def test_the_scale_table_for_the_page_lists_all_six_categories_in_order() -> None:

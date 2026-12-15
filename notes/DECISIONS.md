@@ -2144,7 +2144,8 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 - **Alternatives:** the whole of `src/` (slower, and most of the rest is I/O wiring the
   integration tests already cover); keeping the integration tests out to save time (false
   survivors, which hide the real ones).
-- **Status:** Active. 2026-11-24. Refines D-048's scope.
+- **Status:** Active. 2026-11-24. Refines D-048's scope. Scope refined by D-107 (2026-12-15):
+  nine more modules, and every module in `src/` either listed or left out with a reason.
 
 ---
 
@@ -4168,6 +4169,43 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   (D-008): only label counts and dates.
 - **Status:** Active. Owner's choice, 2026-12-14. Refines D-054 (a new reference rule) and
   explains D-104's Durango row. Applies D-008 (Frozen) unchanged: T27 scores labelled days.
+
+---
+
+## D-107 · 2026-12-15 · mutmut: nine more modules, and every module placed (#317)
+
+- **Facts (2026-12-14 audit, before any run on these modules):** `only_mutate` held 58 of
+  `src/`'s 79 modules. No decision left out the other 21: they were never added. All 21 run
+  every line under the core suite (100 % line coverage; `watchdog/build.py` 92 %), so coverage
+  can't tell their tests apart. #314 had just shown, in a mutated module, tests that ran a line
+  without reading what it wrote.
+- **Decision 1 (owner's choice, 2026-12-15, the recommended option of four):** nine modules join
+  `only_mutate`, chosen by what they do, not by their coverage:
+  - public output: `aqi.py` (the page's AQI number and colour), `observations/sites.py` (the
+    site list, imported by 13 modules), `evaluation/names.py` (forecaster names on the page and
+    charts), `docs_macros.py` (every number in the report, D-043);
+  - the live daily path: `observations/aqs.py` (`daily_means`, the valid-day rule, in every
+    daily run), `observations/metadata.py` (`fetch_json`, the retrying HTTP helper behind AQS,
+    AirNow, CAMS and Open-Meteo), `weather/openmeteo.py` (`fetch_live`, the live weather
+    forecast), `validation/report.py` (`build_report`, each day's validation report);
+  - the write-up's guard: `devtools/docs_check.py` (no typed numbers in `docs/`, D-022).
+- **Decision 2 (owner's choice, 2026-12-15, the recommended option of three):** every module
+  in `src/` is placed. The other twelve are listed in `pyproject.toml`'s
+  `[tool.airwatch.not_mutated]`, each with its reason (thin wrappers around mutated modules,
+  finished downloads and one-off reports, repo tooling, one exception class, the logging setup
+  whose UTC stamp has its own property test). `tests/unit/test_mutmut_config.py` fails on a
+  module in neither list, in both, a listed path that doesn't exist, a reason under three words,
+  or a function or class in an `__init__.py` (which the fence skips). Six planted slips, one of
+  each kind and a new unplaced file, each failed its test.
+- **Why:** the twelve left out do nothing a reader sees or the daily run depends on, beyond what
+  their mutated callers already test. The fence turns "remember to add it" into a failing check,
+  so a new module gets a decision in its own PR.
+- **Alternatives (offered, not chosen):** the four public-output modules only; all 21; the nine
+  without `docs_check.py`. For the fence: a written rule only, or none.
+- **Survivors:** the first run on the nine is triaged like any per-change run (DEVELOPMENT.md):
+  each killed by a test or explained in the journal.
+- **Status:** Active. Owner's choices, 2026-12-15. Refines D-059's scope (D-048's tool and
+  runner unchanged).
 
 ---
 

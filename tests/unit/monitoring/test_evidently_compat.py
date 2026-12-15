@@ -55,7 +55,7 @@ def test_the_stub_is_still_needed() -> None:
     plain = subprocess.run(
         [sys.executable, "-c", "import evidently"],
         capture_output=True,
-        text=True,
+        encoding="utf-8",
         env=env,
         check=False,
     )

@@ -67,5 +67,7 @@ def uv_export(command: list[str]) -> str:
     """What `command` (one of the *_EXPORT lists) prints now, run from the project folder."""
     uv = shutil.which("uv")
     assert uv, "uv must be on PATH"
-    done = subprocess.run([uv, *command[1:]], cwd=ROOT, capture_output=True, text=True, check=True)
+    done = subprocess.run(
+        [uv, *command[1:]], cwd=ROOT, capture_output=True, encoding="utf-8", check=True
+    )
     return done.stdout

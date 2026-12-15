@@ -109,10 +109,10 @@ The commands that work today live in [DEVELOPMENT.md](../DEVELOPMENT.md), their 
 uv sync --frozen                         # install exactly what the lockfile says
 uv run ruff check . && uv run ruff format --check .
 uv run mypy                              # strict; paths in pyproject.toml
-uv run pytest                            # core suite: offline, seeded, < 50 s (addopts leave out slow, live, mlflow, lstm)
-uv run pytest -m slow                     # model smoke tests on small data
-uv run pytest -m live                     # opt-in calls to the real APIs, never in CI
-uv run mutmut run                        # Linux only (WSL or CI); paths in [tool.mutmut] (D-048)
+PYTHONWARNDEFAULTENCODING=1 uv run pytest                            # core suite: offline, seeded, < 50 s (addopts leave out slow, live, mlflow, lstm)
+PYTHONWARNDEFAULTENCODING=1 uv run pytest -m slow                     # model smoke tests on small data
+PYTHONWARNDEFAULTENCODING=1 uv run pytest -m live                     # opt-in calls to the real APIs, never in CI
+PYTHONWARNDEFAULTENCODING=1 uv run mutmut run                        # Linux only (WSL or CI); paths in [tool.mutmut] (D-048)
 uv run python -m airwatch.validation.report --source all     # data-quality report
 uv run python -m airwatch.training.run_models --model lightgbm  # one variant in nested CV (D-072)
 uv run python -m airwatch.training.final_test                 # (target, T27) reads the 2025 test ONCE (guarded)

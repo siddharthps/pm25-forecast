@@ -36,7 +36,7 @@ def test_the_training_modules_load_the_heavy_libraries_only_to_build_a_model() -
     out = subprocess.run(
         [sys.executable, "-c", "\n".join(lines)],
         capture_output=True,
-        text=True,
+        encoding="utf-8",
         check=True,
         timeout=60,
     )

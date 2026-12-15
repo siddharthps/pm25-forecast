@@ -10,7 +10,7 @@ this file. Building a store takes about 10 s with coverage, so the tests that ne
 `mlflow` and run in their own CI job (D-068), copying one store built per run
 (`mlflow_template`, tests/conftest.py). So does every other test here: importing MLflow takes
 about 2 s alone and 10 s in a full run (#184), so the core suite never loads it. Locally:
-`uv run pytest -m mlflow -n 0`.
+`PYTHONWARNDEFAULTENCODING=1 uv run pytest -m mlflow -n 0`.
 """
 
 import shutil
@@ -80,7 +80,9 @@ def test_a_logged_run_is_stored_and_found_again(
     found = mlflow.get_run(run.info.run_id)
     assert found.data.params == {"variant": "persistence"}
     assert found.data.metrics == {"cv_mae": 3.452}
-    assert [p.read_text() for p in (tmp_path / "files").rglob("notes.txt")] == ["hello"]
+    assert [p.read_text(encoding="utf-8") for p in (tmp_path / "files").rglob("notes.txt")] == [
+        "hello"
+    ]
     assert tracking.run_exists(db, "0" * 32) is False
     assert mlflow.get_experiment(experiment_id).name == tracking.EXPERIMENT
     mlflow.set_tracking_uri((tmp_path / "elsewhere").as_uri())

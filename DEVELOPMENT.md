@@ -9,18 +9,24 @@ anything outside this PC are dry runs unless given `--apply`. Keys live in the g
 
 ## Checks
 
+Every test run needs `PYTHONWARNDEFAULTENCODING=1` (PEP 597): a text file opened without an
+encoding then fails the tests, on Linux too, where UTF-8 is the default and the mistake
+would pass (#322, D-108). Python reads it only at start, so a run without it stops at once
+and names it. The commands below set it for one command (Bash, WSL); in PowerShell, set it
+for the session first: `$env:PYTHONWARNDEFAULTENCODING = "1"`.
+
 ```bash
 uv sync --frozen                       # install exactly what uv.lock says
 uv run ruff check . && uv run ruff format --check .
 uv run mypy                            # strict; config in pyproject.toml
-uv run pytest                          # fast offline core suite, a worker per logical CPU, by file (D-071, D-085; goal: median of 3 quiet runs under 50 s, D-057, D-085; -n 0 = serial); -m slow / -m live are opt-in
-SUITE_BUDGET_S=213 uv run pytest       # as CI does: fails if the run takes over 213 s (D-046, D-090)
-uv run pytest -m mlflow -n 0          # the tests that build a real MLflow store or import MLflow (#184), about 10 s; their own CI job, a required check (D-068)
-uv run pytest -m lstm -n 0            # the LSTM's and the TCN's tests (torch, worker processes), about 35 s; their own CI job, a required check (D-075, D-076)
-uv run pytest -m evidently -n 0       # the drift report's tests (Evidently, about 5 s to import), about 15 s; their own CI job (D-086)
+PYTHONWARNDEFAULTENCODING=1 uv run pytest                          # fast offline core suite, a worker per logical CPU, by file (D-071, D-085; goal: median of 3 quiet runs under 50 s, D-057, D-085; -n 0 = serial); -m slow / -m live are opt-in
+SUITE_BUDGET_S=213 PYTHONWARNDEFAULTENCODING=1 uv run pytest       # as CI does: fails if the run takes over 213 s (D-046, D-090)
+PYTHONWARNDEFAULTENCODING=1 uv run pytest -m mlflow -n 0          # the tests that build a real MLflow store or import MLflow (#184), about 10 s; their own CI job, a required check (D-068)
+PYTHONWARNDEFAULTENCODING=1 uv run pytest -m lstm -n 0            # the LSTM's and the TCN's tests (torch, worker processes), about 35 s; their own CI job, a required check (D-075, D-076)
+PYTHONWARNDEFAULTENCODING=1 uv run pytest -m evidently -n 0       # the drift report's tests (Evidently, about 5 s to import), about 15 s; their own CI job (D-086)
 uv run playwright install --only-shell chromium   # once per PC (and after a Playwright upgrade in uv.lock): the headless Chromium the browser check uses
-uv run pytest -m browser -n 0          # the page in headless Chromium at 360, 320 and 1280 px (D-098), about 18 s: no sideways scroll on a phone, no table wider than its box at 1280 px (D-099), each map dot's number naming its table row and no two dots touching (D-101), the track charts' days, lines, band, labels and CAMS credit (D-103), axe-core's WCAG AA rules, no console error or outside request; screenshots and axe reports in data/reports/browser/; its own CI job, a required check
-uv run pytest tests/property --hypothesis-profile=explore   # fresh random search (default is derandomized)
+PYTHONWARNDEFAULTENCODING=1 uv run pytest -m browser -n 0          # the page in headless Chromium at 360, 320 and 1280 px (D-098), about 18 s: no sideways scroll on a phone, no table wider than its box at 1280 px (D-099), each map dot's number naming its table row and no two dots touching (D-101), the track charts' days, lines, band, labels and CAMS credit (D-103), axe-core's WCAG AA rules, no console error or outside request; screenshots and axe reports in data/reports/browser/; its own CI job, a required check
+PYTHONWARNDEFAULTENCODING=1 uv run pytest tests/property --hypothesis-profile=explore   # fresh random search (default is derandomized)
 uv run pre-commit run --all-files      # every hook: gitleaks, markdownlint, Vale, Biome, docs check, terraform fmt
 node --test tests/site/                # the page's JavaScript tests (Node from .nvmrc)
 terraform -chdir=infra test            # infra safety rules on the plan, mock AWS provider, offline
@@ -82,11 +88,13 @@ with `uvx --from uv==<floor>`.
 
 ```bash
 export MUTMUT_MODULES="src/airwatch/a.py src/airwatch/b.py"  # in WSL, the modules a change touched
+export PYTHONWARNDEFAULTENCODING=1
 uv sync --frozen && uv run python -m airwatch.devtools.mutmut_select patterns > /tmp/patterns.txt && mapfile -t patterns < /tmp/patterns.txt && uv run mutmut run "${patterns[@]}"  # a refused path stops it here; no patterns: the whole list
 uv run mutmut results | uv run python -m airwatch.devtools.mutmut_select filter  # the chosen modules' mutants not killed; `uv run mutmut show <name>` for one
 ```
 
-Each survivor is killed by a new test or explained in the journal. Run it after changing a
+mutmut runs pytest, so it needs `PYTHONWARNDEFAULTENCODING=1` too (D-108); `mutmut.yml` sets
+it. Each survivor is killed by a new test or explained in the journal. Run it after changing a
 mutated module, before its merge.
 
 Timed in WSL (12 CPUs, 2026-11-24): `validation/checks.py` alone takes about 14 min (1,111 mutants),
@@ -123,6 +131,9 @@ On 2026-12-10 UTC, on GitHub: #255's one (`watchdog/handler.py`; 1,653 mutants, 
 and #201's two (`training/cv.py`, `training/run_models.py`; 121 of them `main()`'s `no tests`) 13 min.
 On 2026-12-15 UTC, #317's nine new modules (D-107; about 1,826 mutants, 125 of them
 `validation/report.py`'s `main()`'s `no tests`) 22 min on GitHub, 15 min in WSL.
+On 2026-12-15 UTC, #322's three (`docs_macros.py`, `devtools/docs_check.py`,
+`validation/report.py`; 125 of them `main()`'s `no tests`) about 5 min on GitHub, with
+`PYTHONWARNDEFAULTENCODING=1` (D-108).
 A fixture shared by several tests (`scope="module"`) credits only the first test using it, so mutmut
 runs no other test on its mutants: keep fixtures per test in mutated modules' tests. A module
 fixture that runs none of the mutated code is safe: the watchdog tests' moto inbox (#245) left the
@@ -144,7 +155,7 @@ MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -- bash -l /mnt/c/<path>/script.sh
 
 ```bash
 aws sso login --profile pm25           # AWS access (never use long-lived keys); lasts 8 hours; logging in again inside a session doesn't extend it, so log in just before a long job (notes/TOKENS.md)
-uv run pytest -m live -o log_cli=true --log-cli-level=INFO   # opt-in real-API checks, counts only
+PYTHONWARNDEFAULTENCODING=1 uv run pytest -m live -o log_cli=true --log-cli-level=INFO   # opt-in real-API checks, counts only
 AWS_PROFILE=pm25 uv run python scripts/aqs_bulk.py           # AQS history to S3: dry run; --apply acts
 AWS_PROFILE=pm25 uv run python scripts/weather_bulk.py       # ERA5, GFS archive, CAMS history to S3 (paced): dry run; --apply acts
 AWS_PROFILE=pm25 uv run python scripts/airnow_bulk.py        # AirNow history 2019-05-28 to 2024-12-31 to S3 (D-077), about 7 to 8 h: dry run; --time-days 2 times it; --apply acts

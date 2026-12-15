@@ -49,7 +49,7 @@ class StepFailedError(RuntimeError):
 
 
 def _real_run(args: Sequence[str]) -> subprocess.CompletedProcess[str]:  # pragma: no cover
-    return subprocess.run(list(args), capture_output=True, text=True, check=False)  # noqa: S603  (fixed git/gh arguments)
+    return subprocess.run(list(args), capture_output=True, encoding="utf-8", check=False)  # noqa: S603  (fixed git/gh arguments)
 
 
 def _ok(run: Run, step: str, args: Sequence[str]) -> str:

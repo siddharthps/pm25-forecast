@@ -30,7 +30,7 @@ def _ruff_files() -> set[str]:
         [sys.executable, "-m", "ruff", "check", "--show-files", "."],
         cwd=ROOT,
         capture_output=True,
-        text=True,
+        encoding="utf-8",
         check=True,
     ).stdout
     return {

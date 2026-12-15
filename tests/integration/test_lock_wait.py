@@ -37,7 +37,7 @@ def _uv(args: list[str], project: Path) -> subprocess.CompletedProcess[str]:
     assert args[:2] == ["uv", "lock"], args
     env = {**os.environ, "UV_OFFLINE": "1", "UV_NO_CONFIG": "1"}
     return subprocess.run(
-        [uv, *args[1:]], cwd=project, env=env, capture_output=True, text=True, check=False
+        [uv, *args[1:]], cwd=project, env=env, capture_output=True, encoding="utf-8", check=False
     )
 
 

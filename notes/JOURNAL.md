@@ -6074,3 +6074,39 @@ The midday entry's Next 1 to 3 and 5 stand; its Next 4 is #301.
 3. **About 12-16:** the TCN's first rolling point on the page.
 4. #322 (S), #325 (XS), #321 (XS, low), #316 when there's room.
 5. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.
+
+## 2026-12-15 late morning: #317 closed; #325 (CST, 10:15 to 10:40)
+
+- **Start:** the morning entry's Next 1 (the owner's ask: merge when green), then #325 on the
+  owner's go, in this session as its context was loaded. The owner chose the order for the
+  rest: #325 now, then #322, #321 and #316 in a new session.
+
+### Done
+
+- **#317:** PR #326 merged 2026-12-15 16:14 UTC (squash `79c9525`), #327 at 16:14 UTC
+  (`7e381f4`), each with all 8 checks green; the suite on both merged together first, 2,395
+  passed. All five boxes verified on `main` and ticked; closed with an evidence comment.
+- **#325** (PR #328, `Refs #325`; `613ef6b`): `fetch_response` raises `ValueError("attempts
+  must be at least 1, got N")` before any request. The test (0 and -1, both functions, no
+  request) failed first on `main`'s code with `AssertionError: unreachable`. A one-attempt
+  test pins the edge; `<=`, `< 2`, `< 0`, the guard removed and the message as `None` each
+  planted and failed. mutmut on `metadata.py` (GitHub run 49587336753, about 6 min): the same
+  six survivors #317 explained, `fetch_response`'s renumbered by the guard's three (killed):
+  9 and 46 to 48 are now 12 and 49 to 51.
+
+### Traps found
+
+- **A guard has an edge of its own:** `< 1` needs a test at 1, or `<=` refuses the smallest
+  legal value unseen. No test used one attempt.
+- **mutmut renumbers a function's mutants when code is added above them:** match the
+  survivors by the shift (here 3, one per guard mutant), or by their diffs, never by number
+  across runs.
+
+### Next
+
+1. **#328 and this records PR:** merged when green (the owner's ask); then #325's boxes
+   checked, ticked and the issue closed.
+2. **A new session:** #322 (S) first, then #321 (XS, low), then #316.
+3. **About 12-16:** the TCN's first rolling point on the page.
+4. **From 2026-12-18:** #160 with xdist 3.9.0.
+5. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.

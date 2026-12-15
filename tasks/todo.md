@@ -134,7 +134,7 @@ line** (2026-12-16) · **D: Complete**.
 | [#317](https://github.com/siddharthps/pm25-forecast/issues/317) | Mutation-test the modules that shape public output but aren't in `only_mutate` (`aqi`, `docs_macros`, `sites`) (fill-in, D-050; D-107: nine modules join, every module placed; PR #323: `aqi`, `observations/aqs`, `docs_check`, `docs_macros` triaged, 40 killed and 22 explained of 62; PR #326: `openmeteo`, `metadata`, `validation/report` and the zone gap, 142 killed and 24 explained of 166) | The owner's mutmut audit, 2026-12-14 | - |
 | [#321](https://github.com/siddharthps/pm25-forecast/issues/321) | aqi: WCAG 2.2's luminance cut (0.04045 for 0.03928), no change to any colour (accessibility, fill-in; low priority) | #317's `aqi` triage, 2026-12-14 | - |
 | [#322](https://github.com/siddharthps/pm25-forecast/issues/322) | Guard against reads without an encoding: `PYTHONWARNDEFAULTENCODING` in CI and mutmut (fill-in) | #317's `docs_check` triage, 2026-12-14 | - |
-| [#325](https://github.com/siddharthps/pm25-forecast/issues/325) | `fetch_response` with `attempts < 1` makes no request and hits its "unreachable" line (bug; low priority) | #317's `metadata` triage, 2026-12-15 | - |
+| [#325](https://github.com/siddharthps/pm25-forecast/issues/325) | `fetch_response` with `attempts < 1` makes no request and hits its "unreachable" line (bug; low priority; PR #328) | #317's `metadata` triage, 2026-12-15 | - |
 
 The **State** column is a snapshot. GitHub is the source of truth, and this column is not kept in
 sync.

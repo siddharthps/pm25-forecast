@@ -5812,3 +5812,57 @@ The midday entry's Next 1 to 3 and 5 stand; its Next 4 is #301.
 2. **About 12-16:** the TCN's first rolling point on the page.
 3. **#314** when there's room: a fill-in, small.
 4. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.
+
+## 2026-12-14 night: a mutmut audit; #316 and #317 filed; #314 (CST, 19:20 to 20:50)
+
+- **Start:** the owner's question before #314: are there more mutmut survivors written off, and
+  modules never mutated? The facts from `pyproject.toml`, the journal and GitHub run
+  48406825579's log (the 2026-12-09 whole-list run, read for survivor names only).
+
+### Done
+
+- **The mutation list:** 58 of `src/`'s 79 modules. Of the 21 left out, most are wrappers,
+  one-off downloaders or reports (D-059's "I/O wiring"); `aqi.py`, `docs_macros.py`,
+  `observations/sites.py` and a few more shape public output and were never added, by no
+  decision.
+- **The whole-list run's 542 survivors** (13,594 mutants, 50 modules): most match a task's
+  explanation (`history` 22, `build` 20, `checks` 59, `handler` 33); `sequence`, T22's four,
+  `run_cv` and `baselines` are near but not reconciled; `cams.py`'s 67 have no per-mutant record.
+- **Its 1,514 `no tests`:** the `main()`s 1,364, the real-service functions 127
+  (`forecast/job`'s since covered by #240), `final_fit._fold_mae` 14, and 9 log lines the
+  grouping didn't parse.
+- **Filed** (owner's OK, fill-in, D-050): **#316** (reconcile the 542 by name, `cams.py` first)
+  and **#317** (a D-entry on which public-output modules join `only_mutate`, then their run).
+- **#314** (branch `314-reference-rules-text`, PR #319): three tests in `test_reference.py`
+  read `_reference_rules`' exact item texts: the comma between two outside CBSAs (mutant 36),
+  `"listed": "none"` for a site outside `AIRNOW_METHOD` (89, 90) and `"aqs": "none"` with no
+  current verified instrument (96, 97). Each mutant planted in memory by a scratch script
+  (the file restored byte for byte): it fails only its new test, the 159 others pass.
+  - **Mutant 61, equivalent:** `default=0.0` to `1.0` in the site's largest distance. The
+    default applies only with fewer than two points, and neither 0.0 nor 1.0 is over
+    `MAX_SITE_OFFSET_KM` (1.0, "over" being `>`). It passes every test, as planted.
+  - **mutmut** on `checks.py` (GitHub run 49441959483, 50 min): 55 survived, 1 timeout. By
+    name against #305's run (49376499928, on `1b524ce`): the five gone, and the four
+    `_quarters_missing` ones #305 later killed or removed; one new name,
+    `_quarters_missing__mutmut_43`, is #305's `q >= first` equivalent renumbered (its diff
+    from WSL `~/pm25-mut`, whose `checks.py` equals `main`'s). No new survivor.
+- **Records:** `tasks/todo.md` rows for #316 and #317; #314's row names PR #319.
+
+### Traps found
+
+- **"Not sorted" outlives its session:** the whole-list run's survivors were never compared with
+  the per-task explanations, and the records gave no issue for it. A run left unsorted gets an
+  issue the same day.
+- **A survivor count proves nothing across runs:** kill counts flake by a few (#143), so "71
+  against 63" needs the names compared, not the totals.
+- **Deleting code renumbers a function's mutants:** #305 removed two lines from
+  `_quarters_missing`, so its equivalent came back as `mutmut_43`, a name not in the old list.
+  Read a new name's diff before calling it a new survivor.
+
+### Next
+
+1. **#314:** merge #319 and this records PR on green (the owner's OK), tick and close.
+2. **From 2026-12-18:** #160 with xdist 3.9.0 (the evening entry's Next 1).
+3. **About 12-16:** the TCN's first rolling point on the page.
+4. #316 and #317 when there's room; #317's D-entry before any of its runs.
+5. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.

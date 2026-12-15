@@ -5734,3 +5734,56 @@ The midday entry's Next 1 to 3 and 5 stand; its Next 4 is #301.
    pass under workers; check 3.9.0's #1399 and #1425 against our hook. A fill-in (D-050).
 3. **About 12-16:** the TCN's first rolling point on the page.
 4. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.
+
+## 2026-12-14 afternoon: #305, Durango's AQS gap explained, the quarter check (CST, 14:05 to 14:50)
+
+- **Start:** the early-afternoon entry's Next 1, on the owner's go after a plain explanation.
+
+### Done
+
+- **The cause** (read-only scratch scripts on `fetch_json` and `fetch_site_year`; codes, dates
+  and counts only): Maricopa filed Durango Complex's hours from 2025-12-22 under a temporary
+  AQS site, `04-013-2601`, 0.05 km away, same POC, method and agency, open to 2026-10-13. AirNow
+  kept the permanent ID. D-106.
+- **The 2025 label count** from the stored download: 140 of 3,650 site-days without a label.
+  Durango's 8 days under the temporary ID: **skipped** (owner's choice, the recommended option;
+  D-106). South Phoenix's 42-day gap (11-20 to 12-31) is an outage: one instrument, no other ID.
+  T27's line in `tasks/plan.md` says how missing days are handled.
+- **The check, test first** (11 unit tests failed with `KeyError: 'aqs_quarter_missing'` once the
+  agency field existed): `aqs_quarter_missing`, plus two properties (per-agency independence; a
+  brute-force statement of the rule). Four planted mistakes (any agency as a peer, UTC
+  quarters, quarters before the first reading, AirNow rows as AQS) each caught; the file
+  restored after each.
+- **On the real download:** Durango 2026-Q1 to Q3, plus three older quarters that
+  `coverage_gap` already shows as empty months. The report passes.
+- **Core suite:** 2,332 passed (61 s, not a quiet timing run).
+- **mutmut** on GitHub (run 49376499928, 40 min, both modules): `checks.py` 63 survived and 1
+  timeout, against the recorded 59 and 1; the 4 new ones in `_quarters_missing`. Their diffs
+  from WSL (`~/pm25-mut`, the three functions only):
+  - killed by new tests: a site with hours but no monitor record (the `None` default), a site
+    with two agencies, and `parse_monitors`' blank required field (`match="no open_date"`:
+    the mutant's own `ValueError` from `fromisoformat` would pass a bare `raises`);
+  - removed as code: the agency order trick (now `min` of the codes that posted) and the
+    `peer != site` guard, redundant beside `q not in quarters[site]`;
+  - **equivalent, left:** `q >= first` to `q > first`: a site always holds its first quarter.
+  - `_reference_rules` 36, 61, 89, 90, 96, 97: lines from #129 (2026-11-24), unchanged here,
+    inside the earlier 59. 61 is equivalent (one point: 0 or 1.0 km, neither over 1.0); the
+    rest are item texts (`"none"`, the CBSA list's separator) no test reads. Not #305's.
+
+### Traps found
+
+- **A new ID passes the moved-site check:** `site_moved` compares positions per ID, so a move
+  filed under a new ID is invisible to it. The quarter check sees the hole it leaves instead.
+- **`coverage_gap` judges final years only:** the current year's posted quarters had no check.
+- **A count isn't a list of days:** "8 valid days of 9" doesn't say which day is short; a draft
+  of D-106 named one from nowhere, caught on reread.
+- **D-008 is Frozen:** a D-entry that only applies its rule says "applies", never "refines".
+
+### Next
+
+1. **#305:** the PR on the owner's OK; tick and close on merge. A new issue for the five
+   `_reference_rules` text survivors, if the owner wants one.
+2. **From 2026-12-18:** #160 with xdist 3.9.0: a D-entry, and the strict xfail turned into a
+   pass under workers; check 3.9.0's #1399 and #1425 against our hook. A fill-in (D-050).
+3. **About 12-16:** the TCN's first rolling point on the page.
+4. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.

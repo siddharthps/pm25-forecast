@@ -187,6 +187,9 @@ UTC, #171 and #174 merged (#172, #175; #174 applied), and the `semver` fix, #164
 ### Phase 4: Freeze and delivery (to 2026-12-23, then live criteria)
 
 - [ ] T27: Final test, read once (guarded) → `results.json`
+  (labels, D-106: a site-day is scored only where its own AQS ID has a label, as in CV; 140 of
+  3,650 have none, among them Durango's 8 days filed under a temporary ID, skipped, and South
+  Phoenix's 42-day outage; the write-up names both)
 - [ ] T28: Write-up: README + docs chapters from `results.json`; how v2 fixes v1's mistakes, in
   prose. Then, at the owner's go, one PR turns `REPORT_LIVE` on with the two links and the
   report's trigger paths (D-096)

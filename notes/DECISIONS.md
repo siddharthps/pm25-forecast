@@ -1993,7 +1993,8 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   run, and AQS lags months); keeping the widest AirNow range.
 - **Status:** Active. Owner's choices, 2026-11-24. Refines D-021 (T12b done) and D-033 (AirNow
   ranges per site). *Refined 2026-11-25 (D-062):* the features clip the −1 and 101 % cloud
-  cover to 0 and 100; the report keeps counting them.
+  cover to 0 and 100; the report keeps counting them. *Refined 2026-12-14 (D-106):* a fifth
+  reference rule, `aqs_quarter_missing`.
 
 ---
 
@@ -4103,6 +4104,8 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 - **Status:** Active. Owner's choice, 2026-12-12. Refines D-004 (its "re-score and show both
   scores"), D-013 (its AQS re-score), D-025 (obligation 2's "re-scored later") and D-042 (its
   "AQS re-score follows").
+  *2026-12-14 (#305, D-106):* Durango's 2026 hours are in AQS under a temporary site ID,
+  `04-013-2601`, to 2026-10-12. The cut stands: no live day (Q4) has AQS data yet.
 
 ---
 
@@ -4125,6 +4128,46 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 - **Facts:** clock checked 2026-12-12 19:53 CST (2026-12-13 01:53 UTC). No test-period result
   has been read (D-008).
 - **Status:** Active. Owner's choice, 2026-12-12. Settles D-050's check-in.
+
+---
+
+## D-106 · 2026-12-14 · Durango's AQS gap: a temporary site ID; 8 days skipped; a quarter check (#305)
+
+- **The cause (read-only, AQS `monitors/bySite` and `monitors/byCounty`, AirNow's site list;
+  codes and dates only):** from 2025-12-22 Maricopa County filed Durango Complex's hours under a
+  second AQS site, "Temporary Durango Complex Site", `04-013-2601`. It is 0.05 km from
+  `04-013-9812`, with the same instrument (POC 3), method (182) and agency (0643), and was open
+  2025-12-22 to 2026-10-13. AQS has its hours from 2025-12-23 to 2026-10-12. AirNow kept
+  reporting the site under `04-013-9812` and lists no `04-013-2601`. No other site of ours has
+  a second ID: South Phoenix's 2025 gap (below) has no other POC, ID or parameter.
+- **The effect on the 2025 test labels (box 2; the stored download of 2026-11-18, the project's
+  18-hour rule; counts only, D-008):** 140 of 3,650 site-days have no AQS label.
+  - Durango Complex: 25 missing, 10 of them 2025-12-22 to 12-31, the move. Under the
+    temporary ID, 8 of the 9 days 12-23 to 12-31 are valid days; 12-22 has too few hours under
+    either ID.
+  - South Phoenix: 47 missing, 42 of them 2025-11-20 to 12-31. AQS still ends there today: an
+    outage, not a second ID.
+  - The rest: 0 to 34 per site, already in the report's `coverage_gap` months.
+- **Decision (owner's choice, 2026-12-14, the recommended option):** T27 scores a site-day only
+  where the site's own ID has an AQS label, as CV does (`cv.py`: a valid label). Durango's 8 days
+  under the temporary ID are **skipped**, not borrowed, and the write-up names them, with South
+  Phoenix's 42, as known gaps. The test's data path stays as built a week before the freeze.
+- **Why:** 8 days beside 3,510 labelled site-days (0.2 %), set now from counts, before any 2025
+  number is read. Borrowing would add an ID alias to the test's path for them.
+- **Alternatives (offered, not chosen):** borrow the 8 days from `04-013-2601` through a tested
+  alias (Durango from 2025-12-22 reads the temporary ID, POC 3 only).
+- **The check (box 3):** a new reference rule, `aqs_quarter_missing` (coverage gaps, warn, no row
+  excluded; `airwatch.validation.checks`): an AirNow-listed site with no AQS hours in a local
+  calendar quarter, from its first AQS hour on, that another site of its agency (AQS's monitoring
+  agency code, now read into `Monitor.agency_code`) has. A quarter no site of the agency has yet
+  is the posting lag, not a finding. On the real download it names Durango for 2026-Q1 to Q3,
+  and three older quarters (West Phoenix 2012-Q4, Tempe 2015-Q2 and Q3) that `coverage_gap`
+  already shows as months with no hours. `coverage_gap` judges final years only, so it couldn't
+  see 2026; this rule can.
+- **Facts:** clock checked 2026-12-14 19:42 UTC (13:42 CST). No test-period result has been read
+  (D-008): only label counts and dates.
+- **Status:** Active. Owner's choice, 2026-12-14. Refines D-054 (a new reference rule) and
+  explains D-104's Durango row. Applies D-008 (Frozen) unchanged: T27 scores labelled days.
 
 ---
 

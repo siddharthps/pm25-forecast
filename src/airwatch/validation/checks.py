@@ -33,6 +33,11 @@ With a `reference` (`airwatch.validation.reference`; the report only):
 | key reuse | `site_moved`: AQS, AirNow and our coordinates > 1 km apart | warn | - |
 | key reuse | `airnow_method_stale`: AQS's current instrument isn't `AIRNOW_METHOD`'s | warn | - |
 | dates | `outside_active_period`: an AQS hour outside its monitor's open dates | warn | excluded |
+| coverage gaps | `aqs_quarter_missing`: a quarter its agency posted, absent here | warn | - |
+
+`aqs_quarter_missing` (#305): an AirNow-listed site with no AQS hours in a local calendar
+quarter, from its first AQS hour on, that another site of its agency (AQS's monitoring agency
+code) has. A quarter none of the agency's sites has yet is AQS's posting lag, not a finding.
 
 AirNow rows carry no method: each is judged against its site's instrument (`AIRNOW_METHOD`),
 and a site without one is unverified. AQS units are checked when AQS is read
@@ -226,7 +231,7 @@ def run_checks(  # noqa: PLR0913  (each argument is one part of the run's contex
     ]
     if reference is not None:
         findings += _reference_rules(
-            reference, listed, today=run_at.astimezone(tz).date(), df=df, inactive=inactive
+            reference, listed, today=run_at.astimezone(tz).date(), df=df, inactive=inactive, tz=tz
         )
     if ingest_drops is not None:
         findings.extend(_airnow_ids(ingest_drops))
@@ -380,13 +385,14 @@ def _inactive_mask(df: pd.DataFrame, monitors: Sequence[Monitor], tz: ZoneInfo) 
     return out
 
 
-def _reference_rules(
+def _reference_rules(  # noqa: PLR0913  (the reference, and the run's context)
     reference: Reference,
     sites: tuple[str, ...],
     *,
     today: date,
     df: pd.DataFrame,
     inactive: pd.Series,
+    tz: ZoneInfo,
 ) -> list[Finding]:
     by_site: defaultdict[str, list[Monitor]] = defaultdict(list)
     for m in reference.monitors:
@@ -423,6 +429,7 @@ def _reference_rules(
             )
     n_inactive = int(inactive.sum())
     return [
+        _quarters_missing(reference, by_site, df=df[df["site_id"].isin(sites)], tz=tz),
         Finding(
             "wrong entity",
             "site_outside_city",
@@ -441,6 +448,43 @@ def _reference_rules(
             items=_hours_per_instrument(df[inactive]),
         ),
     ]
+
+
+def _quarters_missing(
+    reference: Reference,
+    by_site: Mapping[str, Sequence[Monitor]],
+    *,
+    df: pd.DataFrame,
+    tz: ZoneInfo,
+) -> Finding:
+    """Each AirNow-listed site's local quarters, from its first AQS hour, that another site of
+    its agency has in AQS and it hasn't. A quarter none of them has is the posting lag. A site
+    with two agencies names the lowest code among those that posted the quarter."""
+    aqs = df[df["source"] == "aqs"]
+    local = aqs["time_utc"].dt.tz_convert(tz)
+    index = local.dt.year * 4 + (local.dt.month - 1) // 3
+    quarters: dict[str, set[int]] = {
+        str(site): set(group) for site, group in index.groupby(aqs["site_id"])
+    }
+    agencies = {
+        site: {m.agency_code for m in by_site.get(site, ()) if m.agency_code} for site in quarters
+    }
+    items: list[Item] = []
+    for site in sorted(quarters):
+        if site not in reference.airnow_coords:
+            continue
+        first = min(quarters[site])
+        posted: defaultdict[int, set[str]] = defaultdict(set)
+        for peer, held in quarters.items():
+            for q in held:
+                posted[q] |= agencies[site] & agencies[peer]
+        for q in sorted(q for q, by in posted.items() if by):
+            if q >= first and q not in quarters[site]:
+                quarter = f"{q // 4}-Q{q % 4 + 1}"
+                items.append({"site_id": site, "quarter": quarter, "agency": min(posted[q])})
+    return Finding(
+        "coverage gaps", "aqs_quarter_missing", Severity.WARN, len(items), items=tuple(items)
+    )
 
 
 def _month_starts_utc(start: datetime, end: datetime, tz: ZoneInfo) -> list[datetime]:

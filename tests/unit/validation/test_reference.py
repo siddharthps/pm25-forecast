@@ -248,6 +248,11 @@ def test_an_aqs_monitor_row_without_coordinates_is_refused() -> None:
         parse_monitors([{**AQS_ROW, "latitude": None}])
 
 
+def test_an_aqs_monitor_row_with_a_blank_open_date_is_refused() -> None:
+    with pytest.raises(ValueError, match="no open_date"):
+        parse_monitors([{**AQS_ROW, "open_date": ""}])
+
+
 AIRNOW_TEXT = (
     "StationID|AQSID|FullAQSID|Parameter|MonitorType|SiteCode|SiteName|Status|AgencyID|"
     "AgencyName|EPARegion|Latitude|Longitude|Elevation|GMTOffset|CountryFIPS|CBSA_ID|"

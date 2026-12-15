@@ -27,7 +27,7 @@ def test_every_tracked_top_level_entry_is_copied() -> None:
         ["git", "ls-tree", "--name-only", "HEAD"],  # noqa: S607  (git from PATH, fixed arguments)
         cwd=ROOT,
         capture_output=True,
-        text=True,
+        encoding="utf-8",
         check=True,
     ).stdout.split()
     assert "src" in tracked
@@ -123,7 +123,10 @@ def test_a_dispatch_names_the_modules_and_empty_means_the_whole_list() -> None:
 def test_the_choice_reaches_the_job_only_through_an_environment_variable() -> None:
     """Pasted into a `run:` line, `${{ inputs.modules }}` would run as shell code."""
     (job,) = _workflow()["jobs"].values()
-    assert job["env"] == {"MUTMUT_MODULES": "${{ inputs.modules }}"}
+    assert job["env"] == {
+        "MUTMUT_MODULES": "${{ inputs.modules }}",
+        "PYTHONWARNDEFAULTENCODING": "1",
+    }
     assert "${{" not in run_lines(_workflow())
 
 

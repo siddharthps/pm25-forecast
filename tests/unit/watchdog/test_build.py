@@ -166,7 +166,7 @@ def test_the_real_build_is_reproducible_and_importable(tmp_path: Path) -> None:
     done = subprocess.run(
         [sys.executable, "-I", "-c", probe, str(unpacked)],
         capture_output=True,
-        text=True,
+        encoding="utf-8",
         check=True,
     )
     assert done.stdout.strip() == "ok"

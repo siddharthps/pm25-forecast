@@ -22,6 +22,9 @@ jobs:
     name: Lint, types, tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # PEP 597: a text open without an encoding fails the tests; read only at start (#322, D-108).
+    env:
+      PYTHONWARNDEFAULTENCODING: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -79,6 +82,9 @@ jobs:
     name: MLflow tests
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # PEP 597: a text open without an encoding fails the tests; read only at start (#322, D-108).
+    env:
+      PYTHONWARNDEFAULTENCODING: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -102,6 +108,9 @@ jobs:
     name: LSTM tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # PEP 597: a text open without an encoding fails the tests; read only at start (#322, D-108).
+    env:
+      PYTHONWARNDEFAULTENCODING: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -124,6 +133,9 @@ jobs:
     name: Evidently tests
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # PEP 597: a text open without an encoding fails the tests; read only at start (#322, D-108).
+    env:
+      PYTHONWARNDEFAULTENCODING: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -148,6 +160,9 @@ jobs:
     name: Browser tests
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # PEP 597: a text open without an encoding fails the tests; read only at start (#322, D-108).
+    env:
+      PYTHONWARNDEFAULTENCODING: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:

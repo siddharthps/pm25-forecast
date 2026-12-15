@@ -1,6 +1,7 @@
 """The data-quality report's command line (#335): `python -m airwatch.validation.report`.
 
 - With `--source all`, the run exits 1 if either source fails and 0 only when both pass.
+- A missing or unknown `--source` is refused (exit 2), so a run never checks nothing and passes.
 - `--source aqs` checks only the AQS history in the private bucket; `--source airnow` checks
   only one AirNow day and starts no AWS session.
 - The reference is fetched once, with the AQS credentials, and both checks get it.
@@ -180,3 +181,25 @@ def test_a_given_day_and_folder_win(
     assert calls.airnow[0][1] == date(2026, 12, 1)
     assert calls.aqs[0]["out_dir"] == tmp_path
     assert calls.airnow[0][2]["out_dir"] == tmp_path
+
+
+@pytest.mark.parametrize(
+    ("argv", "reason"),
+    [
+        pytest.param([], "the following arguments are required: --source", id="no-source"),
+        pytest.param(["--source", "every"], "invalid choice: 'every'", id="unknown-source"),
+    ],
+)
+def test_a_missing_or_unknown_source_is_refused(
+    run: tuple[Callable[..., Calls], FakeAws],
+    capsys: pytest.CaptureFixture[str],
+    argv: list[str],
+    reason: str,
+) -> None:
+    install, _ = run
+    calls = install()
+    with pytest.raises(SystemExit) as stopped:
+        report.main(argv)
+    assert stopped.value.code == 2
+    assert reason in capsys.readouterr().err
+    assert (calls.reference, calls.aqs, calls.airnow) == ([], [], [])

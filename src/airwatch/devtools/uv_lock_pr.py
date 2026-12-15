@@ -153,7 +153,7 @@ SUMMARY = {
 }
 
 
-def main() -> int:  # pragma: no cover  (holds a rule: issue 335)
+def main() -> int:
     try:
         outcome = open_pr(_real_run, os.environ.get("APP_SLUG", ""))
     except StepFailedError as exc:

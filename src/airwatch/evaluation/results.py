@@ -284,7 +284,7 @@ def write(built: Built, out_dir: Path = RESULTS_DIR, *, key: TestRead | None = N
     return paths
 
 
-def main() -> int:  # pragma: no cover  (holds a rule: issue 335)
+def main() -> int:
     configure()
     try:
         paths = write(build())

@@ -5812,3 +5812,41 @@ The midday entry's Next 1 to 3 and 5 stand; its Next 4 is #301.
 2. **About 12-16:** the TCN's first rolling point on the page.
 3. **#314** when there's room: a fill-in, small.
 4. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.
+
+## 2026-12-14 night: a mutmut audit; #316 and #317 filed (CST, 19:20 to 19:45)
+
+- **Start:** the owner's question before #314: are there more mutmut survivors written off, and
+  modules never mutated? The facts from `pyproject.toml`, the journal and GitHub run
+  48406825579's log (the 2026-12-09 whole-list run, read for survivor names only).
+
+### Done
+
+- **The mutation list:** 58 of `src/`'s 79 modules. Of the 21 left out, most are wrappers,
+  one-off downloaders or reports (D-059's "I/O wiring"); `aqi.py`, `docs_macros.py`,
+  `observations/sites.py` and a few more shape public output and were never added, by no
+  decision.
+- **The whole-list run's 542 survivors** (13,594 mutants, 50 modules): most match a task's
+  explanation (`history` 22, `build` 20, `checks` 59, `handler` 33); `sequence`, T22's four,
+  `run_cv` and `baselines` are near but not reconciled; `cams.py`'s 67 have no per-mutant record.
+- **Its 1,514 `no tests`:** the `main()`s 1,364, the real-service functions 127
+  (`forecast/job`'s since covered by #240), `final_fit._fold_mae` 14, and 9 log lines the
+  grouping didn't parse.
+- **Filed** (owner's OK, fill-in, D-050): **#316** (reconcile the 542 by name, `cams.py` first)
+  and **#317** (a D-entry on which public-output modules join `only_mutate`, then their run).
+- **Records:** `tasks/todo.md` rows for #316 and #317.
+
+### Traps found
+
+- **"Not sorted" outlives its session:** the whole-list run's survivors were never compared with
+  the per-task explanations, and the records gave no issue for it. A run left unsorted gets an
+  issue the same day.
+- **A survivor count proves nothing across runs:** kill counts flake by a few (#143), so "71
+  against 63" needs the names compared, not the totals.
+
+### Next
+
+1. **#314** now (the owner's choice), on its own branch.
+2. **From 2026-12-18:** #160 with xdist 3.9.0 (the evening entry's Next 1).
+3. **About 12-16:** the TCN's first rolling point on the page.
+4. #316 and #317 when there's room; #317's D-entry before any of its runs.
+5. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.

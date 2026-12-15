@@ -135,6 +135,7 @@ line** (2026-12-16) · **D: Complete**.
 | [#321](https://github.com/siddharthps/pm25-forecast/issues/321) | aqi: WCAG 2.2's luminance cut (0.04045 for 0.03928), no change to any colour (accessibility, fill-in; low priority) | #317's `aqi` triage, 2026-12-14 | - |
 | [#322](https://github.com/siddharthps/pm25-forecast/issues/322) | Guard against reads without an encoding: `PYTHONWARNDEFAULTENCODING` in CI and mutmut (fill-in; D-108; PR #330) | #317's `docs_check` triage, 2026-12-14 | - |
 | [#325](https://github.com/siddharthps/pm25-forecast/issues/325) | `fetch_response` with `attempts < 1` makes no request and hits its "unreachable" line (bug; low priority; PR #328) | #317's `metadata` triage, 2026-12-15 | - |
+| [#332](https://github.com/siddharthps/pm25-forecast/issues/332) | Set `PYTHONWARNDEFAULTENCODING` automatically inside the project: a PowerShell profile hook (fill-in; D-109) | The owner's ask after #322, 2026-12-15 | - |
 
 The **State** column is a snapshot. GitHub is the source of truth, and this column is not kept in
 sync.

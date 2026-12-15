@@ -6446,9 +6446,11 @@ The midday entry's Next 1 to 3 and 5 stand; its Next 4 is #301.
 
 ### Next
 
-1. **#338: PR #343 merged** (squash `b78a879`, 8 checks green); its met boxes ticked. It
-   stays open on its one unmet box, the optional upstream report to joblib/loky: the
-   owner's call (report it, or drop the box and close).
+1. **#338 closed:** PR #343 merged (squash `b78a879`, 8 checks green); at the owner's go the
+   upstream report was filed as joblib/loky#694 (all four bare opens on loky's `master`,
+   the three cgroup reads and `/proc/cpuinfo`, each raising `EncodingWarning` in WSL with
+   loky 3.7.0 and `master` d749ac8bda; none reported before); all five boxes ticked. D-108's
+   tenth filter can go once a joblib release vendors loky's fix.
 2. **#342** (the `mutants/` folder in WSL's suite): filed, a fill-in.
 3. **Wed 12-16, the cut line;** then T27 and T28 (12-17 to 12-23).
 4. **Fill-ins:** #316 (`cams.py` first), #342, #160 from 12-18.

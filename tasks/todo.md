@@ -137,7 +137,7 @@ line** (2026-12-16) · **D: Complete**.
 | [#325](https://github.com/siddharthps/pm25-forecast/issues/325) | `fetch_response` with `attempts < 1` makes no request and hits its "unreachable" line (bug; low priority; PR #328) | #317's `metadata` triage, 2026-12-15 | - |
 | [#332](https://github.com/siddharthps/pm25-forecast/issues/332) | Set `PYTHONWARNDEFAULTENCODING` automatically inside the project: a PowerShell profile hook (fill-in; D-109) | The owner's ask after #322, 2026-12-15 | - |
 | [#335](https://github.com/siddharthps/pm25-forecast/issues/335) | Test the safety rules inside `main()` and the real-service builders (dry-run defaults, exit codes, private/public buckets) (fill-in, D-050; D-110; merged #337 and #340, closed 2026-12-15) | #316's scope, explained to the owner, 2026-12-15 | - |
-| [#338](https://github.com/siddharthps/pm25-forecast/issues/338) | mutmut's WSL fallback stops at its stats pass: loky's cgroup read raises `EncodingWarning` (fill-in; D-108; merged #343, 2026-12-15; open for the optional upstream report, the owner's call) | #335 part 1's WSL run, 2026-12-15 | - |
+| [#338](https://github.com/siddharthps/pm25-forecast/issues/338) | mutmut's WSL fallback stops at its stats pass: loky's cgroup read raises `EncodingWarning` (fill-in; D-108; merged #343; reported upstream as joblib/loky#694; closed 2026-12-15) | #335 part 1's WSL run, 2026-12-15 | - |
 | [#342](https://github.com/siddharthps/pm25-forecast/issues/342) | WSL suite after a mutmut run: three disk-walking tests fail on mutmut's `mutants/` folder (fill-in, D-050; D-048, D-029) | #338's WSL baseline, 2026-12-15 | - |
 
 The **State** column is a snapshot. GitHub is the source of truth, and this column is not kept in

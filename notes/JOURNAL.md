@@ -6524,9 +6524,10 @@ The midday entry's Next 1 to 3 and 5 stand; its Next 4 is #301.
 
 ### Next
 
-1. **#316 part 1's PR** (Refs #316, from `316-cams-survivors`) at the owner's go; #316 stays
-   open. Its box "`weather/cams.py` has a per-mutant record" is met once this entry merges;
-   "each new test shown to fail under its mutant" holds for part 1 only.
+1. **#316 part 1 merged:** PR #346 (squash `430176a`, 8 checks green, the owner's go); #316
+   stays open. Its box "`weather/cams.py` has a per-mutant record" is met when this entry
+   merges, and is ticked then; "each new test shown to fail under its mutant" holds for part 1
+   only, so it stays unticked.
 2. **#316's other modules** (`sequence`, T22's four, `run_cv`, `baselines`), each its own
    session; the owner's call on pinning the retry defaults (above).
 3. **Wed 12-16, the cut line;** then T27 and T28 (12-17 to 12-23).

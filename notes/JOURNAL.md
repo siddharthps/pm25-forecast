@@ -6110,3 +6110,63 @@ The midday entry's Next 1 to 3 and 5 stand; its Next 4 is #301.
 3. **About 12-16:** the TCN's first rolling point on the page.
 4. **From 2026-12-18:** #160 with xdist 3.9.0.
 5. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.
+
+## 2026-12-15 midday: #322, the encoding guard (CST, 10:40 to 11:00)
+
+- **Start:** the late-morning entry's Next 2, the owner's order: #322 first, then #321 and
+  #316. A new session, on a new branch from `main`.
+
+### Done
+
+- **#322** (PR #330, `Refs #322`; `e437f0e`, `5102728`, `7f0f839`, `264f482`; D-108):
+  - **Owner's choices:** `validation/report` joins the mutmut run (box edited: `save_report` 28,
+    30, 45, 47 expected killed; checked first in WSL's mutated copy, where 28 and 30, explained
+    on 12-15 as "the JSON is ASCII", are the JSON file's `encoding=None` and dropped keyword); a
+    run without the flag is refused before any test, the flag set per command (DEVELOPMENT.md),
+    never for the whole PC.
+  - **Check first:** `tests/unit/test_encoding_guard.py`, red against a stub plugin with and
+    without the variable; then `tests/encoding_guard.py` (a `UsageError` in `pytest_configure`),
+    the flag at job level in CI's five pytest jobs and `mutmut.yml`, the prefix on every
+    DEVELOPMENT.md pytest line and the `delete-comment` skill's.
+  - **Third-party sources,** found by the core suite and all four marker jobs run with the flag
+    and `-W default::EncodingWarning`: nine ignored by message, category and module, pinned in
+    `test_warning_filters.py`. Ours fixed: nine text reads, eight `subprocess(text=True)` (one
+    in `src/`, `devtools/uv_lock_pr.py`) and one `read_text()`.
+  - **Planted and restored:** `encoding=None` in `docs_check`'s page read and a dropped
+    `encoding` in `save_report`'s Markdown write each failed on `EncodingWarning`; a CI job
+    without the flag, a DEVELOPMENT.md line without the prefix and an ignore with no module each
+    failed their test. The core suite with the flag: 2,411 passed; without it, one line naming
+    the variable. Each marker job passed with it.
+  - **mutmut on GitHub** (run 49594482512, about 5 min): the nine `encoding=None` and
+    dropped-`encoding` mutants killed (`docs_macros` 3, `docs_check` `check` 3 and 22,
+    `save_report` 28, 30, 45, 47). Left: the seven `"UTF-8"` ones (equivalent), `_line_3` and
+    `load_aqs_bulk_27` (explained before), and `validate_aqs_bulk_43` "suspicious": planted here,
+    three tests fail on its `TypeError` in 4.3 s, twice; killed on 12-15's run; a slow runner,
+    not a gap.
+  - **After the owner's ask to prefix SPEC.md's commands:** `uv run mutmut run` starts pytest,
+    so the refusal would stop a WSL mutmut run without the flag. DEVELOPMENT.md's WSL block now
+    exports it, SPEC.md's four commands carry it, and the docs test covers `mutmut run` lines
+    and SPEC.md (red first on both files). Local mentions in `pyproject.toml` and three test
+    docstrings updated; the suite on the branch: 2,412 passed.
+
+### Traps found
+
+- **An encoding search must include `subprocess(text=True)`:** it decodes the child's output in
+  the locale's encoding. The issue's search, by `open` and `read_text`, found none in `src/`;
+  the flag found one.
+- **An ignore's module is where the warning is reported,** not where the file is opened:
+  botocore's goes through `configparser` but names `botocore.configloader`. Read each source
+  before writing its filter.
+- **The flag also reports `locale.getpreferredencoding()`,** with another message (torch on
+  Windows, `regex`).
+- **A guard on the test run binds every tool that starts pytest:** mutmut too. Search the docs
+  for each such command, not only `pytest`.
+
+### Next
+
+1. **PR #330 and this records PR:** merged when green (the owner's ask); then #322's boxes
+   checked, ticked and the issue closed.
+2. **#321 (XS, low), then #316.**
+3. **About 12-16:** the TCN's first rolling point on the page.
+4. **From 2026-12-18:** #160 with xdist 3.9.0.
+5. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.

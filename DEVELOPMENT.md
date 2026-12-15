@@ -161,6 +161,13 @@ On 2026-12-15 UTC, #317's nine new modules (D-107; about 1,826 mutants, 125 of t
 On 2026-12-15 UTC, #322's three (`docs_macros.py`, `devtools/docs_check.py`,
 `validation/report.py`; 125 of them `main()`'s `no tests`) about 5 min on GitHub, with
 `PYTHONWARNDEFAULTENCODING=1` (D-108).
+On 2026-12-15 UTC, #335's part 1 six (`run`, `backfill`, `drift_reference`, `drill`,
+`drift_job`, `registry`) about 18 min, then 12 min; part 2's four (`report`, `results`,
+`final_fit`, `watchdog/handler.py`) 26 min, then 27 min, on GitHub.
+mutmut's stats pass runs the whole suite in one process, unlike xdist's by-file split: a test
+that stands in for a module must set it as the package's attribute too, since
+`from airwatch.training import tracking` reads that before `sys.modules` (#335). After
+changing tests, run `pytest -n 0` once before a mutmut run.
 A fixture shared by several tests (`scope="module"`) credits only the first test using it, so mutmut
 runs no other test on its mutants: keep fixtures per test in mutated modules' tests. A module
 fixture that runs none of the mutated code is safe: the watchdog tests' moto inbox (#245) left the

@@ -5929,3 +5929,71 @@ The midday entry's Next 1 to 3 and 5 stand; its Next 4 is #301.
 3. **About 12-16:** the TCN's first rolling point on the page.
 4. #316 when there's room.
 5. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.
+
+## 2026-12-14 close: #317's triage, four modules; #321 and #322 filed (CST, 21:30 to 21:55)
+
+- **Start:** the late entry's Next 1, #317's triage, in the journal's order, on the owner's go
+  module by module. The owner chose to stop after four modules and asked for the PR and its
+  merge when green.
+
+### Done
+
+- **#317** (PR #323, `Refs #317`): each kill below shown by planting the mutant in the source,
+  running the module's test file and restoring it (scratch scripts, nothing planted committed).
+  - **`aqi`** (16; `c28c1dc`): 10 killed. `round_index` 3, 5: the old test's 125.5 goes to 126
+    under half-to-even too (126 is even); new cases 50.5, 0.5, 2.5, 100.5. `_luminance` 3, 4,
+    6, 7, 11, 15, 18, 23: WCAG's fixed points (white 1, black 0, each primary its coefficient,
+    `#808080` 0.2158605, `#050505` on the linear part). Explained: `round_index_9`
+    (`quantize(Decimal(2))`, only the exponent 0 counts); `aqi_category` 4, 5, 6 (the
+    unreachable line, `# pragma: no cover`); `_luminance_8` (`<=` to `<` at 0.03928: no integer
+    channel has `v / 255 == 0.03928`, it would need 10.0164); `text_color_16` (`>=` to `>`: only
+    the six fixed colours reach it, the closest red at 5.25 against 4.00).
+  - **`observations/aqs`** (26; `17a14bd`): 20 killed. `parse_sample_rows` 28 to 31 (`source`
+    never checked), 54, 57, 81, 84 (without `format=`, pandas reads `07/04/2024` month-first,
+    silently), 96 (the equality edge: the 00:00 UTC hour after the change day), 100 (the exact
+    message); `daily_means` 62, 63 (a stray `index` column); `fetch_site_year` 36, 38 (no
+    `Header` raised `TypeError`), 54 (the message), 57, 59 (`Success` without `Data` gave
+    `None`), and 32, 34, 45, expected equivalent but killed by the message's `status ''`.
+    Explained: 25, 27 (the dict is already in schema order, and a test pins the order);
+    `daily_means` 8, 10, 21, 38 (`as_index=None` is falsy; with `True` the next group-by finds
+    the keys by index level name: the same frame).
+  - **`devtools/docs_check`** (14; `723c460`): 10 killed. `_line_9` (a page opening with a blank
+    line), `check_page_16` and `check_16` (`index.md`'s own cap lost through `check()`),
+    `check_page_22` (a page exactly at its cap), `main` 2, 3 (help text), 6, 9 (the default
+    folder), 16 (the printed line). Explained: `_line_3` (`count` from `None` is from 0) and
+    `check` 3, 6, 22, 24 (encoding, below).
+  - **`docs_macros`** (6): all `encoding=`. `"UTF-8"` is equivalent everywhere (codec names
+    ignore case); `encoding=None` only on a UTF-8 locale.
+  - **Tally:** 62 survivors, 40 killed, 22 explained.
+- **#321 filed** (owner's ask): WCAG 2.2's cut is 0.04045; W3C's glossary file
+  (`w3c/wcag`, `guidelines/terms/20/relative-luminance.html`) says verbatim it was 0.03928
+  before May 2021 with "no practical effect". No integer channel falls between the two cuts, so
+  no colour changes. D-036 names no WCAG version.
+- **#322 filed** (owner's ask): `PYTHONWARNDEFAULTENCODING=1` in CI and `mutmut.yml`, with the
+  suite's `filterwarnings = ["error", …]`, fails any read without an encoding. Checked: with
+  the variable and `-W error::EncodingWarning`, `encoding=None` raises and `"utf-8"` passes;
+  without it, no warning.
+
+### Traps found
+
+- **WSL's uv (0.11.28) is below the floor (0.13.9):** every `uv` there needs
+  `uvx --from uv==0.13.9`, as DEVELOPMENT.md says. `uv self update` in WSL would end it.
+- **"Equivalent" can be platform-bound:** `encoding=None` reads UTF-8 on Linux
+  (`locale.getencoding()` in `~/pm25-mut`) and cp1252 here. Planted on Windows,
+  `docs_check`'s page read was killed by the real docs' `µg/m³`; mutmut, Linux only, never can.
+- **Ruff's `PLW1514` does nothing without preview:** selecting it prints a warning and checks
+  nothing, so it is no guard for #322.
+- **A half-up rounding test needs a half above an even number:** 125.5 rounds to 126 under
+  both rules; 50.5 tells them apart.
+
+### Next
+
+1. **#317's other three** (a fresh session): `weather/openmeteo` (59), `observations/metadata`
+   (28), `validation/report` (78), then the zone gap (`validate_airnow_day__mutmut_4`, a test
+   moving the process zone with `tests/process_zone.py`), and DEVELOPMENT.md's timing line
+   (GitHub 22 min, WSL 15 min). On a new branch from `main` after #323's merge. Diffs from WSL
+   `~/pm25-mut` (its `mutants/` kept; no other mutmut run there first).
+2. **From 2026-12-18:** #160 with xdist 3.9.0.
+3. **About 12-16:** the TCN's first rolling point on the page.
+4. #322 (S), #321 (XS, low), #316 when there's room.
+5. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.

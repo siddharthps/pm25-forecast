@@ -5,6 +5,7 @@ A top-level entry missing from `also_copy` breaks mutmut's clean run, and every 
 "not checked".
 """
 
+import ast
 import subprocess
 import tomllib
 from pathlib import Path
@@ -39,6 +40,41 @@ def test_it_mutates_only_listed_source_files() -> None:
     assert config["source_paths"] == ["src/"]
     for path in config["only_mutate"]:
         assert (ROOT / path).is_file(), path
+
+
+def _not_mutated() -> dict[str, str]:
+    pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    table: dict[str, str] = pyproject["tool"]["airwatch"]["not_mutated"]
+    return table
+
+
+def _modules() -> set[str]:
+    return {
+        path.relative_to(ROOT).as_posix()
+        for path in (ROOT / "src").rglob("*.py")
+        if path.name != "__init__.py"
+    }
+
+
+def test_every_source_module_is_mutated_or_left_out_with_a_reason() -> None:
+    """D-107: a module no decision placed fails here, as the 21 unplaced before #317 would."""
+    listed, left_out = set(_mutmut()["only_mutate"]), set(_not_mutated())
+    assert not listed & left_out
+    assert sorted(_modules() - listed - left_out) == []
+    assert sorted(left_out - _modules()) == []
+
+
+def test_each_module_left_out_names_its_reason() -> None:
+    for path, reason in _not_mutated().items():
+        assert len(reason.split()) >= 3, path
+
+
+def test_package_files_hold_no_function_or_class() -> None:
+    """The fence skips `__init__.py`; a function or class there would escape it."""
+    for path in (ROOT / "src").rglob("__init__.py"):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        defs = [n for n in tree.body if isinstance(n, ast.FunctionDef | ast.ClassDef)]
+        assert defs == [], path
 
 
 OPT_IN = {"live", "browser"}

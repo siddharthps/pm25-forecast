@@ -305,7 +305,7 @@ def failure_line(target: date, exc: BaseException) -> str:
     return f"{line}: {exc}" if isinstance(exc, ReportableError) else line
 
 
-def main(argv: Sequence[str] | None = None) -> int:  # pragma: no cover  (real edges only)
+def main(argv: Sequence[str] | None = None) -> int:
     import boto3  # noqa: PLC0415
     import httpx  # noqa: PLC0415
 

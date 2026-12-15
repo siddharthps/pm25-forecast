@@ -56,7 +56,7 @@ def write(store: Store, *, run_day: date, written_at: datetime, apply: bool) -> 
     return DrillOutcome(target, body, exists=True, written=written)
 
 
-def _real_store(settings: Settings) -> Store:  # pragma: no cover  (real AWS only)
+def _real_store(settings: Settings) -> Store:
     import boto3  # noqa: PLC0415
 
     from airwatch.storage import S3Store  # noqa: PLC0415
@@ -65,7 +65,7 @@ def _real_store(settings: Settings) -> Store:  # pragma: no cover  (real AWS onl
     return S3Store(session.client("s3"), settings.data_bucket)
 
 
-def main(argv: Sequence[str] | None = None) -> int:  # pragma: no cover  (real edges only)
+def main(argv: Sequence[str] | None = None) -> int:
     from airwatch.config import get_settings  # noqa: PLC0415
     from airwatch.logutil import configure  # noqa: PLC0415
 

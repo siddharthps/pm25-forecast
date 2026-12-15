@@ -125,7 +125,7 @@ def backup_tracking(store: Store, db_path: Path, *, apply: bool) -> str:
     return BACKUP_KEY
 
 
-def main(argv: Sequence[str] | None = None) -> int:  # pragma: no cover  (real edges only)
+def main(argv: Sequence[str] | None = None) -> int:
     import boto3  # noqa: PLC0415
 
     from airwatch.config import get_settings  # noqa: PLC0415

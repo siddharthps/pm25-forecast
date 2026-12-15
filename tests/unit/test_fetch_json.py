@@ -149,3 +149,23 @@ def test_the_wait_given_is_the_wait_used(sleeps: list[float]) -> None:
     client, _ = client_from([503, 503, 200])
     assert fetch_json(client, URL, SECRET, backoff_s=0.25) == {"Data": ["ok"]}
     assert sleeps == [0.25, 0.5]
+
+
+@pytest.mark.parametrize("fetch", [fetch_json, fetch_response])
+@pytest.mark.parametrize("attempts", [0, -1])
+def test_fewer_than_one_attempt_is_refused_before_any_request(
+    fetch: Callable[..., object], attempts: int
+) -> None:
+    client, seen = client_from([200])
+    with pytest.raises(ValueError, match=rf"^attempts must be at least 1, got {attempts}$"):
+        fetch(client, URL, SECRET, attempts=attempts, backoff_s=0)
+    assert seen == []
+
+
+def test_one_attempt_is_allowed_and_never_retried() -> None:
+    client, seen = client_from([503, 200])
+    with pytest.raises(
+        FetchError, match=r"^request failed after 1 attempt\(s\): HTTPStatusError, 503$"
+    ):
+        fetch_json(client, URL, SECRET, attempts=1, backoff_s=0)
+    assert len(seen) == 1

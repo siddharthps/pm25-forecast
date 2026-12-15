@@ -19,8 +19,10 @@ from tests.repo_config import ROOT, workflow
 
 COMMAND_DOCS = [
     ROOT / "DEVELOPMENT.md",
+    ROOT / "notes" / "SPEC.md",
     ROOT / ".claude" / "skills" / "delete-comment" / "SKILL.md",
 ]
+RUNS_PYTEST = re.compile(r"uv run (pytest|mutmut run)\b")
 
 
 def test_this_run_has_the_flag_on() -> None:
@@ -72,8 +74,17 @@ def test_every_job_running_pytest_or_mutmut_sets_the_flag(name: str) -> None:
 
 
 @pytest.mark.parametrize("path", COMMAND_DOCS, ids=lambda p: p.name)
-def test_every_documented_pytest_command_sets_the_flag(path: Path) -> None:
-    lines = [ln for ln in path.read_text(encoding="utf-8").splitlines() if "uv run pytest" in ln]
-    assert lines, f"guards the guard: {path.name} must give a pytest command"
-    for line in lines:
-        assert re.match(rf"\s*(\S+=\S+ )*{ENV}=1 uv run pytest", line), line
+def test_every_documented_command_running_pytest_sets_the_flag(path: Path) -> None:
+    """`mutmut run` starts pytest too. A line passes with the flag before its command, or after
+    an `export` of it earlier in the same code block."""
+    checked, exported = 0, False
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.lstrip().startswith("```"):
+            exported = False
+        elif line.strip() == f"export {ENV}=1":
+            exported = True
+        elif RUNS_PYTEST.search(line):
+            checked += 1
+            prefixed = re.match(rf"\s*(\S+=\S+ )*{ENV}=1 uv run (pytest|mutmut run)\b", line)
+            assert exported or prefixed, line
+    assert checked, f"guards the guard: {path.name} must give a command that runs pytest"

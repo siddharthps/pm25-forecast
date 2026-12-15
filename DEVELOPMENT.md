@@ -88,11 +88,13 @@ with `uvx --from uv==<floor>`.
 
 ```bash
 export MUTMUT_MODULES="src/airwatch/a.py src/airwatch/b.py"  # in WSL, the modules a change touched
+export PYTHONWARNDEFAULTENCODING=1
 uv sync --frozen && uv run python -m airwatch.devtools.mutmut_select patterns > /tmp/patterns.txt && mapfile -t patterns < /tmp/patterns.txt && uv run mutmut run "${patterns[@]}"  # a refused path stops it here; no patterns: the whole list
 uv run mutmut results | uv run python -m airwatch.devtools.mutmut_select filter  # the chosen modules' mutants not killed; `uv run mutmut show <name>` for one
 ```
 
-Each survivor is killed by a new test or explained in the journal. Run it after changing a
+mutmut runs pytest, so it needs `PYTHONWARNDEFAULTENCODING=1` too (D-108); `mutmut.yml` sets
+it. Each survivor is killed by a new test or explained in the journal. Run it after changing a
 mutated module, before its merge.
 
 Timed in WSL (12 CPUs, 2026-11-24): `validation/checks.py` alone takes about 14 min (1,111 mutants),

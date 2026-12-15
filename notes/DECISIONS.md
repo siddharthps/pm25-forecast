@@ -4228,7 +4228,9 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   the flag is a usage error before any test (`tests/encoding_guard.py`, loaded by
   `tests/conftest.py`), as a bad `SUITE_BUDGET_S` is (D-046). Locally the flag goes before each
   command, as DEVELOPMENT.md's pytest lines give it (PowerShell: set it for the session). It is
-  never set for the whole PC.
+  never set for the whole PC. `mutmut run` starts pytest, so WSL's mutmut block exports it and
+  SPEC.md's commands carry it; the test checks every such line in DEVELOPMENT.md, SPEC.md and
+  the `delete-comment` skill (owner's ask, 2026-12-15).
 - **Decision 3 (owner's choice, 2026-12-15, the recommended option of two):** #322's mutmut
   run covers `validation/report` with `docs_macros` and `devtools/docs_check`. The four
   `save_report` mutants above are expected killed; `"UTF-8"` (34, 51) stays equivalent.

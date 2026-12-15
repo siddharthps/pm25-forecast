@@ -6291,7 +6291,22 @@ The midday entry's Next 1 to 3 and 5 stand; its Next 4 is #301.
   `def` line, `(holds a rule: issue <n>)` while a test is owed. `test_untested_reasons.py`
   checks it; it failed first on part 1's commit, naming the 16 functions still marked.
   Every remaining pragma now says why.
-- **mutmut on GitHub** (run 49614174355, the six modules): MUTMUT_PENDING.
+- **mutmut on GitHub** (run 49614174355, the six modules, about 18 min): 97 survivors, 77 of
+  them in the tested `main()`s (the other 20 in functions this PR leaves alone, and added tests
+  can't make a survivor). Their diffs came from WSL's `mutmut show` (same source, same mutmut;
+  see the trap below). Sorted:
+  - **17 killed by new tests:** `registry`'s `required=True` on the subcommand,
+    `--model-file`, `--method` and `--run-id` (`None`, removed or `False`, three each: a promote
+    would run on without the argument, past the AWS session), refused now with exit 2 and no
+    session; `run.py`'s clean-run line (104, 105, 109) and `drift_reference --record`'s line
+    (57, 64), pinned. Each planted in memory with mutmut's own change and caught.
+  - **58 explained, help text:** `description=` and each `help=` set to `None`, dropped, or
+    recased or wrapped in `XX`, in all six; only `--help` changes (D-048's unpinned text).
+  - **2 equivalent:** `drift_reference` 55 (`"utf-8"` to `"UTF-8"`, the same codec, as #221
+    found) and `backfill` 76 (`log.info("%s", line)` to `log.info(line)`; the summary holds
+    no `%`).
+  Rerun after the new tests (run 49620597009, 12 min): 80 survivors, exactly the 97 less
+  the 17; the 60 left in the `main()`s are the explained ones, no new one.
 
 ### Traps found
 
@@ -6300,13 +6315,19 @@ The midday entry's Next 1 to 3 and 5 stand; its Next 4 is #301.
 - **A comment-only change to `watchdog/handler.py` changes the Lambda zip:** Terraform hashes
   the built zip, so the next `watchdog.build` and `terraform apply` redeploys it, same
   behaviour.
+- **mutmut in WSL stops at its stats run under D-108:** joblib's `loky` reads
+  `/sys/fs/cgroup/cpu.max` without an encoding, which WSL has and GitHub's runner doesn't, so
+  `test_the_forest_learns_from_the_numeric_inputs` fails and every mutant stays "not checked".
+  The filter list has no entry for `joblib.externals.loky`. Its mutants are still generated,
+  so `mutmut show` works; the fallback's run doesn't. Proposed as its own issue.
 - **A recorder can guard a hard-coded default:** a call with no flags must record
   `publish is False`, so a later flag defaulting to on fails it (planted and caught).
 
 ### Next
 
 1. **#335 part 1's PR,** at the owner's ask, once mutmut is read.
-2. **#335 part 2:** items 9 to 13 (exit codes, the watchdog's senders); then #335 closes.
-3. **Wed 12-16, the cut line;** then T27 and T28 (12-17 to 12-23).
-4. **Fill-ins after #335:** #316 (`cams.py` first), #160 from 12-18.
-5. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.
+2. **A new issue (at the owner's go):** the `loky` `EncodingWarning` filter, so WSL's mutmut runs.
+3. **#335 part 2:** items 9 to 13 (exit codes, the watchdog's senders); then #335 closes.
+4. **Wed 12-16, the cut line;** then T27 and T28 (12-17 to 12-23).
+5. **Fill-ins after #335:** #316 (`cams.py` first), #160 from 12-18.
+6. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.

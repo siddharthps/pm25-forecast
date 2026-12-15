@@ -6118,7 +6118,7 @@ The midday entry's Next 1 to 3 and 5 stand; its Next 4 is #301.
 
 ### Done
 
-- **#322** (branch `322-encoding-guard`, `e437f0e`, `5102728`; D-108):
+- **#322** (PR #330, `Refs #322`; `e437f0e`, `5102728`, `7f0f839`, `264f482`; D-108):
   - **Owner's choices:** `validation/report` joins the mutmut run (box edited: `save_report` 28,
     30, 45, 47 expected killed; checked first in WSL's mutated copy, where 28 and 30, explained
     on 12-15 as "the JSON is ASCII", are the JSON file's `encoding=None` and dropped keyword); a
@@ -6143,6 +6143,11 @@ The midday entry's Next 1 to 3 and 5 stand; its Next 4 is #301.
     `load_aqs_bulk_27` (explained before), and `validate_aqs_bulk_43` "suspicious": planted here,
     three tests fail on its `TypeError` in 4.3 s, twice; killed on 12-15's run; a slow runner,
     not a gap.
+  - **After the owner's ask to prefix SPEC.md's commands:** `uv run mutmut run` starts pytest,
+    so the refusal would stop a WSL mutmut run without the flag. DEVELOPMENT.md's WSL block now
+    exports it, SPEC.md's four commands carry it, and the docs test covers `mutmut run` lines
+    and SPEC.md (red first on both files). Local mentions in `pyproject.toml` and three test
+    docstrings updated; the suite on the branch: 2,412 passed.
 
 ### Traps found
 
@@ -6154,10 +6159,13 @@ The midday entry's Next 1 to 3 and 5 stand; its Next 4 is #301.
   before writing its filter.
 - **The flag also reports `locale.getpreferredencoding()`,** with another message (torch on
   Windows, `regex`).
+- **A guard on the test run binds every tool that starts pytest:** mutmut too. Search the docs
+  for each such command, not only `pytest`.
 
 ### Next
 
-1. **#322's PR:** at the owner's go; then this records PR. Merge, tick and close as usual.
+1. **PR #330 and this records PR:** merged when green (the owner's ask); then #322's boxes
+   checked, ticked and the issue closed.
 2. **#321 (XS, low), then #316.**
 3. **About 12-16:** the TCN's first rolling point on the page.
 4. **From 2026-12-18:** #160 with xdist 3.9.0.

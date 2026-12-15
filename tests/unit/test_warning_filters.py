@@ -8,9 +8,9 @@ Six more come from Evidently's dependencies on pandas 3.1, numpy 2 and litestar 
 each is ignored only for the third-party module raising it, so the same warning raised from our
 own code is still an error, as every warning is in this suite.
 
-Nine come from PEP 597's flag (#322, D-108): other people's text opens without an encoding,
-and their calls to `locale.getpreferredencoding()`, each ignored for its module only, so our
-own `EncodingWarning` still fails (tests/unit/test_encoding_guard.py).
+Ten come from PEP 597's flag (#322, D-108; loky's cgroup read added by #338): other people's
+text opens without an encoding, and their calls to `locale.getpreferredencoding()`, each ignored
+for its module only, so our own `EncodingWarning` still fails (tests/unit/test_encoding_guard.py).
 """
 
 import importlib.metadata
@@ -40,6 +40,7 @@ LOCALE = "ignore:UTF-8 Mode affects locale.getpreferredencoding:EncodingWarning:
 ENCODING_IGNORED = [
     OPEN + "axe_playwright_python\\.base",
     OPEN + "botocore\\.configloader",
+    OPEN + "joblib\\.externals\\.loky\\.backend\\.context",
     OPEN + "matplotlib\\.font_manager",
     OPEN + "nltk\\.pathsec",
     OPEN + "prefect\\.logging\\.configuration",

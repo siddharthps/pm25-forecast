@@ -233,10 +233,12 @@ filterwarnings = [
     "ignore:Use of deprecated class 'DependencyKwarg':DeprecationWarning:litestar\\.",
     # Raised while Python compiles the file, so its module is the file's path, not a name.
     "ignore:invalid escape sequence:SyntaxWarning:.*[\\\\/]evidently[\\\\/]descriptors[\\\\/]text_match",
-    # PEP 597's flag (#322, D-108): other people's text opens without an encoding, and their
-    # calls to locale.getpreferredencoding(), each by its module, so ours still fail.
+    # PEP 597's flag (#322, D-108; loky's cgroup read, #338): other people's text opens without
+    # an encoding, and their calls to locale.getpreferredencoding(), each by its module, so ours
+    # still fail.
     "ignore:'encoding' argument not specified:EncodingWarning:axe_playwright_python\\.base",
     "ignore:'encoding' argument not specified:EncodingWarning:botocore\\.configloader",
+    "ignore:'encoding' argument not specified:EncodingWarning:joblib\\.externals\\.loky\\.backend\\.context",
     "ignore:'encoding' argument not specified:EncodingWarning:matplotlib\\.font_manager",
     "ignore:'encoding' argument not specified:EncodingWarning:nltk\\.pathsec",
     "ignore:'encoding' argument not specified:EncodingWarning:prefect\\.logging\\.configuration",

@@ -5866,3 +5866,66 @@ The midday entry's Next 1 to 3 and 5 stand; its Next 4 is #301.
 3. **About 12-16:** the TCN's first rolling point on the page.
 4. #316 and #317 when there's room; #317's D-entry before any of its runs.
 5. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.
+
+## 2026-12-14 late: #314 closed; #317's D-107 and first runs (CST, 20:50 to 21:35)
+
+- **Start:** the night entry's Next 1 (#314's merges, the owner's OK), then #317, on the
+  owner's go, from its D-entry.
+
+### Done
+
+- **#314:** PR #319 merged 2026-12-15 02:44 UTC (squash `4234513`), #318 at 02:48 UTC
+  (`76a0866`), each with all 8 checks green. Boxes 1, 2 and 4 verified and ticked. Box 3 said
+  "none of the six left", which box 2's equivalent 61 can't meet: reworded on the owner's choice
+  (five gone, 61 the recorded equivalent), ticked, closed with an evidence comment.
+- **#317** (branch `317-mutate-public-modules`, `8861f7a`, pushed; no PR yet):
+  - **D-107** (owner's choices, each the recommended option): nine modules join `only_mutate`
+    (`aqi`, `observations/sites`, `evaluation/names`, `docs_macros`, `observations/aqs`,
+    `observations/metadata`, `weather/openmeteo`, `validation/report`, `devtools/docs_check`);
+    the other twelve go in `[tool.airwatch.not_mutated]`, each with its reason. D-059's Status
+    points to it; DEVELOPMENT.md names the second list.
+  - **The fence** (`test_mutmut_config.py`, three tests): a module in neither list, in both, a
+    left-out path that doesn't exist, a reason under three words, a function or class in an
+    `__init__.py`. First shown failing on exactly the 21 with the table empty; six planted
+    slips each failed their test. Two reasons were wrong on reread against the code and fixed
+    (`errors.py` holds one class; `build.py` is checked by `test_build.py` and the infra test).
+  - **Facts for the choice:** all 21 had 100 % line coverage (`watchdog/build.py` 92 %), so
+    the scope went by what each module does, not by coverage.
+  - **mutmut on the nine:** GitHub run 49451232521 (22 min) 227 survived, 1 timeout, 125
+    `no tests` (all `validation/report.main`). WSL (`~/pm25-mut`, 15 min, about 1,826 mutants)
+    the same 227 by name, plus 2 timeouts and `report.validate_airnow_day__mutmut_4` (`tz` to
+    `None` in `fetch_local_day`): killed on UTC, alive on Chicago time, a zone gap as #255.
+  - **Survivors by module:** `validation/report` 78 (+1 on WSL), `weather/openmeteo` 59,
+    `observations/metadata` 28, `observations/aqs` 26, `aqi` 16, `devtools/docs_check` 14,
+    `docs_macros` 6; `sites` and `names` none.
+  - **First diffs read (`aqi`, `aqs.daily_means`):** real: `round_index` without
+    `ROUND_HALF_UP` (half to even: 50.5 would publish 50, not EPA's 51; no test has an exact
+    half); `_luminance`'s WCAG formula (10 mutants, `/ 256`, `* 1.055`, `- 0.0722 * b`: tests
+    check only the six colours' black-or-white outcome); `daily_means`'s `reset_index(drop=False)`
+    (a stray column, no exact-columns check). Likely equivalent, to confirm: `quantize(Decimal(2))`
+    (only the exponent counts), `text_color`'s `>=` to `>` (a tie none of the six has). The three
+    `"unreachable"` texts sit on a `# pragma: no cover` line.
+
+### Traps found
+
+- **A reused WSL `mutants/` has no mutants for newly listed modules:** mutmut stopped with
+  "Filtered for specific mutants, but nothing matches" in under a minute. Delete `mutants/`
+  after extending `only_mutate`; GitHub's runs start fresh.
+- **WSL's `/tmp` doesn't last:** the distro's idle shutdown cleared the run's summary file. The
+  results live in the clone's `mutants/`; `mutmut results` rebuilds the list. Keep a script's
+  outputs on `/mnt/c`.
+- **A box can contradict its own issue:** #314's "none of the six" against box 2's equivalent.
+  Check each box against the plan when filing, not only at merge.
+
+### Next
+
+1. **#317's triage** (a fresh session, the owner's choice): the survivor list is GitHub run
+   49451232521's log; the diffs come from WSL `~/pm25-mut` (branch `317-mutate-public-modules`,
+   `mutants/` kept: no other mutmut run there first). Order: `aqi`, `observations/aqs`,
+   `docs_macros` and `docs_check`, `openmeteo`, `metadata`, `validation/report`, and the zone
+   gap (a test moving the process zone, `tests/process_zone.py`). Each survivor killed by a
+   test (planted, never committed) or explained; then DEVELOPMENT.md's timing line and the PR.
+2. **From 2026-12-18:** #160 with xdist 3.9.0 (the evening entry's Next 1).
+3. **About 12-16:** the TCN's first rolling point on the page.
+4. #316 when there's room.
+5. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.

@@ -16,6 +16,7 @@ import pytest
 
 from airwatch.aqi import (
     CATEGORIES,
+    Category,
     aqi_category,
     pm25_aqi,
     round_index,
@@ -140,6 +141,50 @@ def test_luminance_matches_wcag_reference_values(
     from airwatch.aqi import _luminance  # noqa: PLC0415
 
     assert _luminance(rgb) == pytest.approx(luminance, rel=1e-6, abs=1e-12)
+
+
+def _wcag_luminance(rgb: tuple[int, int, int], cut: float) -> float:
+    """WCAG 2.2's relative luminance (W3C Recommendation, 12 December 2024), the cut given."""
+
+    def channel(v: int) -> float:
+        s = v / 255
+        return s / 12.92 if s <= cut else ((s + 0.055) / 1.055) ** 2.4
+
+    r, g, b = (channel(v) for v in rgb)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def _one_channel(position: int, v: int) -> tuple[int, int, int]:
+    rgb = [0, 0, 0]
+    rgb[position] = v
+    return (rgb[0], rgb[1], rgb[2])
+
+
+@pytest.mark.parametrize("position", [0, 1, 2], ids=["red", "green", "blue"])
+def test_every_channel_value_gives_the_luminance_of_wcag_s_pre_2021_cut(position: int) -> None:
+    """#321: no integer v has v / 255 in (0.03928, 0.04045], so the cut's update changes no
+    luminance, hence no published text colour."""
+    from airwatch.aqi import _luminance  # noqa: PLC0415
+
+    for v in range(256):
+        rgb = _one_channel(position, v)
+        assert _luminance(rgb) == _wcag_luminance(rgb, 0.03928), v
+
+
+@pytest.mark.parametrize("category", CATEGORIES, ids=lambda c: c.name)
+def test_each_category_colour_has_the_luminance_of_wcag_s_pre_2021_cut(category: Category) -> None:
+    from airwatch.aqi import _luminance  # noqa: PLC0415
+
+    assert _luminance(category.rgb) == _wcag_luminance(category.rgb, 0.03928)
+
+
+def test_the_two_cuts_differ_only_between_integer_channel_values() -> None:
+    """The reference tells the two cuts apart, just never on a whole channel value."""
+    s = 0.04
+    old = s / 12.92
+    new = ((s + 0.055) / 1.055) ** 2.4
+    assert old != new
+    assert [v for v in range(256) if 0.03928 < v / 255 <= 0.04045] == []
 
 
 def test_the_scale_table_for_the_page_lists_all_six_categories_in_order() -> None:

@@ -70,7 +70,13 @@ def _cams_rows(site: str, days: list[date], level: float) -> pd.DataFrame:
     )
 
 
-def _seed(store: S3Store, *, cams_2024: bool = True) -> None:
+def _alternating_by_utc_date(rows: pd.DataFrame) -> pd.DataFrame:
+    """12 on even UTC dates, 36 on odd ones: a day's mean depends on whose midnights bound it."""
+    level = np.where(rows["valid_utc"].dt.day % 2 == 0, 12.0, 36.0)
+    return rows.assign(**{cams.VARIABLE: level})
+
+
+def _seed(store: S3Store, *, cams_2024: bool = True, alternating_cams: bool = False) -> None:
     manifest: dict[str, dict[str, int]] = {}
     for site in SITES:
         for year, days in ((2018, DAYS_2018), (2024, DAYS_2024)):
@@ -91,6 +97,8 @@ def _seed(store: S3Store, *, cams_2024: bool = True) -> None:
             level = 999.0 if year == 2025 else CAMS_LEVEL[site]
             rows = _cams_rows(site, days, level)
             rows = rows[rows["valid_utc"].dt.year == year]
+            if alternating_cams and year == 2024:
+                rows = _alternating_by_utc_date(rows)
             _put(store, WeatherPart(CamsSource.HISTORY, site, year).key, rows)
     store.put(MANIFEST_KEY, json.dumps({"version": 1, "parts": manifest}).encode())
 
@@ -176,6 +184,32 @@ def test_a_missing_cams_part_stops_the_run(tmp_path: Path) -> None:
         with pytest.raises(MissingPartError, match=r"^cams part missing: .*year=2024"):
             run_cv.run(bucket, SITES, PHOENIX, _features(), report_dir=tmp_path)
     assert not list(tmp_path.iterdir())
+
+
+def test_cams_daily_means_follow_the_citys_days(tmp_path: Path) -> None:
+    """Killed mutmut survivor (#316): `run` gives `load_cams` the city's zone.
+
+    CAMS is 12 on even UTC dates and 36 on odd ones. A Phoenix day runs 07:00 to 07:00 UTC, so
+    it holds 17 hours of its own UTC date and 7 of the next: 19 on even days (20 to 30 Dec, 6
+    of them), 29 on odd ones (21 to 29 Dec, 5). 31 Dec has no mean (its last 7 hours are in
+    2025). Against labels of 10 and 20: (6 x 9 + 5 x 19) + (6 x 1 + 5 x 9) = 200 over 22 rows.
+    UTC days would score 302 / 22, Chicago's 20 rows another figure.
+    """
+    with mock_aws():
+        s3 = boto3.client("s3", region_name="us-east-1")
+        s3.create_bucket(Bucket=BUCKET)
+        bucket = S3Store(s3, BUCKET)
+        _seed(bucket, alternating_cams=True)
+        summary = run_cv.run(bucket, SITES, PHOENIX, _features(), report_dir=tmp_path)
+    assert summary["rows"]["exam_with_cams"] == 22
+    assert summary["cams"]["means"]["cams"]["mae"] == pytest.approx(200 / 22)
+
+
+def test_an_infinite_value_is_refused_not_written_as_infinity() -> None:
+    """Killed mutmut survivors (#316): `_clean` blanks NaN but leaves infinity, so only
+    `allow_nan=False` keeps the report strict JSON (no `Infinity` token)."""
+    with pytest.raises(ValueError, match=r"^Out of range float values are not JSON compliant"):
+        run_cv.to_json({"means": {"skill": np.float64(-np.inf)}})
 
 
 def test_a_2025_feature_row_is_refused(store: RecordingStore, tmp_path: Path) -> None:

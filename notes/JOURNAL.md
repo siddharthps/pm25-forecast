@@ -7464,6 +7464,9 @@ numbers.
 
 ### Next
 
-1. **T27,** the final test, read once; then T28 (12-17 to 12-23, freeze 12-23).
-2. **#160** from 12-18 10:54 UTC, or the weekly lock job on Mon 12-21.
-3. #79, #81 close with T27 and T29; the `REPORT_LIVE` PR only at the owner's go after T28.
+1. **Before the 12-23 freeze:** T27's `final_test.py` built and proved on a known year; T29's
+   drill inside its window (the TCN live since 12-09, so about 12-22); T28's prose drafted.
+2. **At the freeze, at the owner's go:** T27's single test read; then T28 finished.
+3. **#160** from 12-18 10:54 UTC (by hand, a test-only package), or the weekly lock job on
+   Mon 12-21.
+4. #79, #81 close with T27 and T29; the `REPORT_LIVE` PR only at the owner's go after T28.

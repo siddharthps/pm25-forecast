@@ -10,6 +10,7 @@ never a score. The proof runs the same scoring on 2024 without the gate or the k
 from __future__ import annotations
 
 import json
+import tempfile
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
@@ -459,3 +460,21 @@ def test_the_run_and_the_proof_score_with_their_resample_count(
     assert seen == [50, 50]
     prove(proof)
     assert seen == [50, 50, 50, 50]
+
+
+def test_the_outputs_are_staged_beside_the_results_folder(
+    store: S3Store, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The final move is a rename, atomic only on one drive: the scratch folder sits beside it."""
+    made: list[dict[str, Any]] = []
+    real = tempfile.mkdtemp
+
+    def recorded(**kwargs: Any) -> str:
+        made.append(kwargs)
+        return str(real(**kwargs))
+
+    monkeypatch.setattr(tempfile, "mkdtemp", recorded)
+    run = _run(store, tmp_path, Log([]))
+    read_once(run, ASK)
+    assert made == [{"prefix": ".test-read-", "dir": run.results_dir.parent}]
+    assert [p.name for p in run.results_dir.parent.iterdir() if p.name.startswith(".")] == []

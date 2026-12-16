@@ -109,9 +109,12 @@ def test_the_proof_writes_its_report_and_exits_on_its_verdict(
 ) -> None:
     monkeypatch.setattr(final_test, "PROOF_DIR", tmp_path / "test_proof")
     monkeypatch.setattr(final_test, "_headline", lambda: "tcn")
+    edges = _swap(monkeypatch, final_test, "_proof_edges")
     monkeypatch.setattr(final_test, "prove", lambda _proof: _result(same=same))
     assert main(["--proof"]) == code
     assert aws.sessions == [{"profile_name": PROFILE, "region_name": REGION}]
+    [((store, tz), _)] = edges.calls
+    assert (store._s3, store._bucket, tz) == (aws.client, PRIVATE_BUCKET, TOKYO)
     report = json.loads((tmp_path / "test_proof" / "proof-2024.json").read_text(encoding="utf-8"))
     assert report == {
         "year": 2024,
@@ -261,7 +264,7 @@ def test_past_the_freeze_the_read_runs_on_the_real_edges(
     assert aws.sessions == [{"profile_name": PROFILE, "region_name": REGION}]
     [((store, tz, commit), _)] = edges.calls
     assert isinstance(store, S3Store)
-    assert store._bucket == PRIVATE_BUCKET
+    assert (store._s3, store._bucket) == (aws.client, PRIVATE_BUCKET)
     assert (tz, commit) == (TOKYO, "abc")
     assert read.calls == [
         (("_read_edges", Ask(flag=True, retry="D-113", now=at, commit="abc")), {})
@@ -306,4 +309,12 @@ def test_the_commit_comes_from_the_real_tree(
     assert final_test._commit() == head
     (tmp_path / "code.py").write_text("x = 2\n", encoding="utf-8")
     with pytest.raises(ReportableError, match=r"^final_test: the working tree has uncommitted"):
+        final_test._commit()
+
+
+def test_the_commit_needs_a_git_tree(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Outside a repository git fails, and so does the read: a marker never names no commit."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path.parent))
+    with pytest.raises(subprocess.CalledProcessError):
         final_test._commit()

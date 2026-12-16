@@ -190,7 +190,10 @@ def test_verify_emails_when_the_record_is_still_missing_and_starts_nothing(aws: 
     assert result["record"] == "missing"
     assert prefect.calls == []
     [email] = aws.emails()
-    assert "still" in email["message"] and "2026-11-22" in email["message"]
+    assert email["message"] == (
+        "No record for 2026-11-22 at 09:00 Chicago, after the 08:00 retry. The page still "
+        "shows the previous forecast. Check Prefect Cloud and the forecast logs."
+    )
 
 
 def test_verify_never_reads_the_key(aws: Aws) -> None:
@@ -343,7 +346,7 @@ def test_config_comes_from_the_environment() -> None:
         wd.Config.from_env({k: v for k, v in env.items() if k != "GITHUB_REPO"})
     with pytest.raises(KeyError):
         wd.Config.from_env({k: v for k, v in env.items() if k != "DATA_BUCKET"})
-    with pytest.raises(ValueError, match="https"):
+    with pytest.raises(ValueError, match=r"^PREFECT_API_URL must be https$"):
         wd.Config.from_env({**env, "PREFECT_API_URL": "http://api.prefect.cloud/api"})
 
 
@@ -451,7 +454,7 @@ def test_a_drill_verify_may_check_any_day(aws: Aws) -> None:
 
 
 def test_drill_must_be_a_boolean(aws: Aws) -> None:
-    with pytest.raises(wd.WatchdogError, match="drill"):
+    with pytest.raises(wd.WatchdogError, match=r"^drill must be true or false$"):
         _handle(aws, {**RETRY, "drill": "yes"})
     [email] = aws.emails()
     assert "watchdog" in email["subject"].lower()
@@ -663,7 +666,7 @@ def test_a_refused_dispatch_emails_and_fails(aws: Aws, status: int) -> None:
 
 def test_a_dispatch_reply_without_a_run_id_emails_and_fails(aws: Aws) -> None:
     _put_record(aws, MONDAY + timedelta(days=1))
-    with pytest.raises(wd.WatchdogError, match="run ID"):
+    with pytest.raises(wd.WatchdogError, match=r"^GitHub's reply named no run ID$"):
         _monday(aws, MON_RETRY, FakeWeb(dispatch_reply={"run_url": "u"}))
     assert len(aws.emails()) == 1
 
@@ -1043,3 +1046,28 @@ def test_the_monthly_alert_writes_its_marker_and_a_plain_email(aws: Aws) -> None
     marker = f"{wd.ALERT_PREFIX}month=2026-11/over-{wd.ALERT_MINUTES}.json"
     note = json.loads(aws.s3.get_object(Bucket=BUCKET, Key=marker)["Body"].read())
     assert note == {"month_minutes": 301, "noted_utc": "2026-11-21T14:00:00+00:00"}
+
+
+def test_a_time_that_isnt_iso_is_refused_by_its_message(aws: Aws) -> None:
+    """#350: the message names what was wrong and the value sent, cut short."""
+    with pytest.raises(
+        wd.WatchdogError, match=r"^scheduled_time isn't an ISO time; got 'yesterdayZ'$"
+    ):
+        _handle(aws, {"mode": "retry", "scheduled_time": "yesterdayZ"})
+
+
+class _Topic:
+    def __init__(self) -> None:
+        self.sent: list[dict[str, str]] = []
+
+    def publish(self, **kwargs: str) -> None:
+        self.sent.append(kwargs)
+
+
+def test_an_email_subject_is_cut_to_snss_100_characters() -> None:
+    """#350: SNS refuses a subject over 100 characters, which would lose the alert."""
+    topic = _Topic()
+    wd._email(topic, "arn", "x" * 200, "body")
+    [sent] = topic.sent
+    assert len(sent["Subject"]) == 100
+    assert sent["Subject"] == f"{wd.SUBJECT} " + "x" * (99 - len(wd.SUBJECT))

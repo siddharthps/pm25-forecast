@@ -148,7 +148,10 @@ def test_monday_0900_without_the_drift_summary_emails_and_starts_nothing(aws: Aw
     assert result["drift"] == "missing"
     [email] = aws.emails()
     assert email["subject"] == "[pm25-forecast] weekly drift check missing (2026-12-14)"
-    assert "weekly-drift" in email["message"]
+    assert email["message"] == (
+        "No weekly drift summary for Monday 2026-12-14 by 09:00 Chicago: the 07:00 weekly-drift "
+        "run didn't finish. Check its runs in Prefect Cloud. The watchdog starts nothing for it."
+    )
     assert github.creates == []
 
 

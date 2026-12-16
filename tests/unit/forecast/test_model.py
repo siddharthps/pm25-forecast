@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -189,3 +190,26 @@ def test_no_rows_at_all_list_every_monitor_with_its_reason() -> None:
         [],
         [{"site_id": A, "reason": "no_feature_row"}, {"site_id": B, "reason": "no_feature_row"}],
     )
+
+
+def test_rows_only_after_the_target_give_no_forecasts_and_list_every_monitor() -> None:
+    """A row dated after the target is never read, even when it is the only row (#350)."""
+    rows = feature_rows(days(TARGET + timedelta(days=1), TARGET + timedelta(days=2)))
+    served = FakeServed()
+    forecasts, missing = model_forecasts(served, rows, TARGET, SITES)
+    assert forecasts == []
+    assert missing == [{"site_id": s, "reason": "no_feature_row"} for s in SITES]
+    assert served.latest_input_day is None
+
+
+class ShortServed(FakeServed):
+    """A model that returns one forecast fewer than the rows it was given."""
+
+    def forecast(self, inputs: pd.DataFrame, rows: pd.DataFrame) -> np.ndarray:
+        return super().forecast(inputs, rows)[:-1]
+
+
+def test_a_model_returning_too_few_forecasts_is_refused_not_cut_short() -> None:
+    """Each monitor gets its own row's forecast: a short answer fails, never shifts (#350)."""
+    with pytest.raises(ValueError, match=r"^zip\(\) argument 2 is shorter than argument 1$"):
+        model_forecasts(ShortServed(), feature_rows([TARGET]), TARGET, SITES)

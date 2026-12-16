@@ -47,7 +47,6 @@ crash.log
 # Docs build output
 site_build/
 _site/
-mutants/
 
 # OS and editors
 .DS_Store

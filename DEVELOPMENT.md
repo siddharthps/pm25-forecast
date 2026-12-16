@@ -180,6 +180,9 @@ mutants, 41 survived on `main` in UTC and 40 in Chicago, 70 of them `main()`'s `
 about 11 min on GitHub and 8 min in WSL, then 8.5 min on the branch.
 On 2026-12-16 UTC, #342's one (`config.py`; 21 mutants, 9 survived) 519 s in WSL, almost all
 of it the stats pass; it left the `mutants/` folder the scope tests now skip.
+On 2026-12-16 UTC, on GitHub (#350, run 49722257081): the whole list of 67 modules (18,405
+mutants: 687 survived, 27 timeouts, 1 suspicious, 673 `no tests`, 672 of them in D-110's
+wiring) 210 min; then its five PRs' reruns 8.5 to 27 min each.
 mutmut's stats pass runs the whole suite in one process, unlike xdist's by-file split: a test
 that stands in for a module must set it as the package's attribute too, since
 `from airwatch.training import tracking` reads that before `sys.modules` (#335). After

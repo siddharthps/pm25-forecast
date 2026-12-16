@@ -18,6 +18,7 @@ from airwatch.monitoring.compute import (
     entry_key,
     record_run,
 )
+from tests.process_zone import process_zone
 from tests.unit.forecast.fakes import MemoryStore
 
 START = datetime(2026, 11, 21, 12, tzinfo=UTC)
@@ -161,3 +162,16 @@ class _NoOffset(tzinfo):
 def test_a_zone_without_an_offset_is_refused() -> None:
     with pytest.raises(ValueError, match=r"^naive datetime: compute times must carry a zone$"):
         record_run(MemoryStore(), RUN, START.replace(tzinfo=_NoOffset()), START)
+
+
+def test_the_month_and_the_stamps_are_utc_whatever_the_process_zone() -> None:
+    """On a UTC runner `astimezone(None)` looks like UTC; on Chicago time it isn't (#350)."""
+    late_chicago = datetime(2026, 11, 30, 19, tzinfo=ZoneInfo("America/Chicago"))
+    store = MemoryStore()
+    with process_zone("America/Chicago"):
+        key = entry_key(RUN, late_chicago)
+        record_run(store, RUN, late_chicago - timedelta(minutes=2), late_chicago)
+    assert key == f"{PREFIX}month=2026-12/run={RUN}.json"
+    entry = json.loads(store.get(key) or b"{}")
+    assert entry["scheduled_start_utc"] == "2026-12-01T00:58:00+00:00"
+    assert entry["finished_utc"] == "2026-12-01T01:00:00+00:00"

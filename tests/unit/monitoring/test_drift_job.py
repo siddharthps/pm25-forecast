@@ -383,3 +383,42 @@ def test_a_recorded_week_builds_no_report_to_save(
         "--html: 2026-12-14 is already recorded; its report is in the private bucket"
     )
     assert not (tmp_path / "data/r.html").exists()
+
+
+def test_with_no_stores_given_the_job_builds_the_real_pair_from_its_settings(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The scheduled run passes no stores; every other test does (#350)."""
+    private, sha = _private()
+    public = MemoryStore()
+    settings = Settings()
+    built: list[Settings] = []
+
+    def real_stores(given: Settings) -> tuple[MemoryStore, MemoryStore]:
+        built.append(given)
+        return private, public
+
+    monkeypatch.setattr(drift_job, "_real_stores", real_stores)
+    drift_job.drift_job(
+        settings,
+        run_id=RUN,
+        scheduled_start=SCHEDULED,
+        publish=True,
+        now=lambda: SCHEDULED + timedelta(minutes=3),
+        build=_quiet,
+        reference_sha=sha,
+    )
+    assert len(built) == 1
+    assert built[0] is settings
+    assert weekly.summary_key(RUN_DAY) in private.objects
+    assert weekly.PUBLIC_KEY in public.objects
+
+
+def test_with_stores_given_the_job_builds_no_real_one(monkeypatch: pytest.MonkeyPatch) -> None:
+    def refuse(_: Settings) -> tuple[MemoryStore, MemoryStore]:
+        raise AssertionError("real stores built although stores were given")
+
+    monkeypatch.setattr(drift_job, "_real_stores", refuse)
+    private, sha = _private()
+    out = _job(private, sha)
+    assert out.weekly.summary["run_day"] == RUN_DAY.isoformat()

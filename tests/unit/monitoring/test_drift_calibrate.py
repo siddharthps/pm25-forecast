@@ -7,10 +7,12 @@
 - Each planted break changes only its own columns.
 """
 
+import hashlib
 import json
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import asdict
 from datetime import date, timedelta
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -308,3 +310,10 @@ def test_a_window_kind_other_than_era5_or_gfs_is_refused() -> None:
     dev = _table(date(2021, 1, 1), date(2024, 12, 31))
     with pytest.raises(KeyError, match=r"^'GFS'$"):
         cal._task(dev, dev, sized_distance, ("GFS", None, date(2024, 5, 5)))
+
+
+def test_each_input_is_recorded_by_its_files_sha256(tmp_path: Path) -> None:
+    """The thresholds file names its inputs by their bytes' hash (#350; D-110: not wiring)."""
+    path = tmp_path / "features.parquet"
+    path.write_bytes(b"the feature table's bytes")
+    assert cal._sha256(path) == hashlib.sha256(b"the feature table's bytes").hexdigest()

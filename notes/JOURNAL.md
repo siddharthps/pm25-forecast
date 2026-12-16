@@ -7476,6 +7476,14 @@ numbers.
     the cut line, they are C by date, in the index too. Milestone C stays open for now
     (owner's choice). Trap: `gh issue edit --milestone` doesn't find a closed milestone by
     name; #55 took the API with B's number.
+- **Before milestone C closes (owner's go, each checked first):**
+  - #112, #140 and #143, closed 2026-11-25 before the tick-then-close rule: their 10 boxes
+    ticked against PRs #141, #142, #144 and the 2026-11-24 entries, the evidence commented on
+    each.
+  - 15 phase labels added (`phase-3` on 13 in C, `phase-2` on #75 and #120); #42 and #43 keep
+    `phase-1` (found in T3b). A re-check finds no other issue whose label and milestone
+    disagree, nor one without a milestone but #269.
+  - Left: the records PR, then closing milestone C, each at the owner's go.
 
 ### Next
 

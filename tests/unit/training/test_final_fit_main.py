@@ -254,3 +254,31 @@ def test_the_fit_time_logged_is_the_time_it_took(
         assert final_fit.main([]) == 0
     [line] = _messages(caplog)
     assert line.startswith(f"{NAME} fitted for {final_fit.FINAL_YEAR} in 12 s: ")
+
+
+@pytest.mark.parametrize(("cv", "code"), [(0.5, 0), (2.5, 1)])
+def test_reproduce_with_save_writes_the_folds_model_file_and_logs_nothing(
+    run: tuple[Run, Callable[[float], None], FakeAws],
+    tmp_path: Path,
+    cv: float,
+    code: int,
+) -> None:
+    made, cv_mae, _ = run
+    cv_mae(cv)
+    assert final_fit.main(["--reproduce", str(YEAR), "--save"]) == code
+    path = _model_dir(tmp_path) / f"{NAME}_fold{YEAR}.bin"
+    assert path.read_bytes() == b"model bytes"
+    assert sorted(p.name for p in _model_dir(tmp_path).iterdir()) == [path.name]
+    assert made.logged == []
+
+
+def test_save_without_reproduce_is_refused(
+    run: tuple[Run, Callable[[float], None], FakeAws],
+    tmp_path: Path,
+) -> None:
+    made, _, _ = run
+    with pytest.raises(SystemExit) as stopped:
+        final_fit.main(["--save"])
+    assert stopped.value.code == 2
+    assert made.fits == []
+    assert not _model_dir(tmp_path).parent.exists()

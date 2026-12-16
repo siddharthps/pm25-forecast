@@ -2966,6 +2966,8 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   the CV reports by T23's rule; the rest of `headline` stays null until T27.
   *Refined 2026-12-09 (#79, D-091):* `write` also refuses a filled test-period key without
   T27's key, so widening the schema at T27 opens it to T27 alone.
+  *Refined 2026-12-16 (D-112):* `test_vs` and the headline's test keys take numbers, all or
+  nothing per comparison; `live` stays null until T29.
 
 ---
 
@@ -3533,6 +3535,8 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   *Corrected 2026-12-09 (#79, the chart writers' branch):* the one creator is
   `airwatch.training.final_test`, beside `final_fit.py`, where SPEC § Structure places T27's
   script; `evaluation.final_test` was the implementer's slip, not the owner's choice.
+  *Refined 2026-12-16 (D-112):* the freeze flag (the typed flag and the Chicago date) and the
+  write-once markers in detail; the loaders refuse a day or part after 2024 without the key.
 
 ---
 
@@ -4374,6 +4378,68 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   - **A survivor budget that fails CI:** mutmut stays on demand and never blocking (D-048).
 - **Status:** Active. Owner's agreement, 2026-12-16. Refines D-048 (when to run mutmut, and
   how to sort what survives).
+
+---
+
+## D-112 · 2026-12-16 · T27's single read: its gate, its scope, its inputs, a proof on 2024 (#33)
+
+- **Decision (owner's choices, 2026-12-16, each the recommended option, before any 2025 number):**
+  1. **The freeze flag:** the typed `--test-read-2025`, and the date in America/Chicago on or
+     after 2026-12-23 (D-014's day, `final_test.FREEZE_DAY`). Both are checked before anything
+     is read or written.
+  2. **The marker:** write-once (S3's conditional write, `storage.create_if_absent`) in the
+     private bucket, under `reports/test-read/2025/`. `started.json` is written before any 2025
+     row is read, `finished.json` once every output is in `results/`. Each holds the time, the
+     commit and a retry's D-entry, never a score.
+  3. **After a crash:** with `started.json` and no `finished.json`, the read is refused. One
+     retry is possible, through a new D-entry (newer than D-112, in this file) and
+     `--retry-after-crash D-NNN`, and only while no output file holds a test value; its own
+     `retry.json` is write-once, so there is one at most.
+  4. **The scope:** the headline model and the three baselines, each comparison with D-045's
+     interval and verdict. The other five variants keep their CV scores only. #33's third box
+     was reworded to say so.
+  5. **The proof on 2024, before the freeze:**
+     - (a) a model file fitted for fold 2024 (`final_fit --reproduce 2024 --save`), scored by the
+       test's own code, matches CV's fold-2024 row count and MAE (to 1e-9) for the headline,
+       persistence and climatology, and on CAMS's rows for the headline and CAMS;
+     - (b) the test's feature path, built for 2024, equals T22's `gfs-2024.parquet`;
+     - (c) the bootstrap repeats exactly.
+
+     #33 gained a box for it.
+- **Applied from earlier decisions (no new choice):**
+  - The 2025 feature table is built only inside `final_test`, after the marker (D-008): its
+    D-1 means are 2025 observations.
+  - Scored as CV scores (D-065): the exam rows (a label and a D-1 mean); CAMS's rows, the exam
+    rows with a CAMS mean; climatology from the development labels up to 2024-12-30, the gap
+    day. A site-day without its own ID's label is counted, never scored (D-106).
+  - Chart 2 uses the exam rows; chart 4 uses CAMS's rows, since D-092 refuses a blank there
+    and D-065 never compares forecasters on different rows.
+  - Inputs as issued (D-007): the archived GFS forecasts, with a 28-day lead-in (the longest
+    window in D-075's and D-076's grids), so January's windows hold GFS days, as live ones do.
+    Weather and CAMS are stored by UTC year, so 2026's parts are read too, cut at the end of
+    2025-12-31 local time: that day gets the full forecast the live run would have had. CV's
+    2024-12-31 lacked those hours only because the development cut kept 2025's parts shut;
+    every earlier 31 December was whole. AQS parts follow local time, so only 2025's is read.
+  - The model scored is the promoted one (the pointer's bytes, D-066, D-084), checked against
+    D-010's headline before the marker. A tracked file with uncommitted changes stops the read,
+    so the marker's commit names the code that ran.
+- **Facts (2026-12-16):** every 2025 input is already in the private bucket (AQS, the GFS
+  archive and CAMS were downloaded through November 2026). The loaders (`history.load_inputs`,
+  `run_cv.load_labels`, `run_cv.load_cams`, `labels`) now take a last day, and refuse any part
+  or day after 2024 without T27's key, before reading. `results.json`'s `test_vs` takes a
+  comparison all null or all filled; `live` stays null until T29.
+- **Why:** two conditions mean a typed command alone can't read early. A write-once marker in
+  the versioned private bucket survives a lost local folder, and a removal stays visible. A
+  retry is honest only while no number has reached anyone. The schema, the charts and the final
+  fit were built for the one chosen model, and six test numbers side by side invite choosing
+  again on the test. The proof makes the one real read the second run of tested code on real
+  data, not the first.
+- **Alternatives (offered, not chosen):** the typed argument alone; a committed flag file
+  (D-091's rejected switch); a local or a committed marker; any crash losing the test; the
+  marker written at the end; all six variants scored; a proof of the TCN's number only.
+- **Status:** Active. 2026-12-16. Refines D-091 (the freeze flag and the marker it named) and
+  D-080 (the test keys widened, as it planned); applies D-007, D-008 (**Frozen**, unchanged),
+  D-045 (**Frozen**, unchanged), D-065, D-092 and D-106.
 
 ---
 

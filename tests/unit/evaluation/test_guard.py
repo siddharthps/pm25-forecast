@@ -147,7 +147,7 @@ def test_a_headline_off_the_schema_is_left_to_the_schema(tmp_path: Path) -> None
 def test_write_with_the_key_passes_the_guard_and_meets_the_schema(tmp_path: Path) -> None:
     built = results.build(make_reports(tmp_path / "reports"))
     built.results["test_vs"]["cams"]["mae"] = 1.5
-    with pytest.raises(ReportableError, match=r"schema: refused at test_vs/cams/mae$"):
+    with pytest.raises(ReportableError, match=r"schema: refused at test_vs/cams$"):
         results.write(built, tmp_path / "out", key=TestRead())
 
 

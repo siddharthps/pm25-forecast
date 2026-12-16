@@ -89,11 +89,11 @@
       "properties": {
         "model": { "enum": ["ridge", "forest", "xgboost", "lightgbm", "lstm", "tcn"] },
         "reason": { "type": "string", "minLength": 1 },
-        "test_mae": { "type": "null" },
-        "skill_vs_persistence": { "type": "null" }
+        "test_mae": { "type": ["number", "null"], "minimum": 0 },
+        "skill_vs_persistence": { "type": ["number", "null"] }
       }
     },
-    "test_vs": { "$ref": "#/$defs/comparisons" },
+    "test_vs": { "$ref": "#/$defs/test_comparisons" },
     "skew": {
       "type": "object",
       "additionalProperties": false,
@@ -170,6 +170,33 @@
         "ci_low": { "type": "null" },
         "ci_high": { "type": "null" },
         "verdict": { "type": "null" }
+      }
+    },
+    "test_comparison": {
+      "oneOf": [
+        { "$ref": "#/$defs/comparison" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mae", "gap", "ci_low", "ci_high", "verdict"],
+          "properties": {
+            "mae": { "type": "number", "minimum": 0 },
+            "gap": { "type": "number" },
+            "ci_low": { "type": "number" },
+            "ci_high": { "type": "number" },
+            "verdict": { "enum": ["better", "no clear difference", "worse"] }
+          }
+        }
+      ]
+    },
+    "test_comparisons": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["persistence", "climatology", "cams"],
+      "properties": {
+        "persistence": { "$ref": "#/$defs/test_comparison" },
+        "climatology": { "$ref": "#/$defs/test_comparison" },
+        "cams": { "$ref": "#/$defs/test_comparison" }
       }
     },
     "comparisons": {

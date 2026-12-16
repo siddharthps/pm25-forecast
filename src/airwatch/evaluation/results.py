@@ -261,11 +261,12 @@ def schema() -> dict[str, Any]:
 
 def check(results: dict[str, Any]) -> None:
     """Raise ReportableError naming where `results` leaves the schema."""
-    try:
-        jsonschema.validate(results, schema())
-    except jsonschema.ValidationError as exc:
-        where = "/".join(str(part) for part in exc.absolute_path) or "the top level"
-        raise ReportableError(f"results.json schema: refused at {where}") from None
+    validator = jsonschema.Draft202012Validator(schema())
+    errors = list(validator.iter_errors(results))
+    if errors:
+        top = max(errors, key=jsonschema.exceptions.relevance)
+        where = "/".join(str(part) for part in top.absolute_path) or "the top level"
+        raise ReportableError(f"results.json schema: refused at {where}")
 
 
 def _text(data: dict[str, Any]) -> bytes:

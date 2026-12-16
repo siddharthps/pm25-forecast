@@ -284,6 +284,7 @@ only_mutate = [
     "src/airwatch/evaluation/draw.py",
     "src/airwatch/evaluation/guard.py",
     "src/airwatch/evaluation/results.py",
+    "src/airwatch/evaluation/year_score.py",
     "src/airwatch/training/models.py",
     "src/airwatch/training/tuning.py",
     "src/airwatch/training/selection.py",

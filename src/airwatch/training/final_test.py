@@ -464,7 +464,7 @@ def render_proof(report: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def _proof_edges(store: S3Store, tz: Any) -> Proof:  # pragma: no cover  (the real edges)
+def _proof_edges(store: S3Store, tz: Any) -> Proof:
     from airwatch.features.history import GFS_TABLE_NAME, OUT_DIR, TABLE_NAME, gfs_days  # noqa: PLC0415
     from airwatch.features.issued import issued_features  # noqa: PLC0415
     from airwatch.observations.sites import TRAINING_SITES  # noqa: PLC0415
@@ -488,7 +488,7 @@ def _proof_edges(store: S3Store, tz: Any) -> Proof:  # pragma: no cover  (the re
     )
 
 
-def _read_edges(store: S3Store, tz: Any, commit: str) -> Run:  # pragma: no cover  (the real edges)
+def _read_edges(store: S3Store, tz: Any, commit: str) -> Run:
     from airwatch.features.issued import year_inputs  # noqa: PLC0415
     from airwatch.forecast.pointer import load_model  # noqa: PLC0415
     from airwatch.observations.sites import TRAINING_SITES  # noqa: PLC0415

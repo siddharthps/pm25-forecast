@@ -120,3 +120,114 @@ def test_the_proof_writes_its_report_and_exits_on_its_verdict(
     text = (tmp_path / "test_proof" / "proof-2024.md").read_text(encoding="utf-8")
     assert text.startswith("# T27's proof on 2024 (D-112)\n")
     assert ("| tcn | main | 10 | 10 | 1.250000 | 1.250000 | same |" in text) is same
+
+
+class Recorder:
+    """Stands in for one loader: records its arguments and returns its own name."""
+
+    def __init__(self, name: str) -> None:
+        self.name = name
+        self.calls: list[tuple[tuple[Any, ...], dict[str, Any]]] = []
+
+    def __call__(self, *args: Any, **kwargs: Any) -> Any:
+        self.calls.append((args, kwargs))
+        return self.name
+
+
+def _swap(monkeypatch: pytest.MonkeyPatch, module: Any, name: str) -> Recorder:
+    recorder = Recorder(name)
+    monkeypatch.setattr(module, name, recorder)
+    return recorder
+
+
+def test_the_read_edges_forward_each_loader(monkeypatch: pytest.MonkeyPatch) -> None:
+    from airwatch.evaluation import results  # noqa: PLC0415
+    from airwatch.features import issued  # noqa: PLC0415
+    from airwatch.forecast import pointer  # noqa: PLC0415
+    from airwatch.observations.sites import TRAINING_SITES  # noqa: PLC0415
+    from airwatch.training import run_cv, sequence  # noqa: PLC0415
+
+    years = _swap(monkeypatch, issued, "year_inputs")
+    labels = _swap(monkeypatch, run_cv, "load_labels")
+    loaded = _swap(monkeypatch, sequence, "load_model_file")
+
+    def promoted(store: object, *, required: bool) -> tuple[object, bytes]:
+        assert required is True
+        return store, b"promoted"
+
+    monkeypatch.setattr(pointer, "load_model", promoted)
+    store, tz = object(), object()
+    run = final_test._read_edges(store, tz, "abc")  # type: ignore[arg-type]
+    assert (run.store, run.commit, run.results_dir) == (store, "abc", results.RESULTS_DIR)
+    assert run.build is results.build
+    assert run.decisions.startswith("# Decisions")
+    assert run.now().tzinfo is UTC
+    model: object = run.model()
+    assert model == "load_model_file"
+    assert loaded.calls == [((b"promoted",), {})]
+    assert run.dev_labels() == "load_labels"
+    assert labels.calls == [((store, tz), {})]
+    key = object()
+    inputs: object = run.year_inputs(key)  # type: ignore[arg-type]
+    assert inputs == "year_inputs"
+    assert years.calls == [((store, TRAINING_SITES, tz, 2025), {"key": key})]
+
+
+def test_the_read_edges_refuse_a_missing_promoted_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    from airwatch.errors import ReportableError  # noqa: PLC0415
+    from airwatch.forecast import pointer  # noqa: PLC0415
+
+    def none(_store: object, *, required: bool) -> None:
+        assert required is True
+
+    monkeypatch.setattr(pointer, "load_model", none)
+    run = final_test._read_edges(object(), object(), "abc")  # type: ignore[arg-type]
+    with pytest.raises(ReportableError, match=r"^final_test: no promoted model$"):
+        run.model()
+
+
+def test_the_proof_edges_forward_each_loader(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    import pandas as pd  # noqa: PLC0415
+
+    from airwatch.evaluation import results  # noqa: PLC0415
+    from airwatch.features import history, issued  # noqa: PLC0415
+    from airwatch.observations.sites import TRAINING_SITES  # noqa: PLC0415
+    from airwatch.training import final_fit, run_cv, sequence  # noqa: PLC0415
+
+    monkeypatch.setattr(final_test, "_headline", lambda: "tcn")
+    monkeypatch.setattr(history, "OUT_DIR", tmp_path / "features")
+    monkeypatch.setattr(final_fit, "MODEL_DIR", tmp_path / "models")
+    (tmp_path / "features").mkdir()
+    (tmp_path / "models").mkdir()
+    pd.DataFrame({"a": [1]}).to_parquet(tmp_path / "features" / history.TABLE_NAME)
+    pd.DataFrame({"b": [2]}).to_parquet(tmp_path / "features" / history.GFS_TABLE_NAME)
+    (tmp_path / "models" / "tcn_fold2024.bin").write_bytes(b"fold file")
+    labels = _swap(monkeypatch, run_cv, "load_labels")
+    cams = _swap(monkeypatch, run_cv, "load_cams")
+    built = _swap(monkeypatch, issued, "issued_features")
+    loaded = _swap(monkeypatch, sequence, "load_model_file")
+    store, tz = object(), object()
+    proof = final_test._proof_edges(store, tz)  # type: ignore[arg-type]
+    assert proof.reports == results.REPORTS
+    assert proof.dev_table().columns.tolist() == ["a"]
+    assert proof.gfs_saved().columns.tolist() == ["b"]
+    edges: tuple[object, ...] = (
+        proof.dev_labels(),
+        proof.dev_cams(),
+        proof.model(),
+        proof.gfs_built(),
+    )
+    assert edges == (
+        "load_labels",
+        "load_cams",
+        "load_model_file",
+        "issued_features",
+    )
+    assert labels.calls == [((store, tz), {})]
+    assert cams.calls == [((store, TRAINING_SITES, tz), {})]
+    assert loaded.calls == [((b"fold file",), {})]
+    assert built.calls == [
+        ((store, TRAINING_SITES, tz, history.gfs_days()), {"years": range(2024, 2025)})
+    ]

@@ -7507,5 +7507,14 @@ numbers.
   (D-111); T29's first TCN record checked in S3 and a drill date; a D-entry holding Mon 12-21's
   lock PR until after the test read; #160 from 12-18; T28's prose drafted. Records keep one
   journal and one records branch per session until delivery (owner's choice).
+- **T27's design (owner's choices, each the recommended option; D-112 on T27's branch):** the
+  freeze flag is a typed argument plus a Chicago date check against 12-23; the marker is
+  write-once in the private bucket, a start and a finish marker, with one retry after a crash
+  only through a new D-entry; 2025 scores the headline (`tcn_final.bin`) and the three
+  baselines, as the schema already says, not the other five variants; the proof on 2024 is
+  full: CV's fold-2024 numbers from a saved model file, the GFS feature path against
+  `gfs-2024.parquet`, and the bootstrap repeating exactly.
+- **On GitHub (owner's go):** #33's box 3 reworded to that scope, and a new box for the proof on
+  2024.
 - **Trap:** in Git Bash, `TZ=America/Chicago date` prints UTC (no zone database there); plain
   `date` gives the PC's Chicago time.

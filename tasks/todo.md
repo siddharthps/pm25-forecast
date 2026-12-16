@@ -9,7 +9,7 @@ drafts.
 Milestones: **A: Foundation** (due 2026-11-20) · **B: Skeleton live** (2026-11-25) · **C: Cut
 line** (2026-12-16) · **D: Complete**.
 
-| Task | Issue | Title | Milestone | State (2026-11-20, from GitHub) |
+| Task | Issue | Title | Milestone | State (from GitHub; checked 2026-12-16) |
 | --- | --- | --- | --- | --- |
 | T0a | [#1](https://github.com/siddharthps/pm25-forecast/issues/1) | AirNow API account + read the gated docs | A | closed |
 | T0b | [#2](https://github.com/siddharthps/pm25-forecast/issues/2) | Prefect Cloud Hobby account + workspace | A | closed |
@@ -55,6 +55,7 @@ line** (2026-12-16) · **D: Complete**.
 | [#42](https://github.com/siddharthps/pm25-forecast/issues/42) | Mutation testing (mutmut) on the existing core logic (merged #95, 2026-11-22 UTC, D-048) | T3b | B |
 | [#43](https://github.com/siddharthps/pm25-forecast/issues/43) | uv-lock job: idempotency and step-failure tests (merged #94; closed 2026-11-23) | T3b | B |
 | [#52](https://github.com/siddharthps/pm25-forecast/issues/52) | Log timestamps in UTC with the zone shown (one logging setup) (merged #92, 2026-11-22 UTC) | T12a | B |
+| [#55](https://github.com/siddharthps/pm25-forecast/issues/55) | Comment audit: delete, file or record every code comment; ratchet ban (merged #60, D-037, D-038, 2026-11-20; row added 2026-12-16) | the owner's request, 2026-11-20 | B |
 | [#56](https://github.com/siddharthps/pm25-forecast/issues/56) | Forecast failure log prints the exception message, not only its type (merged #91, 2026-11-22 UTC) | comment audit (#55) | B |
 | [#57](https://github.com/siddharthps/pm25-forecast/issues/57) | AirNow POC: replace the 0 sentinel or record it (merged #93, 2026-11-22 UTC, D-047) | comment audit (#55) | B |
 | [#58](https://github.com/siddharthps/pm25-forecast/issues/58) | test_publish: pytest ids instead of a dummy 'assert why' (merged #89, 2026-11-22 UTC) | comment audit (#55) | B |

@@ -7461,6 +7461,15 @@ numbers.
   T28 before the 12-23 freeze, against D-014 ("read once at the freeze; after it, only fixes,
   delivery and the write-up") and both issues. Now: T27's code built and proved before the
   freeze, the single read and T28's finish after it. No decision changed.
+- **A stale-records sweep (owner's ask),** by script over `notes/`, `tasks/`, CLAUDE.md and
+  DEVELOPMENT.md against GitHub:
+  - fixed: T2's plan box (#6 closed 2026-11-23), the task index's "State (2026-11-20)"
+    header, #55's missing row, and D-069's Status (xdist 3.9.0 released 12-11);
+  - checked, not stale: D-067 (MLflow 3.18.0 and 3.18.1 still carry `lazy="noload"`), D-105
+    (the 12-14 drift run happened), the open questions (all settled), the AQS re-score mentions
+    (all say cut), every path the two command files name;
+  - found on GitHub: 37 closed issues with no milestone and mostly no phase label, 15 of them
+    opened after the 12-09 rule; milestone C still open with nothing in it.
 
 ### Next
 

@@ -76,8 +76,8 @@ T14 weather → T12b validation (rest) → T15 features → T16 CV harness + bas
 ### Phase 1: Foundation (week 1)
 
 - [x] T1: Day-zero scaffold and quality gates (merged #37, 2026-11-18)
-- [ ] T2: CI on GitHub Actions (SHA-pinned) (merged #39, 2026-11-18; #6 closes once the 11-23
-  lock-job PR passes CI)
+- [x] T2: CI on GitHub Actions (SHA-pinned) (merged #39, 2026-11-18; #6 closed 2026-11-23,
+  after the lock-job PR passed CI)
 - [x] T3: Typed config + time rules, with DST property tests (merged #40, 2026-11-18)
 - [x] T3b: Terraform base: versioned private data bucket, public JSON bucket (D-028), pipeline IAM
   · *owner runs the first apply* (merged #41, 2026-11-18)

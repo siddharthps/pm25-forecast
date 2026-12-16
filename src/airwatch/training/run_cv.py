@@ -20,7 +20,7 @@ import json
 import logging
 import math
 import time
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -29,17 +29,18 @@ import numpy as np
 import pandas as pd
 
 from airwatch.config import get_settings
+from airwatch.evaluation.guard import TestRead, require_key
 from airwatch.features.history import (
     DEV_LAST,
     DEV_YEARS,
     OUT_DIR,
     TABLE_NAME,
     MissingPartError,
-    dev_end_utc,
 )
 from airwatch.logutil import configure
 from airwatch.observations.sites import TRAINING_SITES
 from airwatch.storage import S3Store
+from airwatch.timeutil import local_day_window_utc
 from airwatch.training.baselines import MAIN, WITH_CAMS
 from airwatch.training.cv import cross_validate, exam_mask, fold_means
 from airwatch.training.labels import labels
@@ -70,27 +71,49 @@ CAMS_YEARS = range(HISTORY_START.year, DEV_LAST.year + 1)
 REPORT_DIR = Path("data/reports/cv")
 
 
-def load_labels(store: S3Store, tz: ZoneInfo) -> pd.DataFrame:
-    """Each (monitor, day)'s label from the 2009-2024 AQS parts, cut at the period's end."""
-    pm, _ = load_aqs_bulk(store, years=DEV_YEARS)
-    pm = pm[pm["time_utc"] < dev_end_utc(tz)].reset_index(drop=True)
-    return labels(pm, tz)
+def load_labels(
+    store: S3Store,
+    tz: ZoneInfo,
+    *,
+    years: range = DEV_YEARS,
+    last_day: date = DEV_LAST,
+    key: TestRead | None = None,
+) -> pd.DataFrame:
+    """Each (monitor, day)'s label from the AQS parts for `years` (2009-2024 by default), cut at
+    the end of `last_day`. A part or a day after 2024 needs T27's key (`labels`, D-091)."""
+    require_key("load_labels", sum(y > DEV_LAST.year for y in years), key)
+    pm, _ = load_aqs_bulk(store, years=years)
+    pm = pm[pm["time_utc"] < local_day_window_utc(last_day, tz)[1]].reset_index(drop=True)
+    return labels(pm, tz, key=key)
 
 
-def load_cams(store: S3Store, sites: Sequence[str], tz: ZoneInfo) -> pd.DataFrame:
-    """Each (monitor, day)'s CAMS daily mean (all 24 hours) from the 2022-2024 history parts."""
+def load_cams(  # noqa: PLR0913  (the store, the monitors, the zone, and which parts and days)
+    store: S3Store,
+    sites: Sequence[str],
+    tz: ZoneInfo,
+    *,
+    years: range = CAMS_YEARS,
+    days: tuple[date, date] = (HISTORY_START, DEV_LAST),
+    key: TestRead | None = None,
+) -> pd.DataFrame:
+    """Each (monitor, day)'s CAMS daily mean (all 24 hours) for `days`, from the history parts
+    for `years` (2022-2024 by default), cut at the last day's end. A part or a day after 2024
+    needs T27's key."""
+    first_day, last_day = days
+    require_key("load_cams", sum(y > DEV_LAST.year for y in years), key)
+    require_key("load_cams", max((last_day - DEV_LAST).days, 0), key)
     frames = []
     for site in sites:
-        for year in CAMS_YEARS:
-            key = Part(CamsSource.HISTORY, site, year).key
-            raw = store.get(key)
+        for year in years:
+            part = Part(CamsSource.HISTORY, site, year).key
+            raw = store.get(part)
             if raw is None:
-                raise MissingPartError(f"cams part missing: {key}")
+                raise MissingPartError(f"cams part missing: {part}")
             frames.append(pd.read_parquet(io.BytesIO(raw), engine="pyarrow"))
     rows = pd.concat(frames, ignore_index=True)
-    rows = rows[rows["valid_utc"] < dev_end_utc(tz)]
-    days = pd.date_range(HISTORY_START, DEV_LAST, freq="D").date
-    means = cams_source.daily_means(rows, days, tz).rename(columns={"day": "target_day"})
+    rows = rows[rows["valid_utc"] < local_day_window_utc(last_day, tz)[1]]
+    wanted = pd.date_range(first_day, last_day, freq="D").date
+    means = cams_source.daily_means(rows, wanted, tz).rename(columns={"day": "target_day"})
     means = means[means["cams_mean"].notna()]
     return means[["site_id", "target_day", "cams_mean"]].reset_index(drop=True)
 

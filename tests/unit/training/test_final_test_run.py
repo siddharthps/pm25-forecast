@@ -197,24 +197,30 @@ def test_the_summary_holds_no_score(store: S3Store, tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    ("change", "message"),
+    ("change", "error", "message"),
     [
         (
             {"model": lambda: FakeModel(model="LSTM")},
+            ReportableError,
             r"^final_test: the model file is lstm, D-010's headline is tcn$",
         ),
-        ({"dev_labels": _fails("dev_labels")}, r"^dev_labels$"),
-        ({"build": _fails("build")}, r"^build$"),
+        ({"dev_labels": _fails("dev_labels")}, RuntimeError, r"^dev_labels$"),
+        ({"build": _fails("build")}, RuntimeError, r"^build$"),
     ],
 )
 def test_a_preflight_failure_writes_no_marker(
-    store: S3Store, tmp_path: Path, change: dict[str, Callable[[], Any]], message: str
+    store: S3Store,
+    tmp_path: Path,
+    change: dict[str, Callable[[], Any]],
+    error: type[Exception],
+    message: str,
 ) -> None:
     log = Log([])
     run = _run(store, tmp_path, log, **change)
     before = _snapshot(run.results_dir)
-    with pytest.raises((ReportableError, RuntimeError), match=message):
+    with pytest.raises(RuntimeError, match=message) as stopped:
         read_once(run, ASK)
+    assert type(stopped.value) is error
     assert store.list_keys("reports/") == []
     assert _snapshot(run.results_dir) == before
     assert "year_inputs" not in log.events

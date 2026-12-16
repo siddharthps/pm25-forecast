@@ -122,7 +122,9 @@ uv run mutmut results | uv run python -m airwatch.devtools.mutmut_select filter 
 
 mutmut runs pytest, so it needs `PYTHONWARNDEFAULTENCODING=1` too (D-108); `mutmut.yml` sets
 it. Each survivor is killed by a new test or explained in the journal. Run it after changing a
-mutated module, before its merge.
+mutated module, before its merge. The whole list was sorted once by name (#316, #350): no
+second whole-list run and full sort before go-live, and no test that pins a message's wording
+only to kill a mutant (D-111).
 
 Timed in WSL (12 CPUs, 2026-11-24): `validation/checks.py` alone takes about 14 min (1,111 mutants),
 `watchdog/handler.py` about 5 min, the whole list of 15 modules 22 to 36 min; on 2026-12-02, T18's

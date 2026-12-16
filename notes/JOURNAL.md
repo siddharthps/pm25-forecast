@@ -7380,3 +7380,33 @@ numbers.
 2. **T27, after Wed 12-16's cut line;** then T28 (12-17 to 12-23).
 3. **Fill-ins:** #160 from 12-18.
 4. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.
+
+## 2026-12-16 early morning: #363, when mutmut is worth running (CST, 05:35 to 06:15)
+
+- **Start:** after #350 closed, the owner asked whether the run, and the mutmut issues before
+  it, were worth the trouble. The answer, by issue, went to the owner; their go: write it down
+  where it belongs (a new D-entry refining D-048, since decisions are append-only).
+
+### Done
+
+- **D-111** (`notes/DECISIONS.md`):
+  - The first whole-list sort paid off (#335's safety rules, #316 part 4's time zone).
+  - Runs on new or changed modules keep finding gaps (#325).
+  - #350's second sort found nothing new.
+  - So: the per-change run stays; no second whole-list run and full sort before go-live (any
+    later one sorts only names new since #350's record, equivalents by kind); and no test
+    pins a message's wording only to kill a mutant, unless something reads that text.
+- **D-048's Status** names the refinement; DEVELOPMENT.md's mutation-testing section points
+  to D-111.
+- **A correction on the way:** the first draft credited #335's and #316's finds to per-change
+  runs. D-110's own Facts show #335 began from the 2026-12-09 whole-list run's `no tests`, so
+  D-111 credits the first whole-list sort.
+- **Checks:** pre-commit on the changed files; the suite, 2,553 passed, 27 skipped, 1 xfailed.
+  Docs only: no mutmut run.
+
+### Next
+
+1. **#363:** its PR at the owner's go; then its boxes checked, ticked and #363 closed.
+2. **T27, after Wed 12-16's cut line;** then T28 (12-17 to 12-23).
+3. **Fill-ins:** #160 from 12-18.
+4. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.

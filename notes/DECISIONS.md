@@ -1647,6 +1647,8 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   already skip the docs build's `site_build/`: a WSL suite run after a mutmut run failed them on
   it. The skipped name is tied by a test to mutmut's own `mutants_dir`, and another fails if it
   leaves `.gitignore`, so it only ever covers generated files (D-029's scoping).
+  *2026-12-16 (#363):* refined by D-111: the per-change run stays; no second whole-list run
+  and full sort before go-live, and no test pins a message's wording only to kill a mutant.
 
 ---
 
@@ -4326,6 +4328,49 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 - **Status:** Active. Owner's direction, 2026-12-15. Refines D-048 (what a `no tests` mutant
   may be left as).
   *2026-12-15 (#335 part 2):* items 9 to 13 tested; no `(holds a rule: …)` marker is left.
+
+---
+
+## D-111 · 2026-12-16 · mutmut per change; the whole list sorted once is enough (#363)
+
+- **Facts:**
+  - **The first whole-list sort paid off.** The 2026-12-09 run's leftovers found the safety
+    rules inside `main()` (#335, from its `no tests`) and a time zone hidden by tidy test
+    data (#316 part 4). Sorting its 542 survivors took #316 four sessions.
+  - **Runs on new or changed modules keep finding gaps.** #317's nine new modules showed a
+    zero-attempts path no test tried (#325).
+  - **#350's second whole-list sort found nothing new.** It sorted 716 names after a
+    210-minute run on GitHub:
+    - no bug in `src/`;
+    - 99 kills, most of them a message's wording pinned exactly;
+    - 299 equivalents and 82 help-text changes, each explained one by one;
+    - 223 names already in the records.
+  - **Some of the cost was overhead.** Three issues kept mutmut itself running (#332, #338,
+    #342), and one changed no behaviour (#321).
+- **Decision (owner's agreement, 2026-12-16, after #350):**
+  1. **The per-change run stays:** D-048's rule, unchanged. mutmut runs on the modules a PR
+     touches, before its merge, and each survivor is killed or explained.
+  2. **No second whole-list run and full sort before go-live.** If one is ever run, sort only the
+     names new since #350's record (the journal's 2026-12-15 late night (5) entry). Explain
+     equivalents by kind ("an encoding name's spelling", "help text"), not one by one.
+  3. **No test that pins a message's exact wording only to kill a mutant.** The exception is
+     text something reads: an alert email, or a refusal a caller or test matches on. A kill
+     that needs a new scenario (another time zone, a short answer, a second instrument) is
+     the kind worth writing.
+- **Why:**
+  - A survivor is a question: "would any test notice this?" On new code, or the first time
+    the whole project is asked, the answer is often "no, and it should". Asked again once
+    those are fixed, it is mostly "no, because the change can't matter", and answering that
+    by name costs sessions and protects nothing.
+  - Pinned wording makes every rewording a test change, and guards only the words.
+- **Alternatives:**
+  - **A whole-list run at each phase end, fully sorted:** #350's result says a repeat no
+    longer pays.
+  - **Drop mutmut altogether:** the per-change runs still find real gaps, cheaply (10 to 30
+    min on GitHub).
+  - **A survivor budget that fails CI:** mutmut stays on demand and never blocking (D-048).
+- **Status:** Active. Owner's agreement, 2026-12-16. Refines D-048 (when to run mutmut, and
+  how to sort what survives).
 
 ---
 

@@ -318,3 +318,10 @@ def test_the_commit_needs_a_git_tree(tmp_path: Path, monkeypatch: pytest.MonkeyP
     monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path.parent))
     with pytest.raises(subprocess.CalledProcessError):
         final_test._commit()
+
+
+def test_the_headline_is_final_fits(monkeypatch: pytest.MonkeyPatch) -> None:
+    from airwatch.training import final_fit  # noqa: PLC0415
+
+    monkeypatch.setattr(final_fit, "headline_model", lambda: "chosen")
+    assert final_test._headline() == "chosen"

@@ -260,7 +260,7 @@ def test_a_failure_after_the_start_leaves_no_finish_and_no_output(
         run = replace(run, year_inputs=_fails(step))
     with pytest.raises(RuntimeError, match=step):
         read_once(run, ASK)
-    assert store.get(STARTED) is not None
+    assert json.loads(store.get(STARTED) or b"")["commit"] == COMMIT
     assert store.get(FINISHED) is None
     assert _snapshot(run.results_dir) == before
 
@@ -290,7 +290,8 @@ def test_a_retry_after_a_crash_runs_once(store: S3Store, tmp_path: Path) -> None
     with pytest.raises(RuntimeError, match="year_inputs"):
         read_once(replace(run, year_inputs=_fails("year_inputs")), ASK)
     read_once(run, Ask(flag=True, retry="D-113", now=OPEN, commit=COMMIT))
-    assert store.get(FINISHED) is not None
+    assert json.loads(store.get(RETRY) or b"")["retry"] == "D-113"
+    assert json.loads(store.get(FINISHED) or b"")["commit"] == COMMIT
 
 
 def test_the_gate_stays_shut_before_the_freeze(store: S3Store, tmp_path: Path) -> None:
@@ -367,9 +368,7 @@ def test_the_proof_passes_when_every_part_holds(tmp_path: Path) -> None:
     proof = _proof(tmp_path)
     _cv_like(proof)
     got = prove(proof)
-    assert got.ok
-    assert got.gfs_same
-    assert got.repeats
+    assert (got.ok, got.gfs_same, got.repeats) == (True, True, True)
     assert [c.same for c in got.checks] == [True] * 5
 
 

@@ -162,6 +162,7 @@ def test_a_scored_week_saves_its_report_and_summary() -> None:
     assert temp == {"column": "temp_mean", "distance": 0.9, "threshold": 0.5, "drifted": True}
     assert (summary["drifted"], summary["flag"]) == (["temp_mean"], True)
     assert summary["decision"] == "D-086"
+    assert summary["version"] == weekly.VERSION
     assert summary["written_at_utc"] == AT.isoformat()
     assert out.flag
 
@@ -206,10 +207,12 @@ def test_a_report_that_disagrees_with_the_rule_is_refused_and_writes_nothing() -
 
 @pytest.mark.parametrize("bad", [math.nan, math.inf])
 def test_a_distance_that_isnt_a_number_is_refused_by_column(bad: float) -> None:
+    """The fake gives the report's own count, so it never calls the rule and `judge`'s own check
+    refuses the distance (#350: with the rule's count, the fake had refused it first)."""
     private, public = _stores()
     before = dict(private.objects)
-    with pytest.raises(DriftRuleError, match="distance for rh_mean is not a finite number"):
-        _run(private, public, FakeBuild(_drifting() | {"rh_mean": bad}))
+    with pytest.raises(DriftRuleError, match=r"^the distance for rh_mean is not a finite number$"):
+        _run(private, public, FakeBuild(_drifting() | {"rh_mean": bad}, count=0))
     assert (private.objects, public.objects) == (before, {})
 
 

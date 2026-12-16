@@ -6826,3 +6826,62 @@ The midday entry's Next 1 to 3 and 5 stand; its Next 4 is #301.
 3. **Wed 12-16, the cut line;** then T27 and T28 (12-17 to 12-23).
 4. **Fill-ins:** #342, #160 from 12-18.
 5. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.
+
+## 2026-12-15 late night (4): #342, the scope tests skip mutmut's `mutants/` (CST, 22:25 to 23:10)
+
+- **Start:** the owner's go on #342 (fill-in under D-050, XS, its own PR); #350 waits for its
+  own session.
+- **What the three guard:** the comment ban's folder scope (D-037), Ruff's and Biome's
+  coverage: each walks the repo from its root and fails on a code folder no tool covers. They
+  skipped the docs build's `site_build/` by name (`GENERATED_DOCS`) but not mutmut's copy of
+  the repo, `mutants/` (gitignored), which Ruff skips because git ignores it.
+- **Every other disk walk:** none reached by `mutants/` in a way that matters.
+  `test_logutil`'s walk enters it but keeps only `src/` and `scripts/` files; the rest start at
+  `src/`, `tests/`, `docs/`, `requirements/`, `site/` or `tmp_path`.
+
+### Done
+
+- **Check first (WSL `~/pm25-mut`, `main` b047810):** `mutants/` recreated by a real mutmut
+  run on `config.py` (519 s; 21 mutants, 12 killed, 9 survived: eight in `_zone`, one in
+  `aqs_credentials`, left for #350 to match by name). With it present, the two files failed
+  exactly the three, naming `mutants`; with it moved away, 50 passed.
+- **The change (PR #355, squash `8f6d027`, 8 checks green):**
+  - `MUTMUT_COPY = "mutants"` in `test_comments.py` and `test_lint_config.py`, added to the
+    same `walk(...)` skip set as `site_build`: a top-level name only.
+  - Two new tests in `test_mutmut_config.py`: both constants equal mutmut's own `mutants_dir`
+    (`mutmut.configuration.get_mutants_dir()`), and `mutants/` stays a `.gitignore` line.
+  - `.gitignore`'s second `mutants/` line (under "Docs build output", from #95) removed, the
+    owner's choice: with two lines, deleting one could never fail the new test.
+  - D-048's Status line records the scoping (the owner's choice over D-029's or a new entry).
+- **Planted, each file restored and its sha256 checked:** `mutants/` gone from `.gitignore`,
+  a wrong name in either file, and `mutants_dir = "mut_out"` each fail the new tests with the
+  expected assertion. In a temp copy of the WSL clone (`.git` and `mutants/` kept):
+  `planted/a.py` fails the comment-scope test, `planted/mutants/b.js` the Biome test (a nested
+  `mutants` is still walked), and `planted/` excluded from Ruff the Ruff test.
+- **Suites:** the branch, `-n 0` 2,519 passed and parallel with coverage 2,519 passed
+  (Windows); in WSL, 66 passed in the three files with `mutants/` present. After the merge, the
+  whole WSL suite with `mutants/` present: 2,545 passed, 1 xfailed (#160), nothing deselected.
+- **mutmut:** no `src/` change, nothing in `only_mutate`: no run before the merge.
+- **The workaround:** "deselect them, or run before the folder exists (#342)" lives only in the
+  late-night (2) entry's Traps, left as written; neither the latest Next nor DEVELOPMENT.md
+  told a session to do it.
+
+### Traps found
+
+- **A duplicate ignore line hides a guard:** a test that a line is in `.gitignore` can't fail
+  while a second copy exists. Look for repeats before proving a "removed line" fails.
+- **Ruff honours `.gitignore` only inside a git repo:** a plain file copy would have shown the
+  Ruff test passing with `mutants/` present, so the planted-folder proof needs a copy with
+  `.git`.
+
+### Next
+
+1. **#342 merged:** PR #355 (squash `8f6d027`); its "Done when" boxes checked against the
+   evidence above, ticked, and #342 closed.
+2. **#350, the next step:** the whole-list run on `main`, every survivor matched by name to a
+   record. Start it in the evening so it runs overnight: about 2 h 10 min on 2026-12-09 (128
+   min), under the job's 360-min limit. A WSL suite run after any mutmut run no longer needs
+   anything deselected.
+3. **Wed 12-16, the cut line;** then T27 and T28 (12-17 to 12-23).
+4. **Fill-ins:** #160 from 12-18.
+5. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.

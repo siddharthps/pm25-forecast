@@ -7558,3 +7558,10 @@ numbers.
   code. Fixed in the next commit; checks now read pytest's own code.
 - **New issue (owner's go):** #366, the live snapshot's builder (D-044's `live` keys and chart
   3's data), found while listing T29's remaining work; it serves #79 and #35.
+- **#367 merged (owner's go, all eight checks green):** squash a8da4e9, 20:59 UTC; #33 stays
+  open. Its proof box is ticked; box 2 (flag, marker, refusal) waits for the real marker at the
+  read, though its code is merged and tested.
+- **The dry run on `main` (a8da4e9, 15:01 CST):** a clean tree; `final_test --proof` passed
+  again, its report byte-identical to the branch's; `final_test --test-read-2025` stopped at the
+  clock ("it is 2026-12-16 there", exit 1) before any AWS call, and `reports/test-read/` holds
+  no marker.

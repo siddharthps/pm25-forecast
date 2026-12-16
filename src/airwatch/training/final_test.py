@@ -12,21 +12,49 @@ only through the gate:
   (a run that crashed), it opens once more only for `--retry-after-crash D-NNN`, naming a
   D-entry newer than D-112 that `notes/DECISIONS.md` holds, while no output file holds a test
   value; `retry.json` is write-once too, so there is one retry at most.
+
+The run (`read_once`) keeps that order: a preflight that reads no 2025 row (the model file, D-010's
+headline in `results.json`, the development labels, clean outputs), so a mistake there costs
+nothing; the gate; the year's inputs as issued (`features.issued`); the headline's forecasts and
+the scores (`evaluation.year_score`); every output written through a scratch folder and moved
+into `results/`; then `finished.json`. It logs counts and paths, never a score (D-008).
+
+The proof (`prove`, D-112) runs the same table, forecast and scoring code on 2024 without the
+gate or the key: (a) a model file fitted for fold 2024 (`final_fit --reproduce 2024 --save`) on
+the development table matches CV's fold-2024 numbers for the headline, persistence and
+climatology, and on CAMS's rows the headline and CAMS; (b) the issued feature path built for 2024
+equals T22's `gfs-2024.parquet`; (c) the bootstrap repeats exactly.
+
+    AWS_PROFILE=pm25 uv run python -m airwatch.training.final_test --proof
+    AWS_PROFILE=pm25 uv run python -m airwatch.training.final_test --test-read-2025
 """
 
 from __future__ import annotations
 
+import io
 import json
 import re
+import shutil
+import tempfile
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Protocol
+
+import numpy as np
+import pandas as pd
 
 from airwatch.errors import ReportableError
+from airwatch.evaluation import charts, results
+from airwatch.evaluation.bootstrap import RESAMPLES
 from airwatch.evaluation.guard import TestRead, filled_test_keys
+from airwatch.evaluation.year_score import Check, YearScore, against_cv, fill, score_year
+from airwatch.features.history import DEV_LAST
+from airwatch.features.issued import YearInputs
 from airwatch.observations.metadata import TEST_YEAR
 from airwatch.timeutil import ISSUE_TZ, ensure_utc, to_local
+from airwatch.training.split import outer_fold, require_dev
 
 if TYPE_CHECKING:
     from airwatch.storage import S3Store
@@ -34,17 +62,25 @@ if TYPE_CHECKING:
 __all__ = [
     "FINISHED",
     "FREEZE_DAY",
+    "PROOF_YEAR",
     "RETRY",
     "STARTED",
     "Ask",
     "GateError",
+    "Proof",
+    "ProofResult",
+    "Run",
     "close_gate",
     "freeze_open",
     "open_gate",
     "outputs_hold_test_values",
+    "prove",
+    "read_once",
+    "score_known_year",
 ]
 
 FREEZE_DAY = date(2026, 12, 23)
+PROOF_YEAR = DEV_LAST.year
 FREEZE_TZ = ISSUE_TZ
 THIS_DECISION = 112
 MARKERS = f"reports/test-read/{TEST_YEAR}/"
@@ -170,4 +206,184 @@ def outputs_hold_test_values(results_dir: Path) -> bool:
         or bad_air.get("bad_air_days") is not None
         or _any_value([[b.get("called"), b.get("recall")] for b in bars])
         or any(_any_value(p.get("test")) for p in models.get("panels", []))
+    )
+
+
+class Served(Protocol):
+    """A model read from its file (`sequence.Served`): its name and its forecasts."""
+
+    model: str
+
+    def forecast(self, inputs: pd.DataFrame, rows: pd.DataFrame) -> np.ndarray: ...
+
+
+def _refuse(message: str) -> ReportableError:
+    return ReportableError(f"final_test: {message}")
+
+
+def year_table(inputs: YearInputs, year: int) -> pd.DataFrame:
+    """`year`'s feature rows with each site-day's label and CAMS mean, blank where none."""
+    days = pd.to_datetime(inputs.features["target_day"])
+    rows = inputs.features.loc[
+        days.dt.year == year, ["site_id", "monitor", "target_day", "pm_mean_d1"]
+    ]
+    keys = ["site_id", "target_day"]
+    table = rows.merge(inputs.labels[[*keys, "label"]], on=keys, how="left")
+    table = table.merge(inputs.cams[[*keys, "cams_mean"]], on=keys, how="left")
+    return table.reset_index(drop=True)
+
+
+def _forecast(served: Served, features: pd.DataFrame, table: pd.DataFrame) -> pd.Series:
+    from airwatch.training.sequence import inputs_from  # noqa: PLC0415
+
+    values = np.asarray(served.forecast(inputs_from(features), table), dtype=float)
+    return pd.Series(values, index=table.index)
+
+
+def _train(labels: pd.DataFrame, table: pd.DataFrame, year: int) -> pd.DataFrame:
+    """The labelled rows climatology may read: the table's monitors, up to the gap day."""
+    days = pd.Series(pd.to_datetime(labels["target_day"]).dt.date, index=labels.index)
+    keep = labels["site_id"].isin(table["site_id"].unique()) & labels["label"].notna()
+    keep &= days <= outer_fold(year).train_last
+    return labels.loc[keep, ["site_id", "target_day", "label"]].reset_index(drop=True)
+
+
+@dataclass(frozen=True)
+class Run:
+    """The single test read's edges: the bucket, the outputs, and each loader."""
+
+    store: S3Store
+    results_dir: Path
+    decisions: str
+    commit: str
+    now: Callable[[], datetime]
+    build: Callable[[], results.Built]
+    model: Callable[[], Served]
+    dev_labels: Callable[[], pd.DataFrame]
+    year_inputs: Callable[[TestRead], YearInputs]
+    resamples: int = RESAMPLES
+
+
+def _publish(
+    filled: results.Built, chart_files: dict[str, dict[str, Any]], out: Path, key: TestRead
+) -> list[str]:
+    """Write every output into a scratch folder beside `out`, then move each into `out`."""
+    out.mkdir(parents=True, exist_ok=True)
+    scratch = Path(tempfile.mkdtemp(prefix=".test-read-", dir=out.parent))
+    try:
+        results.write(filled, scratch, key=key)
+        for name, data in chart_files.items():
+            charts.write(name, data, scratch)
+        names = sorted(p.name for p in scratch.iterdir())
+        for name in names:
+            (scratch / name).replace(out / name)
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
+    return names
+
+
+def read_once(run: Run, ask: Ask) -> dict[str, Any]:
+    """The single test read, in its order; a summary of counts, never a score."""
+    built = run.build()
+    headline = str(built.results["headline"]["model"])
+    served = run.model()
+    if served.model.lower() != headline:
+        raise _refuse(f"the model file is {served.model.lower()}, D-010's headline is {headline}")
+    dev_labels = run.dev_labels()
+    held = outputs_hold_test_values(run.results_dir)
+    if held and ask.retry is None:
+        raise _refuse("an output file already holds a test value (D-008)")
+    key = open_gate(run.store, ask, decisions=run.decisions, outputs_hold_test_values=held)
+    inputs = run.year_inputs(key)
+    table = year_table(inputs, TEST_YEAR)
+    forecast = _forecast(served, inputs.features, table)
+    scored = score_year(
+        table,
+        _train(dev_labels, table, TEST_YEAR),
+        headline,
+        forecast,
+        year=TEST_YEAR,
+        resamples=run.resamples,
+        key=key,
+    )
+    filled, chart_files = fill(built, scored, key=key)
+    written = _publish(filled, chart_files, run.results_dir, key)
+    close_gate(run.store, run.now(), run.commit)
+    return {
+        "year": TEST_YEAR,
+        "headline": headline,
+        "site_days": len(table),
+        "unlabelled": scored.unlabelled,
+        "no_d1": scored.no_d1,
+        "exam_rows": len(scored.main),
+        "cams_rows": len(scored.on_cams),
+        "written": written,
+    }
+
+
+@dataclass(frozen=True)
+class Proof:
+    """The proof's edges on 2024: CV's reports, the development data, the fold-2024 model file,
+    and the GFS table built now beside the one T22 saved."""
+
+    reports: Path
+    dev_table: Callable[[], pd.DataFrame]
+    dev_labels: Callable[[], pd.DataFrame]
+    dev_cams: Callable[[], pd.DataFrame]
+    model: Callable[[], Served]
+    gfs_built: Callable[[], pd.DataFrame]
+    gfs_saved: Callable[[], pd.DataFrame]
+    resamples: int = RESAMPLES
+
+
+@dataclass(frozen=True)
+class ProofResult:
+    """Part (a)'s line-up with CV, whether (b)'s tables are equal and (c)'s bootstrap repeats."""
+
+    checks: list[Check]
+    gfs_same: bool
+    repeats: bool
+
+    @property
+    def ok(self) -> bool:
+        return all(c.same for c in self.checks) and self.gfs_same and self.repeats
+
+
+def _known_year(proof: Proof) -> tuple[pd.DataFrame, pd.DataFrame, str, pd.Series]:
+    dev = proof.dev_table()
+    require_dev(dev["target_day"])
+    labels = proof.dev_labels()
+    inputs = YearInputs(features=dev, labels=labels, cams=proof.dev_cams())
+    table = year_table(inputs, PROOF_YEAR)
+    served = proof.model()
+    forecast = _forecast(served, dev, table)
+    return table, _train(labels, table, PROOF_YEAR), served.model.lower(), forecast
+
+
+def score_known_year(proof: Proof) -> YearScore:
+    """Part (a)'s scores: 2024 scored by the test's own code, no gate and no key."""
+    table, train, headline, forecast = _known_year(proof)
+    return score_year(table, train, headline, forecast, year=PROOF_YEAR, resamples=proof.resamples)
+
+
+def _round_trip(table: pd.DataFrame) -> pd.DataFrame:
+    buffer = io.BytesIO()
+    table.to_parquet(buffer, index=False, engine="pyarrow")
+    return pd.read_parquet(io.BytesIO(buffer.getvalue()), engine="pyarrow")
+
+
+def prove(proof: Proof) -> ProofResult:
+    """Parts (a), (b) and (c) of D-112's proof on 2024."""
+    table, train, headline, forecast = _known_year(proof)
+    first = score_year(table, train, headline, forecast, year=PROOF_YEAR, resamples=proof.resamples)
+    again = score_year(table, train, headline, forecast, year=PROOF_YEAR, resamples=proof.resamples)
+    built, saved = _round_trip(proof.gfs_built()), proof.gfs_saved()
+    try:
+        pd.testing.assert_frame_equal(built, saved)
+    except AssertionError:
+        gfs_same = False
+    else:
+        gfs_same = True
+    return ProofResult(
+        checks=against_cv(first, proof.reports), gfs_same=gfs_same, repeats=first.vs == again.vs
     )

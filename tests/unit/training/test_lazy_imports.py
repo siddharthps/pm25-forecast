@@ -20,6 +20,9 @@ MODULES = (
     "airwatch.training.registry",
     "airwatch.training.skew",
     "airwatch.training.airnow_gap",
+    "airwatch.training.final_test",
+    "airwatch.evaluation.year_score",
+    "airwatch.features.issued",
 )
 
 

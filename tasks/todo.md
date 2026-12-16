@@ -142,6 +142,7 @@ line** (2026-12-16) · **D: Complete**.
 | [#342](https://github.com/siddharthps/pm25-forecast/issues/342) | WSL suite after a mutmut run: three disk-walking tests fail on mutmut's `mutants/` folder (fill-in, D-050; D-048's Status, D-029; merged #355, closed 2026-12-15) | #338's WSL baseline, 2026-12-15 | C |
 | [#350](https://github.com/siddharthps/pm25-forecast/issues/350) | Whole-list mutmut run on main after #316: every survivor matched by name to a record (fill-in, D-050; D-048, D-110; merged #357, #358, #359, #360, #361; closed 2026-12-16) | #316 part 3, the owner's question, 2026-12-15 | C |
 | [#363](https://github.com/siddharthps/pm25-forecast/issues/363) | Record when mutmut is worth running: per change yes, a second whole-list sort no (fill-in, D-050; D-111, refines D-048) | #350's close, the owner's question, 2026-12-16 | C |
+| [#366](https://github.com/siddharthps/pm25-forecast/issues/366) | The live snapshot: results.json's live keys and chart 3's data (D-044; serves #79 and T29's #35; built and tested before the window ends, run once after the 12-22 run) | T29's remaining work, listed at the owner's question, 2026-12-16 | D |
 
 The **State** column is a snapshot. GitHub is the source of truth, and this column is not kept in
 sync.

@@ -7525,3 +7525,36 @@ numbers.
   criterion 1 says "without manual action". `tasks/plan.md` has a dated correction.
 - **Trap:** in Git Bash, `TZ=America/Chicago date` prints UTC (no zone database there); plain
   `date` gives the PC's Chicago time.
+- **T27's code (#33, branch `33-final-test`):** `training/final_test.py` (the gate, the markers,
+  the run, the proof), `evaluation/year_score.py`, `features/issued.py`; the loaders take a last
+  day and refuse past 2024 without the key. D-112 records the design.
+- **The 2024 proof, on the real data (read only, no 2025 file):** `final_fit --reproduce 2024
+  --save` matched CV again (setting 28/16, 389 s) and kept `tcn_fold2024.bin`; `final_test
+  --proof` (about 20 s) matched CV's fold 2024 in n and MAE to 1e-9 for tcn, persistence and
+  climatology on the main rows (3,537) and tcn and cams on CAMS's rows (3,527); the GFS table
+  built by the 2025 path equals `gfs-2024.parquet`; the bootstrap repeats. Report in
+  `data/reports/test_proof/`.
+- **Mutation (D-111), the eight touched modules:** GitHub run 49885225438 and WSL agreed, 319
+  survived. New tests killed every one that could move a number, a verdict or a refusal; a
+  WSL rerun of the five changed modules confirmed (319 to 230, 10 min), and four last ones were
+  proved by planted mistakes. The rest, explained:
+  - *Equivalent:* `reset_index(drop=False)` (an unused column), dtype `None` on float data,
+    `"UTF-8"`, pandas' and parquet's defaults (pyarrow, `freq="D"`, `ignore_index`), merges
+    `on=None` (the shared columns are the keys), `_marker`'s indent, `_days`'s index (only
+    summed), `load_cams`'s cut (the local-day means drop the next day's hours anyway), `kept >
+    DEV_FIRST` in `labels` (it feeds only the checks), `<` for `<=` on the 1e-9 match,
+    `outputs_hold_test_values`' empty defaults (a missing key crashes the preflight, before any
+    marker), `_publish`'s `parents=` and `rmtree`'s `ignore_errors`.
+  - *Wording and wiring (D-110, D-111):* help texts, log lines, error-message case, the proof
+    report's header, `against_cv`'s first and last year in its message, `main`'s `mkdir`.
+  - *Older code the branch didn't touch:* sorted in #350.
+  - **Trap:** the clock mutant (`to_local(now, None)`, the machine's zone) survived in WSL and
+    died on GitHub, as WSL runs on Chicago: a test now moves the process to UTC.
+- **The test check (item 2):** the core suite three times as CI does, 2,671 passed each time
+  (105 to 109 s), no flake; the freeze's property tests under 1 ms an example. A tuple
+  `pytest.raises` became an exact type (`ReportableError` is a `RuntimeError`, planted mistake
+  proved), markers are checked by content, not presence; `final_test` at 100% lines and branches.
+- **Trap:** a commit went in with a failing test: `pytest ... | tail` reports `tail`'s exit
+  code. Fixed in the next commit; checks now read pytest's own code.
+- **New issue (owner's go):** #366, the live snapshot's builder (D-044's `live` keys and chart
+  3's data), found while listing T29's remaining work; it serves #79 and #35.

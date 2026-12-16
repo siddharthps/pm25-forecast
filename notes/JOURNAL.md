@@ -6885,3 +6885,498 @@ The midday entry's Next 1 to 3 and 5 stand; its Next 4 is #301.
 3. **Wed 12-16, the cut line;** then T27 and T28 (12-17 to 12-23).
 4. **Fill-ins:** #160 from 12-18.
 5. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.
+
+## 2026-12-15 late night (5): #350, the whole-list mutmut run (CST, 22:50 to 05:30 on 12-16)
+
+- **Start:** the owner's go on #350 (fill-in under D-050, size M to L), every decision made
+  up front; the owner away while it ran. Read first: #350's body and boxes, the late-night (4)
+  Next, D-048, D-060, D-107, D-110 and DEVELOPMENT.md's mutation-testing section. Nothing
+  logged in: the run is on GitHub.
+
+### Done
+
+- **The run (GitHub 49722257081 on `main` `a62e151`):** dispatched 04:56 UTC (22:56 CST),
+  passed on its first try. The mutmut step took 210 min (04:56:48 to 08:26:49 UTC), under the
+  job's 360-min limit. It made 18,405 mutants over the 67 modules in `only_mutate`: 17,017
+  killed, 687 survived, 27 timeouts, 1 suspicious and 673 `no tests`. On 2026-12-09 it made
+  13,594 over 50 modules in 128 min: 542 survived, 16 timeouts and 1,514 `no tests`.
+- **How each name was sorted:**
+  - Diffs from the WSL clone (`~/pm25-mut` at `a62e151`), by mutmut's own `find_mutant` and
+    `get_diff_for_mutant`.
+  - Names matched against the journal's records, by name.
+  - Every name without a record was planted in memory, one at a time, with its tests run.
+    Each file was restored and its sha256 checked.
+  - One script gives each of the 716 names (the 715, plus the one `no tests` mutant outside
+    D-110's wiring) exactly one verdict, and fails on any name left without one.
+- **The counts, by verdict:**
+
+  | Verdict | Mutants |
+  | --- | --- |
+  | matched to a record by name (#316's four parts, #317's entries, 2026-12-14's) | 223 |
+  | killed by a new test, each shown failing under its mutant | 99 |
+  | equivalent, written by name below (probed with real code where a library decides) | 299 |
+  | text only: argparse help and descriptions (D-048's class) | 82 |
+  | killed deterministically, though mutmut gave a timing status | 9 |
+  | real hang, shown planted this session | 4 |
+
+- **Timeouts (27) and the suspicious one:**
+  - 10 real hangs: `checks._month_starts_utc` 24 and basemap `simplify` 17, 20, 22, shown
+    here; `airnow_bulk.plan_parts` 16, 18, 23, 24 and `sequence.dilations` 3, 5, as #316
+    recorded.
+  - 8 deterministic kills:
+    - basemap `simplify` 33;
+    - `climatology_table.save` 5, 6, 8, 9, 10, 11, which fail the committed-bytes test in
+      under a second on Windows and in WSL;
+    - `metadata.fetch_json` 12, killed every time after the other retry tests' real 75 s of
+      sleep.
+  - 6 equivalent: `models.forecaster` 7, 12, 15 and `lgbm` 20, 21, 22, which pass planted.
+  - 3 killed by new tests: `weekly.judge` 7, 8 and `reference.fetch_reference` 28. None was
+    counted as killed on mutmut's timing status (D-060).
+  - The suspicious `drift_reference.main` 60 fails `test_record_writes_the_local_file_only`
+    deterministically (rc 1) on Windows and in WSL.
+- **`no tests` (673):** 672 sit in the eight functions marked as D-110 requires, each with its
+  reason on the `def` line: `history.main` 89, `drift_calibrate.main` 61, `airnow_gap.main`
+  72, `climatology_table.main` 61, `run_cv.main` 70, `run_models.main` 121, `skew.main` 172
+  and `handler.lambda_handler` 26. The other one, `drift_calibrate._sha256` 1, had no pragma
+  and is no wiring. It now has a test.
+- **No real bug in `src/`:** no issue filed. A blank `source` passes `validate_hourly`, and the
+  checks handle it (`_flag` keeps it unverified); a new test pins that.
+- **Five test-only PRs,** each branched from `main` and touching its own test files. Every
+  pair dry-merged clean (`git merge-tree --write-tree`). The five together are the tree the
+  suite passed on: 2,553 passed, 27 skipped and 1 xfailed (#160); mlflow 7, lstm 43 and
+  evidently 13. Each rerun of mutmut ran on GitHub before its merge:
+  - **#357** (squash `bf51f83`): `forecast/job.py`, `forecast/model.py`; 29 killed. Rerun
+    17 min: 18 left, the expected names.
+  - **#358** (squash `67e8346`): `compute.py`, `drift_job.py`, `weekly.py`,
+    `drift_calibrate.py`; 10 killed. Rerun 8.5 min: 84 left, 61 of them `main()`'s D-110
+    `no tests`.
+  - **#359** (squash `2e35138`): `checks.py`, `reference.py`, `schema.py`, `config.py`,
+    `timeutil.py`; 38 killed. Rerun 27 min: 40 left.
+  - **#360** (squash `57c3592`): `build.py`, `history.py`, `cams_save.py`, `final_fit.py`,
+    `run_models.py`, `draw.py`, `results.py`; 10 killed. Rerun 24 min: 332 left, most of them
+    the two `main()`s' D-110 `no tests`.
+  - **#361** (squash `40361f5`): `watchdog/handler.py`; 12 killed. Rerun 21.5 min: 45 left.
+  - Each rerun's unkilled list equals the `main` run's list for its modules minus that PR's
+    kills, name for name and status for status: no new name. All five PRs green (8 checks
+    each). Afterwards `main` holds exactly the 20 test files the suite passed on, byte for
+    byte; nothing outside `tests/` changed.
+
+### The record, by name
+
+Each line: the module, with mutmut's status counts, then each verdict's functions and mutant
+numbers.
+
+- **`aqi`** (6 survived):
+  - matched to its record: `aqi_category` 4, 5, 6; `round_index` 9; `text_color` 16. #317 entries
+    (2026-12-15), by name.
+  - matched to its record: `_luminance` 8. #317 entries (2026-12-15), by name; since #321 the cut is
+    0.04045, still equivalent (equality needs channel value 10.31, not an integer).
+- **`config`** (9 survived):
+  - killed by a new test: `Settings.aqs_credentials` 5; `_zone` 2, 3, 4, 5, 7, 8, 9, 10.
+    test_config.py: the zone and AQS-credential messages pinned exactly.
+- **`devtools.basemap`** (7 survived, 4 timeout):
+  - equivalent: `encode` 6. JSON layout: every reader parses it (json.loads / JSON.parse);
+    allow_nan=None refuses NaN like False.
+  - equivalent: `simplify` 1. At exactly LINE_MIN (2) points the loop keeps both ends, the same as
+    the early return.
+  - equivalent: `clip_runs` 2, 17. Current is reassigned before its first append on every path.
+  - equivalent: `simplify` 39, 42, 43. Zip's inputs are equal in length by construction.
+  - killed deterministically (reported as a timing status): `simplify` 33. Planted:
+    test_simplify_keeps_a_point_only_strictly_beyond_the_tolerance fails at once.
+  - real hang: `simplify` 17, 20, 22. Planted: no result in 110-300 s, control 1 s (17: `far` starts
+    above every distance under 1, so no split ends; 20, 22: the scan re-reads the endpoints).
+- **`devtools.docs_check`** (3 survived):
+  - matched to its record: `_line` 3; `check` 6, 24. #317 entries (2026-12-15), by name.
+- **`devtools.pages_artifact`** (3 survived):
+  - equivalent: `main` 107. added_under never ends in /, so rstrip changes nothing.
+  - text only (D-048's class): `main` 2, 3. Argparse description/help.
+- **`docs_macros`** (3 survived):
+  - equivalent: `chart_markdown` 9, 24; `define_env` 11. "UTF-8" for "utf-8": the same codec by
+    name.
+- **`evaluation.bootstrap`** (4 survived):
+  - equivalent: `block_days` 8. integers(0, n) and integers(n) give the same stream (probed).
+  - equivalent: `mae_gap_interval` 71, 79. n_days is offset.max() + 1, so bincount is that long
+    already: minlength changes nothing.
+  - equivalent: `mae_gap_interval` 18. Numpy 2.5.5 parses "2025" as datetime64[Y] without the unit
+    (probed).
+- **`evaluation.charts`** (10 survived):
+  - equivalent: `main` 32; `schema` 12. "UTF-8" for "utf-8": the same codec by name.
+  - equivalent: `bad_air` 18, 22, 32. bad_air reads only usg_days and usg_recall, built from each
+    value's float(v); float32 to float64 is exact, so even T27's rows (dtype not yet fixed) give the
+    same bars.
+  - equivalent: `months` 31, 41. Each leaves one operand float32: numpy works the mixed difference
+    in float64 and the widening is exact (planted with float32 columns: bit-identical, test not
+    kept).
+  - equivalent: `schema` 3. files(None) is the calling module's package, airwatch.evaluation:
+    planted, the same schema loads.
+  - text only (D-048's class): `main` 2, 3. Argparse description.
+- **`evaluation.draw`** (44 survived):
+  - equivalent: `_read` 9; `draw` 49. "UTF-8" for "utf-8": the same codec by name.
+  - equivalent: `_live` 18, 19. `most_common(None)[0]` and `most_common(2)[0]` are
+    `most_common(1)[0]`: the same stable order.
+  - equivalent: `_placeholder` 14, 21. Fill=None is False; the placeholder's axes are empty, 0 to 1,
+    so data and axes coordinates agree: byte-identical SVG.
+  - equivalent: `_live` 53; `_months` 44. float("NAN") is NaN.
+  - equivalent: `_live` 24. Matplotlib 3.11.2 fills a None height from rcParams, 4.8, the same
+    number (probed).
+  - equivalent: `_months` 40. Matplotlib draws None as a gap like NaN: byte-identical SVG on the
+    fixture's blank month.
+  - equivalent: `draw` 29. Matplotlib lower-cases the format name.
+  - equivalent: `_bad_air` 33. Matplotlib takes the first len(bars) colours: byte-identical SVG.
+  - equivalent: `_grid` 6. Matplotlib's default grid line width is 0.8, the same number (probed).
+  - equivalent: `_bad_air` 82, 86; `_models` 188. set_xticks from 0 widens the left limit back to 0:
+    byte-identical SVG.
+  - equivalent: `_live` 34; `_models` 26. subplots(2) has one column by default.
+  - equivalent: `_live` 174; `_months` 143. The legend always has two entries (two fixed lines; the
+    headline and persistence): ncols 2 or 3 lay out one row.
+  - equivalent: `_bad_air` 52, 56, 57; `_live` 191, 195, 196; `_models` 64, 68, 69, 129, 132, 133;
+    `_months` 27, 30, 33, 94, 97, 100; `_runs` 4, 7, 9. Zip's inputs are equal in length by
+    construction.
+  - killed by a new test: `_live` 261. test_draw.py: a 12-day live track labels every second day.
+  - text only (D-048's class): `main` 2, 3. Argparse description.
+- **`evaluation.results`** (9 survived):
+  - equivalent: `_text` 13; `schema` 12. "UTF-8" for "utf-8": the same codec by name.
+  - equivalent: `_text` 5. `json.dumps` checks `if not ensure_ascii`: None is False (planted: the
+    new UTF-8 test passes).
+  - equivalent: `schema` 3. files(None) is the calling module's package, airwatch.evaluation:
+    planted, the same schema loads.
+  - equivalent: `write` 32, 35, 36. Zip's inputs are equal in length by construction.
+  - killed by a new test: `_text` 8, 10. test_results.py: the files hold characters as UTF-8, not
+    escapes.
+- **`features.backfill`** (15 survived):
+  - equivalent: `_key_day` 5, 6, 10, 11, 14, 17. Each key holds one forecast_date= and the date has
+    no /: split and rsplit at any count agree.
+  - equivalent: `backfill` 41, 43, 51. Index/order/engine argument: positional reads, a fresh
+    RangeIndex, or the default is the same (probed).
+  - equivalent: `main` 76. The summary holds no %, so log.info(summary) prints the same.
+  - text only (D-048's class): `main` 2, 5, 8, 13, 14. Argparse description/help.
+- **`features.build`** (20 survived):
+  - equivalent: `_pm_days` 61. None assigned into float columns is NaN (probed).
+  - equivalent: `build_features` 50. _weather_features takes start and end itself.
+  - equivalent: `_weather_features` 2. A local day in a US zone is whole hours, so / and // agree.
+  - equivalent: `known_at` 5. Getattr's default is the same None.
+  - equivalent: `_pm_days` 23, 24, 27, 33, 45, 47, 52; `build_features` 61, 63, 66.
+    Index/order/engine argument: positional reads, a fresh RangeIndex, or the default is the same
+    (probed).
+  - equivalent: `_pm_days` 14, 20; `_pm_features` 21. Only D-7..D-1 are read; rows outside them
+    never reach a feature.
+  - equivalent: `build_features` 93, 94. With no rows for a site, a 1-row or empty fallback both
+    fall under MIN_HOURS (18): NaN.
+  - killed by a new test: `_pm_days` 3. test_build.py: the week starts at the city's midnight in
+    Tokyo, not the process zone's.
+- **`features.daily`** (3 survived):
+  - equivalent: `keep_day` 38, 40, 45. Index/order/engine argument: positional reads, a fresh
+    RangeIndex, or the default is the same (probed).
+- **`features.history`** (18 survived):
+  - equivalent: `run` 63, 71. "UTF-8" for "utf-8": the same codec by name.
+  - equivalent: `run` 57, 59, 60. JSON layout: every reader parses it (json.loads / JSON.parse);
+    allow_nan=None refuses NaN like False.
+  - equivalent: `load_inputs` 11, 15, 32, 38, 40, 41, 43, 47; `run` 36, 38. Index/order/engine
+    argument: positional reads, a fresh RangeIndex, or the default is the same (probed).
+  - equivalent: `summarise` 10. The blank counts are int already.
+  - killed by a new test: `summarise` 17, 18. test_history.py: a monitor-year with no rows counts 0.
+- **`forecast.job`** (25 survived):
+  - equivalent: `daily_job` 1. `target=None` falls back to `target_day` inside, the same day.
+  - killed by a new test: `_run` 2, 3, 4, 5, 20, 22, 23, 24, 25, 26, 27, 30, 32, 33, 34, 35, 36, 37,
+    44, 46, 47, 48, 49; `daily_job` 10. tests/integration/test_daily_job_edge_choice.py: each real
+    edge is built once from the run's own context when none is given, and none when all are.
+- **`forecast.model`** (22 survived):
+  - equivalent: `model_forecasts` 13, 15, 17, 19, 35, 37, 38, 42, 57, 59. A bool mask from a list of
+    bools, argsort on unique day keys, and float arrays from float output (probed).
+  - equivalent: `window_rows` 17, 29. load_rows(days=0) is empty (probed), the same as the skipped
+    call.
+  - equivalent: `padded_days` 9, 11. np.zeros is float64 by default; counts compare equal and are
+    cast with int() when written.
+  - equivalent: `window_rows` 49, 51, 52. The concatenated rows are read by column and re-indexed
+    downstream.
+  - killed by a new test: `model_forecasts` 89, 93, 94. test_model.py: a model returning too few
+    forecasts is refused (zip strict), never cut short.
+  - killed by a new test: `model_forecasts` 22, 24. test_model.py: rows only after the target give
+    no forecast and list every monitor.
+- **`forecast.publish`** (1 survived):
+  - equivalent: `encode_public` 13. "UTF-8" for "utf-8": the same codec by name.
+- **`forecast.record`** (1 survived):
+  - equivalent: `encode` 13. "UTF-8" for "utf-8": the same codec by name.
+- **`forecast.run`** (14 survived):
+  - equivalent: `_encode` 13. "UTF-8" for "utf-8": the same codec by name.
+  - equivalent: `day_means` 23. Positional itertuples.
+  - text only (D-048's class): `main` 2, 3, 4, 5, 8, 11, 14, 15, 18, 21, 26, 27. Argparse
+    description/help.
+- **`monitoring.compute`** (2 survived):
+  - equivalent: `record_run` 36. "UTF-8" for "utf-8": the same codec by name.
+  - killed by a new test: `_aware` 7. test_compute.py: the month and stamps are UTC on a Chicago
+    process (process_zone; shown failing in WSL).
+- **`monitoring.drift`** (6 survived):
+  - equivalent: `load_thresholds` 5. "UTF-8" for "utf-8": the same codec by name.
+  - equivalent: `_middle` 3; `season_reference` 5. WINDOW_DAYS is 28: 28/2 is 14.0, and timedelta
+    and the comparisons take it the same.
+  - equivalent: `report` 7, 11. `_dataset` already selects DRIFT_COLUMNS, so the columns= argument
+    names the same set.
+  - equivalent: `column_distances` 6. The placeholder distances are only a shape for the column
+    list; their values are never read.
+- **`monitoring.drift_calibrate`** (1 no tests, 2 survived):
+  - equivalent: `_collect` 11; `flag_rate` 6. Pandas reads orient case-insensitively (probed).
+  - killed by a new test: `_sha256` 1. test_drift_calibrate.py: each input recorded by its file's
+    sha256 (was `no tests`, not wiring).
+- **`monitoring.drift_job`** (13 survived):
+  - equivalent: `drift_job` 9. `day=None` is filled from the clock in the city's zone a line later,
+    the same day.
+  - killed by a new test: `drift_job` 16, 18. test_drift_job.py: no stores given builds the real
+    pair once from the settings; stores given builds none.
+  - text only (D-048's class): `main` 2, 5, 8, 11, 12, 13, 16, 19, 22, 23. Argparse
+    description/help.
+- **`monitoring.drift_reference`** (12 survived, 1 suspicious):
+  - equivalent: `frozen_sha` 5; `frozen_source_sha` 5; `main` 55. "UTF-8" for "utf-8": the same
+    codec by name.
+  - killed deterministically (reported as a timing status): `main` 60. Suspicious: planted,
+    test_record_writes_the_local_file_only fails (getMessage raises TypeError), rc 1, on Windows and
+    in WSL.
+  - text only (D-048's class): `main` 2, 6, 9, 14, 15, 18, 21, 26, 27. Argparse description/help.
+- **`monitoring.drill`** (10 survived):
+  - text only (D-048's class): `main` 2, 5, 8, 11, 12, 13, 16, 19, 24, 25. Argparse
+    description/help.
+- **`monitoring.flags`** (1 survived):
+  - equivalent: `_encode` 13. "UTF-8" for "utf-8": the same codec by name.
+- **`monitoring.retrain`** (1 survived):
+  - equivalent: `flags` 4. Start "" is falsy like None.
+- **`monitoring.score`** (5 survived):
+  - equivalent: `_encode` 13. "UTF-8" for "utf-8": the same codec by name.
+  - equivalent: `score_day` 43, 46, 52, 54. score_day reads only the HARD rules and the clean rows,
+    which neither tz, the window's zone nor the ingest drops change.
+- **`monitoring.weekly`** (13 survived, 2 timeout):
+  - equivalent: `encode` 13; `evidently_build` 20. "UTF-8" for "utf-8": the same codec by name.
+  - equivalent: `evidently_build` 17. Evidently 0.7.23 renders `inline_iframe_html_template(...) if
+    as_iframe else file_html_template(...)` (core/metric_types.py:330): None takes the False branch.
+  - equivalent: `encode` 4, 5, 7, 8, 9, 10. JSON layout: every reader parses it (json.loads /
+    JSON.parse); allow_nan=None refuses NaN like False.
+  - killed by a new test: `_finite` 1, 2, 4, 7. test_drift_weekly.py: the refusal's message pinned,
+    with the report's own count so `judge`'s check is the one refusing.
+  - killed by a new test: `judge` 7, 8. test_drift_weekly.py: the summary's version (mutmut:
+    timeout, never counted as a kill; now killed by an assertion, shown planted).
+- **`observations.airnow`** (12 survived):
+  - matched to its record: `_date_format` 27, 28; `fetch_hour` 10, 11; `parse_hourly_aqobs` 49, 58,
+    67, 69, 80, 81, 102, 103. #316 part 3 entry (2026-12-15/16), by name, source unchanged since.
+- **`observations.airnow_bulk`** (11 survived, 4 timeout):
+  - matched to its record: `_parquet_bytes` 3, 6, 7, 8; `plan_parts` 16, 18, 23, 24; `run_download`
+    81, 82, 84, 85, 86, 87, 89. #316 part 3 entry (2026-12-15/16), by name, source unchanged since.
+- **`observations.aqs`** (6 survived):
+  - matched to its record: `daily_means` 8, 10, 21, 38; `parse_sample_rows` 25, 27. #317 entries
+    (2026-12-15), by name.
+- **`observations.metadata`** (6 survived, 1 timeout):
+  - killed deterministically (reported as a timing status): `fetch_json` 12. Planted: killed every
+    time by test_the_wait_given_is_the_wait_used (5.0 != 0.25) after the other retry tests' real 75
+    s of sleep; mutmut's limit fell inside those sleeps.
+  - matched to its record: `fetch_response` 12, 49, 50, 51; `good_years` 8; `score_city` 16. #317
+    entries (2026-12-15), by name (fetch_response 49-51 were 46-48 before #325).
+- **`observations.schema`** (4 survived):
+  - killed by a new test: `validate_hourly` 16, 24, 47, 48. test_schema.py: each refusal's message
+    pinned whole, the POC range included.
+- **`storage`** (4 survived):
+  - equivalent: `S3Store.create_if_absent` 7. The last attempt returns or raises, so a further
+    attempt is never reached.
+  - equivalent: `S3Store.create_if_absent` 28, 29, 30. Unreachable (pragma: no cover); the line
+    before returns or raises.
+- **`timeutil`** (1 survived):
+  - killed by a new test: `_require_date` 4. test_weather_leads.py: the refusal names the type
+    given.
+- **`training.airnow_gap`** (4 survived):
+  - matched to its record: `load_airnow` 34; `measure` 34, 37, 46. #316 part 3 entry
+    (2026-12-15/16), by name, source unchanged since.
+- **`training.baselines`** (19 survived):
+  - matched to its record: `_window_means` 11, 13, 16, 28, 32, 50, 52, 61, 65; `calendar_place` 9,
+    11; `cams` 1; `climatology` 12, 23, 26, 29, 32, 35; `persistence` 1. #316 part 4 entry
+    (2026-12-15/16), by name, source unchanged since.
+- **`training.climatology_table`** (3 survived, 6 timeout):
+  - equivalent: `load` 5; `save` 14; `values_sha` 14. "UTF-8" for "utf-8": the same codec by name.
+  - killed deterministically (reported as a timing status): `save` 5, 6, 8, 9, 10, 11. Planted:
+    test_saving_the_committed_record_gives_the_committed_bytes fails in under a second, on Windows
+    and in WSL.
+- **`training.cv`** (19 survived):
+  - equivalent: `_forecast` 11; `_usg` 2, 4; `_validate` 28, 32, 40; `rescore` 11, 15, 19, 21, 46.
+    Dtype: the column already has it, or every reader casts (probed: str to_numpy is object, float32
+    not reached).
+  - equivalent: `score` 39, 51. float("NAN") is NaN.
+  - equivalent: `_kept_frame` 2, 5; `fold_means` 3. Index/order/engine argument: positional reads, a
+    fresh RangeIndex, or the default is the same (probed).
+  - equivalent: `_validate` 33. Persistence reads only valid's own lag column.
+  - equivalent: `cross_validate` 4. Subset None and () are both falsy.
+  - equivalent: `_kept_frame` 12. The kept frame's columns are read by name.
+- **`training.final_fit`** (19 survived):
+  - equivalent: `headline_model` 5; `main` 103. "UTF-8" for "utf-8": the same codec by name.
+  - equivalent: `log_final` 14, 16, 17. JSON layout: every reader parses it (json.loads /
+    JSON.parse); allow_nan=None refuses NaN like False.
+  - equivalent: `main` 95. Dtype: the column already has it, or every reader casts (probed: str
+    to_numpy is object, float32 not reached).
+  - equivalent: `log_final` 29. Index/order/engine argument: positional reads, a fresh RangeIndex,
+    or the default is the same (probed).
+  - equivalent: `main` 47, 50. The features and labels share only site_id and target_day, so the
+    default join keys are those.
+  - killed by a new test: `main` 75. test_final_fit_main.py: the logged fit time is after less
+    before.
+  - text only (D-048's class): `main` 2, 3, 4, 5, 8, 11, 14, 15, 16. Argparse description/help.
+- **`training.labels`** (3 survived):
+  - equivalent: `labels` 27, 33. Index/order/engine argument: positional reads, a fresh RangeIndex,
+    or the default is the same (probed).
+  - equivalent: `labels` 6. Local days before DEV_FIRST are refused either way; DEV_FIRST itself is
+    in the period.
+- **`training.models`** (6 timeout):
+  - equivalent: `forecaster` 7, 12, 15. Timeout, passes planted (no stale bytecode): readers cast to
+    float (cv._forecast, tuning.forecast_job), and labels are float already.
+  - equivalent: `lgbm` 20, 21, 22. Timeout, passes planted: LightGBM's own defaults are subsample
+    1.0, subsample_freq 0, max_depth -1.
+- **`training.registry`** (16 survived):
+  - equivalent: `encode_pointer` 13. "UTF-8" for "utf-8": the same codec by name.
+  - equivalent: `promote` 46, 49. The pointer was put just before, so load_model finds it whether
+    required or not.
+  - equivalent: `build_pointer` 7. The stamp's format has no %f.
+  - text only (D-048's class): `main` 2, 3, 4, 5, 16, 18, 21, 22, 56, 58, 61, 62. Argparse
+    description/help.
+- **`training.run_cv`** (19 survived):
+  - matched to its record: `_results` 7, 13; `load_cams` 17, 23, 25, 26, 30, 31, 35, 38, 56, 63;
+    `run` 6, 9, 23, 26, 105, 115; `to_json` 4. #316 part 4 entry (2026-12-15/16), by name, source
+    unchanged since.
+- **`training.run_models`** (13 survived):
+  - equivalent: `save_report` 37. "UTF-8" for "utf-8": the same codec by name.
+  - equivalent: `save_report` 21, 41, 43, 44. Index/order/engine argument: positional reads, a fresh
+    RangeIndex, or the default is the same (probed).
+  - equivalent: `evaluate` 70, 88, 95. Pandas reads orient case-insensitively (probed).
+  - equivalent: `save_report` 29, 32, 33. Zip's inputs are equal in length by construction.
+  - killed by a new test: `save_report` 22, 24. test_run_models.py: the inner CSV ends lines with LF
+    with os.linesep set to CRLF.
+- **`training.sequence`** (26 survived, 2 timeout):
+  - matched to its record: `EarlyStop.__init__` 7; `SequenceForecaster.__call__` 3, 6;
+    `SequenceForecaster._train` 15, 22, 40, 56, 61, 64; `SequenceForecaster.fit` 3; `_dense` 2, 4;
+    `_keys` 9; `_net` 24; `_run_net` 6; `_tcn` 51, 54, 56, 78; `dilations` 3, 5; `model_file` 32,
+    33, 35, 36, 37, 38, 50. #316 part 2 entry (2026-12-15/16), by name, source unchanged since.
+- **`training.skew`** (28 survived):
+  - matched to its record: `_forecast` 8; `measure` 26, 27, 30, 33, 34, 60, 64, 65, 120, 122;
+    `reproduce_cv_2024` 2, 10, 62, 65; `save_report` 17, 20, 22, 27, 30, 31, 35; `summarise` 35;
+    `xgb_fit` 8, 12, 13, 15, 16. #316 part 3 entry (2026-12-15/16), by name, source unchanged since.
+- **`training.tuning`** (5 survived):
+  - equivalent: `Tuned.choose` 36; `forecast_job` 3. Dtype: the column already has it, or every
+    reader casts (probed: str to_numpy is object, float32 not reached).
+  - equivalent: `Tuned._run` 16, 18, 19. Zip's inputs are equal in length by construction.
+- **`validation.checks`** (55 survived, 1 timeout):
+  - equivalent: `_method_changes` 10, 11. AirNow rows carry one POC per site and one method, so
+    including them never adds a change.
+  - equivalent: `run_checks` 45, 47. Series(None)/() is an all-NaN float Series and gives the same
+    mask (probed).
+  - equivalent: `_outside_range_mask` 4, 7. astype(None) on float64 is float64 (probed).
+  - equivalent: `_duplicates` 5, 26, 52. Keep='first' is the default; KEY includes source so
+    keep=False rows are the same; positional itertuples.
+  - equivalent: `_flat_lines` 3, 5, 6, 7; `_method_changes` 3, 5, 20, 21. Kind= is ignored on a
+    multi-column sort_values; on argsort the keys are unique per day (probed).
+  - equivalent: `run_checks` 1, 2. Only `== "first_reading"` is tested; any other value is the
+    window rule.
+  - equivalent: `_hours_per_instrument` 2, 8, 9, 20; `_unverified` 23, 31, 32, 47. Positional
+    itertuples: the count column's name is never read.
+  - equivalent: `_coverage` 27, 60; `_month_starts_utc` 14. The empty case is guarded by `expected
+    <= 0` downstream: at the boundary both branches give no gap.
+  - equivalent: `_flat_lines` 24, 28; `_method_changes` 23, 30. to_numpy(None) on a str column is
+    object anyway (probed).
+  - equivalent: `_flat_lines` 95, 98, 99. Zip's inputs are equal in length by construction.
+  - killed by a new test: `_airnow_ids` 2, 3, 4, 5. test_checks_mutants.py: AirNow ID drops counted
+    once, never again among the other drops.
+  - killed by a new test: `_method_changes` 59, 64. test_checks_mutants.py: a change at an
+    instrument's second row names its own site and POC.
+  - killed by a new test: `ValidationResult.raise_if_failed` 3. test_checks_mutants.py: a hard
+    failure lists every rule and count.
+  - killed by a new test: `_flag` 2, 3. test_checks_mutants.py: a row with no source is never taken
+    for AirNow.
+  - killed by a new test: `Window.__post_init__` 7, 8, 16, 17. test_checks_mutants.py: a window
+    given in Chicago time is kept in UTC.
+  - killed by a new test: `Window.__post_init__` 22. test_checks_mutants.py: an empty window refused
+    by its message.
+  - killed by a new test: `_coverage` 62. test_checks_mutants.py: in Kolkata a first reading under
+    an hour before a month end still checks the next month.
+  - killed by a new test: `run_checks` 121. test_checks_mutants.py: out-of-range hours listed by
+    instrument.
+  - matched to its record: `_reference_rules` 61. 2026-12-14 afternoon entry (#305), from #129: one
+    point gives 0 or 1.0 km, neither over 1.0.
+  - matched to its record: `_quarters_missing` 43. 2026-12-14 entries: #305's `q >= first`
+    equivalent, renumbered in run 49441959483 (a site always holds its first quarter).
+  - real hang: `_month_starts_utc` 24. December's next month becomes January of the same year: a
+    window across a year end loops; planted: no result in 60 s, control 12 s.
+- **`validation.reference`** (7 survived, 1 timeout):
+  - killed by a new test: `_date` 4; `fetch_reference` 1, 6, 7, 8, 9, 28, 75. test_reference.py: a
+    blank close date is open; AQS asked from 20090101 to 20991231; the wait given (and the default 5
+    s) used by both fetches.
+- **`validation.report`** (13 survived):
+  - equivalent: `main` 92. The first `&=` meets `passed = True`, and `True & x` is `x` (the second
+    `&=`, which the both-fail case guards, was killed).
+  - matched to its record: `load_aqs_bulk` 27; `save_report` 34, 51. #317 entries (2026-12-15), by
+    name.
+  - text only (D-048's class): `main` 2, 3, 4, 5, 23, 26, 29, 30, 31. Argparse description/help.
+- **`watchdog.handler`** (31 survived):
+  - equivalent: `_dispatched_run_id` 19; `_json` 5; `_lock_dispatch` 19, 58; `_minutes_check` 26;
+    `_stamp` 11; `_start_run` 61. "UTF-8" for "utf-8": the same codec by name.
+  - equivalent: `_exists` 11, 12. _exists reads only whether Contents is non-empty.
+  - equivalent: `_find_issue` 38; `_lock_verify` 68, 70, 73. A missing value becomes a string that
+    starts with no workflow path and holds no marker either way.
+  - equivalent: `WatchdogError.__init__` 2. Emailed None is falsy like False.
+  - equivalent: `Config.from_env` 6. rstrip("XX/XX") strips X and /: a Prefect URL ends in a
+    lowercase hex workspace id.
+  - equivalent: `_urllib_get` 4, 7; `_urllib_post` 5, 9. Urllib sends GET without data and POST with
+    data (probed).
+  - killed by a new test: `_email` 11. test_handler.py: an email subject is cut to SNS's 100
+    characters.
+  - killed by a new test: `Config.from_env` 12, 13; `_dispatched_run_id` 29; `_drill` 11;
+    `_scheduled_time` 16; `_verify` 22, 23, 24. test_handler.py: the refusal and alert messages
+    pinned whole.
+  - killed by a new test: `_drift_verify` 29, 30, 31. test_relay_fields.py: the missing-drift
+    email's message pinned whole.
+- **`weather.cams`** (61 survived):
+  - matched to its record: `CamsQuery.__post_init__` 6, 10, 13, 14, 15, 19; `CamsQuery._days` 1, 4,
+    5, 6; `CamsQuery._run` 2, 3, 4; `CamsQuery.hours_ok` 19, 20; `_check` 5, 10, 11, 12, 19, 24, 25,
+    26, 37, 43, 51, 61, 78, 100; `daily_means` 3, 7, 25; `fetch` 1, 2, 5; `fetch_live` 1, 2, 5, 11,
+    35, 40, 41, 42, 45, 50, 51; `parse` 5, 33, 36, 37, 58, 60, 66, 68, 69, 75, 77, 78, 82, 84, 85.
+    #316 part 1 entry (2026-12-15/16), by name, source unchanged since.
+- **`weather.cams_save`** (9 survived):
+  - equivalent: `_encode` 14. "UTF-8" for "utf-8": the same codec by name.
+  - equivalent: `_encode` 5. JSON layout: every reader parses it (json.loads / JSON.parse);
+    allow_nan=None refuses NaN like False.
+  - equivalent: `save_cams` 19, 21, 26. Index/order/engine argument: positional reads, a fresh
+    RangeIndex, or the default is the same (probed).
+  - equivalent: `_monitor` 41, 44, 47. Zip's inputs are equal in length by construction.
+  - killed by a new test: `_monitor` 28. test_cams_save.py: a monitor whose every hour is blank is
+    saved with no mean.
+- **`weather.openmeteo`** (11 survived):
+  - matched to its record: `fetch_live` 11; `parse_hourly` 32, 34, 40, 42, 43, 55, 57, 62, 64, 65.
+    #317 entries (2026-12-15), by name.
+
+### Traps found
+
+- **A same-size mutant can run as the original:** CPython reuses a `.pyc` when the source's
+  mtime (whole seconds) and size match. `"edate"` to `"EDATE"` keeps the size. A test run
+  that imported `reference.py` beside the planting loop compiled the original in the same
+  second, and the loop's run then passed (38 passed). Rerun with the module's `.pyc` deleted,
+  it failed three times out of three. The harness now deletes the planted module's bytecode
+  before and after each run, and runs with `PYTHONDONTWRITEBYTECODE=1`. A stale `.pyc` can
+  only fake a pass, never a kill. So every claim resting on a pass was planted again: the six
+  `models` timeouts and both `schema()` mutants.
+- **On Windows, a timeout must kill the whole process tree:** `subprocess.run`'s timeout
+  killed `uv` only, and pytest, its grandchild, held the pipe open. The harness now uses
+  `Popen` and `taskkill /T /F`.
+- **One mutant changes one operand:** `to_numpy(None)` on a float32 column leaves the other
+  side float64, and numpy works the mixed difference in float64. The widening is exact, so a
+  float32 input kills neither `charts.months` mutant alone. The test was not kept.
+- **The pandas default that differs by system:** without `lineterminator`, `to_csv` uses
+  `os.linesep`. The old LF test killed the mutant on Windows only; a test that sets
+  `os.linesep` kills it everywhere.
+- **`-x` hides which test killed:** the old test failed first and stopped the run. Each new
+  test was proved alone, by node ID.
+- **A record cited from memory can be wrong:** `bootstrap`'s equivalents were in a commit
+  message, not in the journal by name. They are now written by name here, one probed (numpy
+  parses `"2025"` as a year).
+
+- **`gh run view --log` names a step `UNKNOWN STEP` in some runs:** a parser keyed on the
+  step's name found 0 names for two reruns, which looked like everything killed. Key on the
+  mutant name and status alone, and compare the counts with the expected ones.
+
+### Next
+
+1. **#350 merged:** PRs #357 to #361, then this records PR. Its "Done when" boxes are checked
+   against the evidence above, ticked, and #350 closed, with a summary comment.
+2. **T27, after Wed 12-16's cut line;** then T28 (12-17 to 12-23).
+3. **Fill-ins:** #160 from 12-18.
+4. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.

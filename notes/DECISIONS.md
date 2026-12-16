@@ -755,6 +755,7 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
   skills in `skills-lock.json`, so our own skills (`delete-comment`) stay checked; a test keeps
   the lists in step with the lock. *Refined 2026-11-24 (D-056):* releases wait 7 days in the job.
   *Refined 2026-11-24 (D-058):* the watchdog starts the weekly lock run on Mondays.
+  *Refined 2026-12-16 (D-113):* the lock PR waits for the test read's results to merge.
 
 ---
 
@@ -2127,6 +2128,8 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 - **Alternatives (rejected by the owner, 2026-11-23):** a Cloudflare Worker (a second scheduler
   to keep); keeping GitHub's cron as a backup (two triggers for one job).
 - **Status:** Active. 2026-11-24. Refines D-027 (the weekly lock job) and D-041 (the watchdog).
+  *Refined 2026-12-16 (D-113):* the run still starts each Monday; its PR waits for the test
+  read's results to merge.
 
 ---
 
@@ -4440,6 +4443,36 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 - **Status:** Active. 2026-12-16. Refines D-091 (the freeze flag and the marker it named) and
   D-080 (the test keys widened, as it planned); applies D-007, D-008 (**Frozen**, unchanged),
   D-045 (**Frozen**, unchanged), D-065, D-092 and D-106.
+
+---
+
+## D-113 · 2026-12-16 · The weekly lock PR waits until the test read's results are merged (#33)
+
+- **Facts:**
+  - **The 2024 proof ran under today's `uv.lock`** (D-112, #367): five matches with CV to
+    1e-9, on the branch and again on `main` (a8da4e9).
+  - **Model numbers can move with library versions:** torch's kernels and numpy's summation
+    order can change the last decimals, so a proof under one lock doesn't cover another.
+  - **The weekly lock run** starts on Monday 12-21 at 08:00 Chicago (D-058). It opens or refreshes
+    one PR (`deps/uv-lock-upgrade`), which the owner merges by hand (#114, #117, #119, #215, #310).
+  - **The daily run installs from `requirements/prefect-run.txt`** on `main` (D-040), so a lock
+    merge would also change the live run during T29's last days and its drill on 12-23.
+- **Decision (owner's choice, 2026-12-16, the recommended option):**
+  1. **The lock PR opens and runs its CI as usual,** but merges only after the test read's
+     results PR (T27) has merged. A later Monday refreshes the same PR, which waits likewise.
+  2. **The one exception is #160** (pytest-xdist, used only by the tests). Before its merge,
+     the two `requirements/prefect-*.txt` exports are regenerated and must come out unchanged.
+  3. **An urgent security fix** inside the hold follows DEVELOPMENT.md's urgent path, and the
+     2024 proof (`final_test --proof`) is rerun on the new lock before the read.
+- **Why:** the read should run under the exact versions the proof passed under. Holding needs
+  no infrastructure change, and the weekly PR's CI still shows any breakage early.
+- **Alternatives:**
+  - **Skip Monday's run:** an infrastructure change, and the watchdog would email a failure.
+  - **Merge as usual and prove again:** a failed proof would land on 12-21 or 12-22, just
+    before the freeze.
+- **Page:** process only.
+- **Status:** Active until the test read's results PR merges. 2026-12-16. Refines D-027 and
+  D-058 for one week.
 
 ---
 

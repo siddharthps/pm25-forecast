@@ -46,6 +46,8 @@ Every command, with how to run it: [DEVELOPMENT.md](DEVELOPMENT.md), imported he
   does `training.registry promote --apply`: it changes what the next daily run forecasts
   with, or stops it (D-066). So does `features.backfill --apply`: its rows are written once
   and become the TCN's first windows (D-083).
+- Never merge the weekly lock PR (`deps/uv-lock-upgrade`) before the test read's results PR
+  has merged: the read runs under the lock the 2024 proof passed under (D-113; #160 excepted).
 - Decisions are append-only: to change one, add a new D-entry that supersedes or refines it.
   When a task settles, refines or overtakes a D-entry or an open question, update its **Status**
   line (and the OQ list) in the same PR.

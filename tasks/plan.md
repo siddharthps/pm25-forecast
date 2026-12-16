@@ -191,11 +191,12 @@ UTC, #171 and #174 merged (#172, #175; #174 applied), and the `semver` fix, #164
 
 ### Phase 4: Freeze and delivery (prepare to 2026-12-23; the test read and delivery after)
 
-Until the freeze, only work that can't move a number: T27's code, built and proved on a known
-year; the watchdog drill inside T29's window; the write-up's prose drafted with its numbers as
-macros. The 2025 test is read once, at the freeze, at the owner's go; after it, only fixes,
-delivery and the write-up (D-014). (Corrected 2026-12-16: the diagram and time budget had T27
-and T28 before the freeze, against D-014 and both issues.)
+Until the freeze, only work that can't move a number: T27's code, built and proved on a known year;
+the live snapshot's builder (#366), ready before T29's window ends; the write-up's prose drafted
+with its numbers as macros. The watchdog drill runs on the 12-23 run, just after the window. The
+2025 test is read once, at the freeze, at the owner's go; after it, only fixes, delivery and the
+write-up (D-014). (Corrected 2026-12-16: the diagram and time budget had T27 and T28 before the
+freeze, against D-014 and both issues.)
 (Corrected 2026-12-16, owner's choice: the drill moved just after T29's window, to the
 Wed 12-23 run. The 14 records run 12-10 to 12-23, the last written by the 12-22 run, so a failed
 drill then costs nothing and the 14 days hold no manual act.)
@@ -233,7 +234,7 @@ The skill's shared `definition-of-done.md` wasn't installed, so this is ours, fr
 | --- | --- | --- |
 | 2026-11-18 → 11-25 | about 20 h | Phase 0 (about 2 h, owner) + Phases 1–2 (review and decisions; agent-heavy) |
 | 11-26 → 12-16 | about 30 h | Phase 3 |
-| 12-17 → 12-23 | about 10 h, shared with the next row | Phase 4's preparation: T27's code built and proved, T29's drill, T28's prose drafted |
+| 12-17 → 12-23 | about 10 h, shared with the next row | Phase 4's preparation: T27's code built and proved (merged #367), the live snapshot's builder (#366) before the 12-22 run, T28's prose drafted; T29's drill on the 12-23 run |
 | From 12-23 (freeze) | as needed | T27's single test read at the owner's go, then T28 finished; T29 runs on the calendar (14 days of evidence, the cost check after the month ends), then T30 |
 
 ## Risks and mitigations

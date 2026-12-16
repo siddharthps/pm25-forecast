@@ -7493,3 +7493,79 @@ numbers.
 3. **#160** from 12-18 10:54 UTC (by hand, a test-only package), or the weekly lock job on
    Mon 12-21.
 4. #79, #81 close with T27 and T29; the `REPORT_LIVE` PR only at the owner's go after T28.
+
+## 2026-12-16 afternoon: phase 4 begins (CST, from 12:50)
+
+- **Start:** the owner opened phase 4. Clock checked 12:53 CST (18:53 UTC), Wed 12-16; the
+  freeze is Wed 12-23 (D-014).
+
+### Done
+
+- **The morning's two leftovers are done:** PR #365 (the records) merged, and milestone C
+  closed at 17:50 UTC, both at the owner's go.
+- **The week's order (owner's):** T27's code proved on 2024; a mutation run on its modules
+  (D-111); T29's first TCN record checked in S3 and a drill date; a D-entry holding Mon 12-21's
+  lock PR until after the test read; #160 from 12-18; T28's prose drafted. Records keep one
+  journal and one records branch per session until delivery (owner's choice).
+- **T27's design (owner's choices, each the recommended option; D-112 on T27's branch):** the
+  freeze flag is a typed argument plus a Chicago date check against 12-23; the marker is
+  write-once in the private bucket, a start and a finish marker, with one retry after a crash
+  only through a new D-entry; 2025 scores the headline (`tcn_final.bin`) and the three
+  baselines, as the schema already says, not the other five variants; the proof on 2024 is
+  full: CV's fold-2024 numbers from a saved model file, the GFS feature path against
+  `gfs-2024.parquet`, and the bootstrap repeating exactly.
+- **On GitHub (owner's go):** #33's box 3 reworded to that scope, and a new box for the proof on
+  2024.
+- **T29's window (read-only, the records' dates, methods and stamps; no value):** the first
+  TCN record is for 2026-12-10, issued by the 12-09 run (12:00 UTC); one TCN record a day since,
+  through 12-17. The 14 records run 12-10 to 12-23; the 12-22 run writes the 14th.
+- **The drill's date (owner's choice, the recommended option):** the Wed 12-23 run, just after
+  the window: pause the Prefect schedule on 12-22's evening, resume after 09:30 on 12-23.
+  Inside the window, any failed drill breaks the 14-day chain however early it falls, and SPEC's
+  criterion 1 says "without manual action". `tasks/plan.md` has a dated correction.
+- **Trap:** in Git Bash, `TZ=America/Chicago date` prints UTC (no zone database there); plain
+  `date` gives the PC's Chicago time.
+- **T27's code (#33, branch `33-final-test`):** `training/final_test.py` (the gate, the markers,
+  the run, the proof), `evaluation/year_score.py`, `features/issued.py`; the loaders take a last
+  day and refuse past 2024 without the key. D-112 records the design.
+- **The 2024 proof, on the real data (read only, no 2025 file):** `final_fit --reproduce 2024
+  --save` matched CV again (setting 28/16, 389 s) and kept `tcn_fold2024.bin`; `final_test
+  --proof` (about 20 s) matched CV's fold 2024 in n and MAE to 1e-9 for tcn, persistence and
+  climatology on the main rows (3,537) and tcn and cams on CAMS's rows (3,527); the GFS table
+  built by the 2025 path equals `gfs-2024.parquet`; the bootstrap repeats. Report in
+  `data/reports/test_proof/`.
+- **Mutation (D-111), the eight touched modules:** GitHub run 49885225438 and WSL agreed, 319
+  survived. New tests killed every one that could move a number, a verdict or a refusal; a
+  WSL rerun of the five changed modules confirmed (319 to 230, 10 min), and four last ones were
+  proved by planted mistakes. The rest, explained:
+  - *Equivalent:* `reset_index(drop=False)` (an unused column), dtype `None` on float data,
+    `"UTF-8"`, pandas' and parquet's defaults (pyarrow, `freq="D"`, `ignore_index`), merges
+    `on=None` (the shared columns are the keys), `_marker`'s indent, `_days`'s index (only
+    summed), `load_cams`'s cut (the local-day means drop the next day's hours anyway), `kept >
+    DEV_FIRST` in `labels` (it feeds only the checks), `<` for `<=` on the 1e-9 match,
+    `outputs_hold_test_values`' empty defaults (a missing key crashes the preflight, before any
+    marker), `_publish`'s `parents=` and `rmtree`'s `ignore_errors`.
+  - *Wording and wiring (D-110, D-111):* help texts, log lines, error-message case, the proof
+    report's header, `against_cv`'s first and last year in its message, `main`'s `mkdir`.
+  - *Older code the branch didn't touch:* sorted in #350.
+  - **Trap:** the clock mutant (`to_local(now, None)`, the machine's zone) survived in WSL and
+    died on GitHub, as WSL runs on Chicago: a test now moves the process to UTC.
+- **The test check (item 2):** the core suite three times as CI does, 2,671 passed each time
+  (105 to 109 s), no flake; the freeze's property tests under 1 ms an example. A tuple
+  `pytest.raises` became an exact type (`ReportableError` is a `RuntimeError`, planted mistake
+  proved), markers are checked by content, not presence; `final_test` at 100% lines and branches.
+- **Trap:** a commit went in with a failing test: `pytest ... | tail` reports `tail`'s exit
+  code. Fixed in the next commit; checks now read pytest's own code.
+- **New issue (owner's go):** #366, the live snapshot's builder (D-044's `live` keys and chart
+  3's data), found while listing T29's remaining work; it serves #79 and #35.
+- **#367 merged (owner's go, all eight checks green):** squash a8da4e9, 20:59 UTC; #33 stays
+  open. Its proof box is ticked; box 2 (flag, marker, refusal) waits for the real marker at the
+  read, though its code is merged and tested.
+- **The dry run on `main` (a8da4e9, 15:01 CST):** a clean tree; `final_test --proof` passed
+  again, its report byte-identical to the branch's; `final_test --test-read-2025` stopped at the
+  clock ("it is 2026-12-16 there", exit 1) before any AWS call, and `reports/test-read/` holds
+  no marker.
+- **D-113 (owner's choice, the recommended option):** Monday 12-21's lock PR opens and runs CI
+  but merges only after the test read's results PR, so the read runs under the lock the proof
+  passed under. #160 is the exception (test-only; the `prefect-*.txt` exports must come out
+  unchanged). D-027 and D-058 have dated notes.

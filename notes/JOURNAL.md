@@ -7493,3 +7493,19 @@ numbers.
 3. **#160** from 12-18 10:54 UTC (by hand, a test-only package), or the weekly lock job on
    Mon 12-21.
 4. #79, #81 close with T27 and T29; the `REPORT_LIVE` PR only at the owner's go after T28.
+
+## 2026-12-16 afternoon: phase 4 begins (CST, from 12:50)
+
+- **Start:** the owner opened phase 4. Clock checked 12:53 CST (18:53 UTC), Wed 12-16; the
+  freeze is Wed 12-23 (D-014).
+
+### Done
+
+- **The morning's two leftovers are done:** PR #365 (the records) merged, and milestone C
+  closed at 17:50 UTC, both at the owner's go.
+- **The week's order (owner's):** T27's code proved on 2024; a mutation run on its modules
+  (D-111); T29's first TCN record checked in S3 and a drill date; a D-entry holding Mon 12-21's
+  lock PR until after the test read; #160 from 12-18; T28's prose drafted. Records keep one
+  journal and one records branch per session until delivery (owner's choice).
+- **Trap:** in Git Bash, `TZ=America/Chicago date` prints UTC (no zone database there); plain
+  `date` gives the PC's Chicago time.

@@ -6533,3 +6533,84 @@ The midday entry's Next 1 to 3 and 5 stand; its Next 4 is #301.
 3. **Wed 12-16, the cut line;** then T27 and T28 (12-17 to 12-23).
 4. **Fill-ins:** #342, #160 from 12-18.
 5. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.
+
+## 2026-12-15 late night: #316, part 2, `training/sequence.py` (CST, 19:40 to 20:50)
+
+- **Start:** the night entry's Next 2 (the owner's go; `sequence.py` only, its own PR). The
+  owner lifted the "sorted list before any test" checkpoint again, keeping any real decision.
+- **Part 1's open call, settled:** on 2026-12-15 the owner chose to leave `cams.py`'s 4
+  retry-default survivors (`x_fetch__mutmut_1`, `_2`, `x_fetch_live__mutmut_1`, `_2`)
+  unpinned: no rule depends on the numbers.
+
+### Done
+
+- **Check first, on `main` (2d280fc):** GitHub run 49694879963 (18 min 52 s) and WSL
+  `~/pm25-mut` (863 s, `rm -rf mutants` first, #342; WSL's uv 0.13.15 now meets the floor):
+  539 mutants, 509 killed, **28 survived**, 2 timeouts, 0 `no tests` (D-110 doesn't apply).
+  Both lists and the whole-list run's (48406825579) hold the same 30 names. T21's "24
+  survivors" were written by class, never by name: the 28 are T20's and T21's classes (19)
+  plus #207's `model_file` and `load_model_file` (9), which came after T21.
+- **Killed with a new test (2; PR #348, squash `5f6aa02`):** `x_load_model_file__mutmut_28`
+  (`weights_only=None`) and `_30` (left out). torch 2.15.0's default is weights-only too, but
+  `TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1` turns that default off, never an explicit `True`
+  (probe: the planted object loads). The test sets it and checks the planted object is still
+  refused. Planted in memory one at a time (bytes restored, sha256 checked): the old
+  model-file and serve tests passed (10) and the new one failed, the object past the loader.
+- **Second run, on the branch (cf42992):** GitHub run 49700028816 (16 min 38 s): **26
+  survived**, `main`'s 28 less exactly those two, none new. Five `_train` mutants showed as
+  timeouts there (`_25` float64 labels, `_41`, `_75`, `_77` an unseeded batch order, `_69`
+  the first pass skipped), all plain kills in both runs on `main`, on unchanged code. Likely
+  T20's class (a failing property test shrinking past the limit), not proven; counted killed.
+  Not #342 (a leftover `mutants/` folder in WSL), which never reaches a GitHub runner.
+- **The per-mutant record (the 26 left, and the 2 timeouts):**
+  - **Explained before, by class, T20 (2026-12-03) and T21 (2026-12-04) (17):**
+    - `dtype` to `None` before `windows()` copies into float32: `x__dense__mutmut_2`, `_4`;
+    - `astype(None)` or `dtype=None` on float64 data: `x__run_net__mutmut_6`,
+      `xǁSequenceForecasterǁ__call____mutmut_3`, `_6`;
+    - `to_numpy(None)` on the label: `xǁSequenceForecasterǁ_train__mutmut_15`, `_56`
+      (probe, pandas 3.1.2: float64 for a `float64` or nullable `Float64` label, blanks
+      or not);
+    - `squeeze(+1)` on a one-wide axis: `x__net__mutmut_24` (T20), `x__tcn__mutmut_78` (T21);
+    - `zip`'s `strict` as `None`, dropped, `False`: `x__tcn__mutmut_51`, `_54`, `_56` (T21;
+      the widths are built from the dilations' length);
+    - `"INF"`: `xǁEarlyStopǁ__init____mutmut_7`;
+    - Adam's default rate equals `RATE`: `_train__mutmut_40` (probe: 0.001);
+    - `or 2.0`: `_train__mutmut_22` (only when every label is equal; undone on output);
+    - `epoch` starting at 1: `_train__mutmut_64` (the loop overwrites it; 0 passes refused);
+    - deterministic mode off: `xǁSequenceForecasterǁfit__mutmut_3` (CPU LSTM and `Conv1d`
+      are deterministic already).
+  - **Explained before, by class, #207 (2026-12-06) (7):** JSON layout, read back by
+    `json.loads` as the same dict: `x_model_file__mutmut_32`, `_35`, `_37` (indent), `_33`,
+    `_36`, `_38` (sort_keys); zip compression, read back the same: `x_model_file__mutmut_50`.
+  - **Equivalent, newly explained (2):**
+    - `x__keys__mutmut_9` (the monitor `astype(None)`: float ids, probe): both sides of the
+      lookup go through `_keys`, and `observations/schema.py` fixes ids at 9 digits, so the
+      floats are one to one (no leading-zero clash, exact in float64);
+    - `_train__mutmut_61` (the stopping score in float64: `l1_loss` promotes, probe): the
+      LSTM and the TCN on the suite's learning and noise fixtures gave bit-identical
+      histories and forecasts under the mutant. Only a near-tie between passes could differ.
+  - **Timeouts, true kills (2):** `x_dilations__mutmut_3` (`1 - …`) and `_5` (`… / sum`):
+    the loop's condition never turns false, a real hang, not D-060's timing flake.
+- **Local checks:** ruff, mypy, `-m lstm -n 0` 43 passed (42 and the new one), the core
+  suite `-n 0` 2,507 passed. DEVELOPMENT.md has the times (the issue branch).
+
+### Traps found
+
+- **A survivor can lean on a library default:** dropping `weights_only=True` matches torch's
+  default, so every test passed. A test must move the default (here an environment
+  variable) to show the explicit argument is what holds the rule.
+- **Warnings as errors can kill a mutant for a side reason:** under the mutant, torch's warning
+  about the switch failed the test before the planted object loaded. The test ignores that
+  one message, so the rule itself fails it.
+- **A WSL helper without `MUTMUT_MODULES` set** filters `mutmut results` to every module,
+  not the one chosen: pass the names, or set the variable.
+
+### Next
+
+1. **#316 part 2 merged:** PR #348 (squash `5f6aa02`, 8 checks green, the owner's go); #316
+   stays open. "Each new test shown to fail under its mutant" holds for parts 1 and 2 only,
+   so it stays unticked.
+2. **#316's other modules** (T22's four, `run_cv`, `baselines`), each its own session.
+3. **Wed 12-16, the cut line;** then T27 and T28 (12-17 to 12-23).
+4. **Fill-ins:** #342, #160 from 12-18.
+5. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.

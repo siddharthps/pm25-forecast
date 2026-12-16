@@ -2474,6 +2474,9 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   *2026-12-09 (#160, owner's choice, the recommended option):* keep waiting. pytest-xdist
   3.8.0 is still the latest release and the release request (pytest-dev/pytest-xdist#1407) is
   open; groups don't apply under `loadfile` either, so nothing waits on them meanwhile.
+  *2026-12-16:* pytest-xdist 3.9.0 (PyPI, 2026-12-11) lists the fix (#1386); D-056's wait lets
+  it into the lock from 2026-12-18. #160 moved to milestone D at the cut line; its D-entry
+  choosing the fix comes with that lock.
 
 ---
 

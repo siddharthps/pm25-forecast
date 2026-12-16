@@ -7410,3 +7410,86 @@ numbers.
 2. **T27, after Wed 12-16's cut line;** then T28 (12-17 to 12-23).
 3. **Fill-ins:** #160 from 12-18.
 4. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.
+
+## 2026-12-16 morning (2): Checkpoint C, the cut line (CST, 10:10 to 10:15)
+
+- **Start:** cut-line day. Phase 3 had three open issues, none workable today; the owner asked
+  whether to relabel them phase 4.
+
+### Done
+
+- **On GitHub (owner's go):** #160, #81 and #79 moved from `phase-3` and milestone C to
+  `phase-4` and milestone D, each with a comment giving the reason.
+  - #160 is `fill-in`, so Checkpoint C's first box moves it (D-050); it waits on
+    pytest-xdist 3.9.0, lockable from 2026-12-18 10:54 UTC.
+  - #79's and #81's phase-3 work is done; every open box is T27's or T29's output, so they
+    could never close in phase 3. That makes them phase-4 work, not a cut: no D-entry needed.
+- **`tasks/todo.md`:** the three rows now say milestone D.
+- **`tasks/plan.md`, Checkpoint C:** all three boxes ticked.
+  - Nothing required is left in milestone C.
+  - T21 and T25 finished; T26 was cut on 12-12 (D-104).
+  - The third box was checked without reading any score: all six of D-010's variants have CV
+    forecasts in `data/reports/cv/` whose target days run 2019 to 2024 only, and every
+    test-period key in `results.json` (`headline/test_mae`, `test_vs/*`) is null.
+- **Checks:** records only, no code: pre-commit on the changed files.
+- **Local clean-up (owner's go, untracked files only):** removed four leftovers of one-off
+  jobs, each regenerable or already recorded: `site_build/` and `.cache/` (the 12-10 local
+  docs build and its cache), `logs/rerun-201/` (#201's rerun script and logs, recorded in the
+  2026-12-10 entry; its `.git/info/exclude` line too) and `data/backup/cv-2026-12-09/` (the
+  pre-rerun CV reports, compared and accepted on 12-10). Every tracked file stays: each is
+  read by a config, a test or a D-entry.
+- **`notes/OUTLINE.md` (owner's ask):** no page covered D-066 (MLflow, the model pointer,
+  `promote --apply`), found while the owner explained the project in their own words. "How it
+  runs" now answers how a trained model becomes the live one, built on D-066, D-082 and D-084
+  too, for T28.
+- **The outline against every D-entry (owner's ask):** a script listed the decisions no page
+  cites (78). About two-thirds are process only (lint, suite speed, comments, the lock job)
+  and stay out. The rest now sit in a page's row: the features (D-062), CV's rows and each
+  family's tuning, the tie rule and the bootstrap (models); the weather lead times, CAMS's
+  stitched history, "known at the issue time" and the unlabelled test site-days (data); the
+  retrain rule, the flag relay, the page, buckets, Terraform, keyless access and the testing
+  (how it runs); the flattered CAMS bar and the unscored site-days (limits). A re-run of the
+  script confirmed each planned one is cited.
+- **#34 (T28):** a new "Done when" box: each page explains every decision its "Built on"
+  column lists.
+- **Limits page (owner's ask):** after a discussion of how this project compares with how a
+  company would build it, the outline's "Limits and next steps" row lists what a team would
+  add: code review by a second person, staging, on-call with a service target, shadowing a new
+  model before it takes over, provider guarantees and a dashboard, shared knowledge, cost and
+  security sign-off, and testing in proportion to risk. No D-entry: none is a decision.
+- **`tasks/plan.md`, phase 4's order (owner's ask):** the diagram and time budget had T27 and
+  T28 before the 12-23 freeze, against D-014 ("read once at the freeze; after it, only fixes,
+  delivery and the write-up") and both issues. Now: T27's code built and proved before the
+  freeze, the single read and T28's finish after it. No decision changed.
+- **A stale-records sweep (owner's ask),** by script over `notes/`, `tasks/`, CLAUDE.md and
+  DEVELOPMENT.md against GitHub:
+  - fixed: T2's plan box (#6 closed 2026-11-23), the task index's "State (2026-11-20)"
+    header, #55's missing row, and D-069's Status (xdist 3.9.0 released 12-11);
+  - checked, not stale: D-067 (MLflow 3.18.0 and 3.18.1 still carry `lazy="noload"`), D-105
+    (the 12-14 drift run happened), the open questions (all settled), the AQS re-score mentions
+    (all say cut), every path the two command files name;
+  - found on GitHub: 37 closed issues with no milestone and mostly no phase label, 15 of them
+    opened after the 12-09 rule; milestone C still open with nothing in it.
+  - **On GitHub (owner's go):** the 36 (not #269, a drill's auto-filed flag) given the
+    milestone the index records and its phase label: #55 B and `phase-2`, the rest C and
+    `phase-3`. #305 to #363 had "-" in the index; opened 12-13 to 12-16 and closed before
+    the cut line, they are C by date, in the index too. Milestone C stays open for now
+    (owner's choice). Trap: `gh issue edit --milestone` doesn't find a closed milestone by
+    name; #55 took the API with B's number.
+- **Before milestone C closes (owner's go, each checked first):**
+  - #112, #140 and #143, closed 2026-11-25 before the tick-then-close rule: their 10 boxes
+    ticked against PRs #141, #142, #144 and the 2026-11-24 entries, the evidence commented on
+    each.
+  - 15 phase labels added (`phase-3` on 13 in C, `phase-2` on #75 and #120); #42 and #43 keep
+    `phase-1` (found in T3b). A re-check finds no other issue whose label and milestone
+    disagree, nor one without a milestone but #269.
+  - Left: the records PR, then closing milestone C, each at the owner's go.
+
+### Next
+
+1. **Before the 12-23 freeze:** T27's `final_test.py` built and proved on a known year; T29's
+   drill inside its window (the TCN live since 12-09, so about 12-22); T28's prose drafted.
+2. **At the freeze, at the owner's go:** T27's single test read; then T28 finished.
+3. **#160** from 12-18 10:54 UTC (by hand, a test-only package), or the weekly lock job on
+   Mon 12-21.
+4. #79, #81 close with T27 and T29; the `REPORT_LIVE` PR only at the owner's go after T28.

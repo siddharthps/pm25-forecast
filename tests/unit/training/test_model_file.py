@@ -108,14 +108,30 @@ class Planted:
     """Not a tensor: torch's weights-only loader must refuse to rebuild it."""
 
 
-def test_weights_that_are_not_plain_tensors_are_refused() -> None:
+def planted(_body: bytes) -> bytes:
     import torch  # noqa: PLC0415  (only the lstm job may load it)
 
-    def planted(_body: bytes) -> bytes:
-        out = io.BytesIO()
-        torch.save({"x": Planted()}, out)
-        return out.getvalue()
+    out = io.BytesIO()
+    torch.save({"x": Planted()}, out)
+    return out.getvalue()
 
+
+def test_weights_that_are_not_plain_tensors_are_refused() -> None:
+    model, fit, _ = fitted("tcn")
+    with pytest.raises(pickle.UnpicklingError, match="Weights only load failed"):
+        load_model_file(altered(model_file(model, fit), "weights.pt", planted))
+
+
+@pytest.mark.filterwarnings(
+    "ignore:Environment variable TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD detected:UserWarning"
+)
+def test_the_weights_only_loader_holds_when_the_environment_turns_its_default_off(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """`TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD` turns off torch's weights-only default, not an
+    explicit `weights_only=True`: the planted object is still refused (#316). torch's warning
+    about that switch is ignored, so the planted object itself is what the test judges."""
+    monkeypatch.setenv("TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD", "1")
     model, fit, _ = fitted("tcn")
     with pytest.raises(pickle.UnpicklingError, match="Weights only load failed"):
         load_model_file(altered(model_file(model, fit), "weights.pt", planted))

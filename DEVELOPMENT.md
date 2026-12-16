@@ -168,6 +168,9 @@ On 2026-12-15, #338's one (`aqi.py`; 113 mutants) about 9 min in WSL, most of it
 pass, the first WSL run past it since D-108's flag (D-108's #338 note).
 On 2026-12-15, #316's one (`weather/cams.py`; 484 mutants, 67 survived on `main`) about 7 min on
 GitHub and 7 min in WSL (uv through `uvx`, WSL's own below the floor), then 9 min on the branch.
+On 2026-12-15, #316 part 2's one (`training/sequence.py`; 539 mutants, 28 survived on `main`)
+about 19 min on GitHub and 14 min in WSL (its own uv, now at the floor), then 17 min on the
+branch: the torch tests dominate.
 mutmut's stats pass runs the whole suite in one process, unlike xdist's by-file split: a test
 that stands in for a module must set it as the package's attribute too, since
 `from airwatch.training import tracking` reads that before `sys.modules` (#335). After

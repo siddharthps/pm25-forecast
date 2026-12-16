@@ -256,7 +256,7 @@ def _forecast(served: Served, features: pd.DataFrame, table: pd.DataFrame) -> pd
 
 def _train(labels: pd.DataFrame, table: pd.DataFrame, year: int) -> pd.DataFrame:
     """The labelled rows climatology may read: the table's monitors, up to the gap day."""
-    days = pd.Series(pd.to_datetime(labels["target_day"]).dt.date, index=labels.index)
+    days = pd.to_datetime(labels["target_day"]).dt.date
     keep = labels["site_id"].isin(table["site_id"].unique()) & labels["label"].notna()
     keep &= days <= outer_fold(year).train_last
     return labels.loc[keep, ["site_id", "target_day", "label"]].reset_index(drop=True)

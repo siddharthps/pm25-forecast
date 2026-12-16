@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import copy
 import json
+import math
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
@@ -23,10 +24,12 @@ import pytest
 
 from airwatch.errors import ReportableError
 from airwatch.evaluation import results
+from airwatch.evaluation.bootstrap import mae_gap_interval
 from airwatch.evaluation.guard import TestPeriodError, TestRead
 from airwatch.evaluation.year_score import (
     Check,
     YearScore,
+    _shown,
     against_cv,
     fill,
     score_year,
@@ -326,3 +329,31 @@ def test_against_cv_refuses_a_missing_fold(tmp_path: Path) -> None:
 def test_against_cv_refuses_the_test_year() -> None:
     with pytest.raises(ReportableError, match=r"^year_score: CV has no 2025 fold"):
         against_cv(_scored(2025, key=TestRead()), Path("unused"))
+
+
+def test_the_interval_takes_the_resample_count_given() -> None:
+    table, forecast, train = _table(2024)
+    got = score_year(table, train, "tcn", forecast, year=2024, resamples=300)
+    y = got.main["label"].to_numpy(float)
+    expected = mae_gap_interval(
+        list(got.main["target_day"]),
+        got.main["climatology"].to_numpy(float) - y,
+        got.main["tcn"].to_numpy(float) - y,
+        resamples=300,
+    )
+    assert got.vs["climatology"] == expected
+
+
+def test_a_blank_climatology_on_an_exam_row_is_refused() -> None:
+    table, forecast, train = _table(2024)
+    one_monitor = train[train["site_id"] == SITES[0]]
+    with pytest.raises(
+        MissingForecastError, match=r"^forecast_missing: climatology, 2024, 9 row\(s\) blank$"
+    ):
+        score_year(table, one_monitor, "tcn", forecast, year=2024, resamples=RESAMPLES)
+
+
+def test_a_value_rounding_to_minus_zero_is_shown_as_zero() -> None:
+    shown = _shown(-0.001)
+    assert shown == 0.0
+    assert math.copysign(1.0, shown) == 1.0

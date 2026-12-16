@@ -34,7 +34,9 @@ from airwatch.training.final_test import (
     freeze_open,
     open_gate,
     outputs_hold_test_values,
+    require_flag_and_clock,
 )
+from tests.process_zone import process_zone
 
 BUCKET = "test-private-bucket"
 OPEN = datetime(2026, 12, 23, 15, 0, tzinfo=UTC)
@@ -180,8 +182,13 @@ def test_one_retry_after_a_crash_under_a_new_d_entry(store: S3Store) -> None:
     }
     with pytest.raises(GateError, match=r"^the one retry is used already \(D-112\)$"):
         opened(store, ask(retry="D-113", now=later))
-    close_gate(store, later, COMMIT)
-    assert marker(store, FINISHED) is not None
+    close_gate(store, later, "f" * 40)
+    assert marker(store, FINISHED) == {
+        "year": 2025,
+        "at_utc": "2026-12-24T02:00:00+00:00",
+        "commit": "f" * 40,
+        "retry": None,
+    }
 
 
 def test_a_retry_with_nothing_started_is_refused(store: S3Store) -> None:
@@ -255,17 +262,32 @@ def test_a_filled_test_key_counts(tmp_path: Path) -> None:
     assert outputs_hold_test_values(tmp_path) is True
 
 
-@pytest.mark.parametrize("name", ["chart_months.json", "chart_bad_air.json", "chart_models.json"])
-def test_a_filled_chart_counts(tmp_path: Path, name: str) -> None:
+@pytest.mark.parametrize(
+    ("name", "field"),
+    [
+        ("chart_months.json", "mae"),
+        ("chart_months.json", "rows"),
+        ("chart_bad_air.json", "bad_air_days"),
+        ("chart_bad_air.json", "called"),
+        ("chart_bad_air.json", "recall"),
+        ("chart_models.json", "test"),
+    ],
+)
+def test_a_filled_chart_counts(tmp_path: Path, name: str, field: str) -> None:
     _write_outputs(tmp_path, results=_null_results())
-    if name == "chart_months.json":
-        data = charts.pending(name, "tcn")
-        data["months"][4]["mae"]["tcn"] = 3.25
-    elif name == "chart_bad_air.json":
-        data = charts.pending(name, "tcn")
-        data["bad_air_days"] = 0
-    else:
+    data: dict[str, Any]
+    if name == "chart_models.json":
         data = {"panels": [{"panel": "main", "test": {"forecaster": "tcn", "mae": None}}]}
+    else:
+        data = charts.pending(name, "tcn")
+    if field == "mae":
+        data["months"][4]["mae"]["tcn"] = 3.25
+    elif field == "rows":
+        data["months"][4]["rows"] = 0
+    elif field == "bad_air_days":
+        data["bad_air_days"] = 0
+    elif field in {"called", "recall"}:
+        data["bars"][0][field] = 0
     (tmp_path / name).write_text(json.dumps(data), encoding="utf-8")
     assert outputs_hold_test_values(tmp_path) is True
 
@@ -278,3 +300,12 @@ def test_a_missing_output_file_counts_as_unknown_so_held(tmp_path: Path) -> None
 
 def test_the_module_is_the_keys_one_creator() -> None:
     assert final_test.__name__ == "airwatch.training.final_test"
+
+
+def test_the_clock_reads_chicago_whatever_the_machines_zone() -> None:
+    """On a UTC machine, 03:00 UTC on 23 December is still the 22nd in Chicago: shut."""
+    with process_zone("UTC"):
+        assert freeze_open(datetime(2026, 12, 23, 3, 0, tzinfo=UTC)) is False
+        assert freeze_open(datetime(2026, 12, 23, 6, 0, tzinfo=UTC)) is True
+        with pytest.raises(GateError, match=r"it is 2026-12-21 there$"):
+            require_flag_and_clock(ask(now=datetime(2026, 12, 22, 3, 0, tzinfo=UTC)))

@@ -13,6 +13,7 @@ fail the test if the run reaches them.
 from __future__ import annotations
 
 import json
+import subprocess
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
@@ -21,10 +22,22 @@ from typing import Any
 import pytest
 
 from airwatch import logutil
+from airwatch.errors import ReportableError
 from airwatch.evaluation.year_score import Check
+from airwatch.storage import S3Store
 from airwatch.training import final_test
-from airwatch.training.final_test import ProofResult, main
-from tests.unit.edges import FakeAws, fake_aws, frozen_datetime, settings, use_settings
+from airwatch.training.final_test import Ask, ProofResult, main
+from tests.unit.edges import (
+    PRIVATE_BUCKET,
+    PROFILE,
+    REGION,
+    TOKYO,
+    FakeAws,
+    fake_aws,
+    frozen_datetime,
+    settings,
+    use_settings,
+)
 
 
 @pytest.fixture
@@ -94,11 +107,11 @@ def test_the_proof_writes_its_report_and_exits_on_its_verdict(
     same: bool,
     code: int,
 ) -> None:
-    del aws
     monkeypatch.setattr(final_test, "PROOF_DIR", tmp_path / "test_proof")
     monkeypatch.setattr(final_test, "_headline", lambda: "tcn")
     monkeypatch.setattr(final_test, "prove", lambda _proof: _result(same=same))
     assert main(["--proof"]) == code
+    assert aws.sessions == [{"profile_name": PROFILE, "region_name": REGION}]
     report = json.loads((tmp_path / "test_proof" / "proof-2024.json").read_text(encoding="utf-8"))
     assert report == {
         "year": 2024,
@@ -120,6 +133,7 @@ def test_the_proof_writes_its_report_and_exits_on_its_verdict(
     text = (tmp_path / "test_proof" / "proof-2024.md").read_text(encoding="utf-8")
     assert text.startswith("# T27's proof on 2024 (D-112)\n")
     assert ("| tcn | main | 10 | 10 | 1.250000 | 1.250000 | same |" in text) is same
+    assert ("| tcn | main | 10 | 10 | 1.250000 | 1.500000 | DIFFERENT |" in text) is not same
 
 
 class Recorder:
@@ -151,9 +165,10 @@ def test_the_read_edges_forward_each_loader(monkeypatch: pytest.MonkeyPatch) -> 
     labels = _swap(monkeypatch, run_cv, "load_labels")
     loaded = _swap(monkeypatch, sequence, "load_model_file")
 
-    def promoted(store: object, *, required: bool) -> tuple[object, bytes]:
+    def promoted(given: object, *, required: bool) -> tuple[object, bytes]:
+        assert given is store
         assert required is True
-        return store, b"promoted"
+        return given, b"promoted"
 
     monkeypatch.setattr(pointer, "load_model", promoted)
     store, tz = object(), object()
@@ -174,7 +189,6 @@ def test_the_read_edges_forward_each_loader(monkeypatch: pytest.MonkeyPatch) -> 
 
 
 def test_the_read_edges_refuse_a_missing_promoted_model(monkeypatch: pytest.MonkeyPatch) -> None:
-    from airwatch.errors import ReportableError  # noqa: PLC0415
     from airwatch.forecast import pointer  # noqa: PLC0415
 
     def none(_store: object, *, required: bool) -> None:
@@ -231,3 +245,65 @@ def test_the_proof_edges_forward_each_loader(
     assert built.calls == [
         ((store, TRAINING_SITES, tz, history.gfs_days()), {"years": range(2024, 2025)})
     ]
+
+
+def test_past_the_freeze_the_read_runs_on_the_real_edges(
+    aws: FakeAws, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level("INFO")
+    at = datetime(2026, 12, 23, 15, tzinfo=UTC)
+    monkeypatch.setattr(final_test, "_git", lambda *args: "" if args[0] == "status" else "abc\n")
+    monkeypatch.setattr(final_test, "datetime", frozen_datetime(at))
+    edges = _swap(monkeypatch, final_test, "_read_edges")
+    read = Recorder("read_once")
+    monkeypatch.setattr(final_test, "read_once", lambda run, ask: read(run, ask) and {"year": 2025})
+    assert main(["--test-read-2025", "--retry-after-crash", "D-113"]) == 0
+    assert aws.sessions == [{"profile_name": PROFILE, "region_name": REGION}]
+    [((store, tz, commit), _)] = edges.calls
+    assert isinstance(store, S3Store)
+    assert store._bucket == PRIVATE_BUCKET
+    assert (tz, commit) == (TOKYO, "abc")
+    assert read.calls == [
+        (("_read_edges", Ask(flag=True, retry="D-113", now=at, commit="abc")), {})
+    ]
+    assert 'the 2025 test is read: {"year": 2025}' in caplog.text
+
+
+def _git(repo: Path, *args: str) -> str:
+    done = subprocess.run(
+        [  # noqa: S607  (git from the PATH, as the code under test)
+            "git",
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@example.invalid",
+            "-c",
+            "commit.gpgsign=false",
+            "-c",
+            "core.hooksPath=.no-hooks",
+            *args,
+        ],
+        cwd=repo,
+        capture_output=True,
+        check=True,
+        encoding="utf-8",
+    )
+    return done.stdout
+
+
+def test_the_commit_comes_from_the_real_tree(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An untracked file is allowed (data/ and scratch files); a changed tracked file is not."""
+    _git(tmp_path, "init", "-q")
+    (tmp_path / "code.py").write_text("x = 1\n", encoding="utf-8")
+    _git(tmp_path, "add", "code.py")
+    _git(tmp_path, "commit", "-q", "-m", "one")
+    monkeypatch.chdir(tmp_path)
+    head = _git(tmp_path, "rev-parse", "HEAD").strip()
+    assert final_test._commit() == head
+    (tmp_path / "untracked.txt").write_text("y\n", encoding="utf-8")
+    assert final_test._commit() == head
+    (tmp_path / "code.py").write_text("x = 2\n", encoding="utf-8")
+    with pytest.raises(ReportableError, match=r"^final_test: the working tree has uncommitted"):
+        final_test._commit()

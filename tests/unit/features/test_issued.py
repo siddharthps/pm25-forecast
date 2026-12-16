@@ -25,6 +25,7 @@ from airwatch.training import run_cv
 from airwatch.training.split import TestYearError
 from airwatch.training.tuning import LSTM_GRID, TCN_GRID
 from airwatch.weather.bulk import Part as WeatherPart
+from airwatch.weather.cams import CamsSource
 from airwatch.weather.openmeteo import Source
 from tests.unit.features.helpers import PHOENIX, SITES, pm_day
 from tests.unit.features.test_history import (
@@ -35,6 +36,7 @@ from tests.unit.features.test_history import (
     _seed_gfs,
     store,  # noqa: F401  (the moto bucket fixture)
 )
+from tests.unit.training.test_run_cv import _cams_rows, _put
 
 
 def test_the_lead_in_covers_the_longest_window() -> None:
@@ -159,24 +161,33 @@ def test_year_inputs_asks_each_loader_for_the_year_and_passes_the_key(
     calls: dict[str, dict[str, Any]] = {}
     key = TestRead()
 
-    def fake_features(*args: Any, **kwargs: Any) -> pd.DataFrame:
-        calls["features"] = {"days": args[3], **kwargs}
-        return pd.DataFrame({"target_day": [date(2025, 1, 1)]})
+    bucket = object()
+    features = pd.DataFrame({"target_day": [date(2025, 1, 1)]})
+    cams = pd.DataFrame({"target_day": [date(2025, 1, 1)]})
 
-    def fake_labels(*_args: Any, **kwargs: Any) -> pd.DataFrame:
+    def fake_features(*args: Any, **kwargs: Any) -> pd.DataFrame:
+        assert args[:3] == (bucket, SITES, PHOENIX)
+        calls["features"] = {"days": args[3], **kwargs}
+        return features
+
+    def fake_labels(*args: Any, **kwargs: Any) -> pd.DataFrame:
+        assert args == (bucket, PHOENIX)
         calls["labels"] = kwargs
         return pd.DataFrame(
             {"site_id": [SITES[0]] * 2, "target_day": [date(2024, 12, 31), date(2025, 1, 1)]}
         )
 
-    def fake_cams(*_args: Any, **kwargs: Any) -> pd.DataFrame:
+    def fake_cams(*args: Any, **kwargs: Any) -> pd.DataFrame:
+        assert args == (bucket, SITES, PHOENIX)
         calls["cams"] = kwargs
-        return pd.DataFrame({"target_day": [date(2025, 1, 1)]})
+        return cams
 
     monkeypatch.setattr(issued, "issued_features", fake_features)
     monkeypatch.setattr(issued, "load_labels", fake_labels)
     monkeypatch.setattr(issued, "load_cams", fake_cams)
-    got = year_inputs(object(), SITES, PHOENIX, 2025, key=key)  # type: ignore[arg-type]
+    got = year_inputs(bucket, SITES, PHOENIX, 2025, key=key)  # type: ignore[arg-type]
+    assert got.features is features
+    assert got.cams is cams
     assert calls["features"] == {"days": feature_days(2025), "years": range(2024, 2027), "key": key}
     assert calls["labels"] == {
         "years": range(2025, 2026),
@@ -189,3 +200,72 @@ def test_year_inputs_asks_each_loader_for_the_year_and_passes_the_key(
         "key": key,
     }
     assert got.labels["target_day"].tolist() == [date(2025, 1, 1)]
+
+
+def test_issued_features_hands_the_key_the_last_day_and_the_period_on(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls: dict[str, Any] = {}
+    bucket, key, table = object(), TestRead(), pd.DataFrame({"x": [1]})
+    days = feature_days(2025)
+
+    def fake_inputs(*args: Any, **kwargs: Any) -> tuple[str, str]:
+        calls["inputs"] = (args, kwargs)
+        return "pm", "wx"
+
+    def fake_build(*args: Any, **kwargs: Any) -> pd.DataFrame:
+        calls["build"] = (args, kwargs)
+        return table
+
+    def fake_check(*args: Any, **kwargs: Any) -> None:
+        calls["check"] = (args, kwargs)
+
+    monkeypatch.setattr(issued, "load_inputs", fake_inputs)
+    monkeypatch.setattr(issued, "build_features", fake_build)
+    monkeypatch.setattr(issued, "check_table", fake_check)
+    got = issued_features(bucket, SITES, PHOENIX, days, years=range(2024, 2027), key=key)  # type: ignore[arg-type]
+    assert got is table
+    assert calls["inputs"] == (
+        (bucket, SITES, PHOENIX),
+        {
+            "years": range(2024, 2027),
+            "weather": Source.GFS_ARCHIVE,
+            "last_day": date(2025, 12, 31),
+            "key": key,
+        },
+    )
+    assert calls["build"] == (("pm", "wx", days), {"sites": SITES, "tz": PHOENIX})
+    assert calls["check"] == ((table, SITES, days), {"period": (days[0], date(2025, 12, 31))})
+
+
+def test_the_years_last_day_gets_its_cams_mean_from_the_next_years_part(
+    store: S3Store,  # noqa: F811
+) -> None:
+    """Phoenix's 31 December ends at 07:00 UTC on 1 January: the next UTC year's part holds it."""
+    site = SITES[0]
+    rows = _cams_rows(site, [date(2025, 12, 30), date(2026, 1, 1)], 7.0)
+    for year in (2025, 2026):
+        part = rows[rows["valid_utc"].dt.year == year]
+        _put(store, WeatherPart(CamsSource.HISTORY, site, year).key, part)
+    days = (date(2025, 12, 30), date(2025, 12, 31))
+    both = run_cv.load_cams(
+        store, [site], PHOENIX, years=range(2025, 2027), days=days, key=TestRead()
+    )
+    assert both["target_day"].tolist() == [date(2025, 12, 30), date(2025, 12, 31)]
+    assert both["cams_mean"].tolist() == [7.0, 7.0]
+    one = run_cv.load_cams(
+        store, [site], PHOENIX, years=range(2025, 2026), days=days, key=TestRead()
+    )
+    assert one["target_day"].tolist() == [date(2025, 12, 30)]
+
+
+def test_the_periods_edge_days_keep_their_labels() -> None:
+    """The first dev day without a key; with one, the last dev day counts nothing in the test
+    period, and the test year's last day is not after it."""
+    first = concat_hourly([pm_day(date(2009, 1, 1), 4.0, site=SITES[0])])
+    assert labels_module.labels(first, PHOENIX)["label"].tolist() == [4.0]
+    dev_end = concat_hourly([pm_day(date(2024, 12, 31), 5.0, site=SITES[0])])
+    got = labels_module.labels(dev_end, PHOENIX, key=object())  # type: ignore[arg-type]
+    assert got["label"].tolist() == [5.0]
+    test_end = concat_hourly([pm_day(date(2025, 12, 31), 6.0, site=SITES[0])])
+    assert labels_module.labels(test_end, PHOENIX, key=TestRead())["label"].tolist() == [6.0]

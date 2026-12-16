@@ -23,19 +23,23 @@ import pytest
 from moto import mock_aws
 
 from airwatch.errors import ReportableError
-from airwatch.evaluation import charts, results
+from airwatch.evaluation import charts, results, year_score
 from airwatch.evaluation.guard import TestRead
 from airwatch.features.issued import YearInputs
 from airwatch.storage import S3Store
+from airwatch.training import final_test
 from airwatch.training.final_test import (
     FINISHED,
+    RETRY,
     STARTED,
     Ask,
     GateError,
     Proof,
     Run,
+    _train,
     prove,
     read_once,
+    year_table,
 )
 from airwatch.training.models import FEATURES
 from tests.unit.evaluation.test_results import make_reports
@@ -177,7 +181,7 @@ def test_a_run_fills_the_outputs_then_finishes(store: S3Store, tmp_path: Path) -
     assert written["test_vs"]["persistence"]["verdict"] == "better"
     months = json.loads((run.results_dir / "chart_months.json").read_text(encoding="utf-8"))
     assert months["months"][0]["rows"] == 39
-    assert store.get(FINISHED) is not None
+    assert json.loads(store.get(FINISHED) or b"")["commit"] == COMMIT
     assert summary == {
         "year": 2025,
         "headline": "tcn",
@@ -390,3 +394,68 @@ def test_the_proof_uses_no_key_and_never_the_test_year(tmp_path: Path) -> None:
     proof = _proof(tmp_path, dev_table=lambda: year.features)
     with pytest.raises(ReportableError, match=r"^outside_dev_period: 40 target day"):
         prove(proof)
+
+
+def test_a_site_day_without_a_cams_mean_stays_in_the_table_blank() -> None:
+    inputs = _year(2025)
+    full = year_table(inputs, 2025)
+    table = year_table(replace(inputs, cams=inputs.cams.iloc[1:]), 2025)
+    assert len(table) == len(full) == 40
+    assert table["cams_mean"].isna().sum() == 1
+    assert table["label"].isna().sum() == 1
+
+
+def test_climatology_reads_the_tables_labelled_monitors_up_to_the_gap_day() -> None:
+    table = pd.DataFrame({"site_id": [SITES[0]]})
+    labels = pd.DataFrame(
+        [
+            {"site_id": SITES[0], "target_day": date(2024, 12, 30), "label": 1.0},
+            {"site_id": SITES[0], "target_day": date(2024, 12, 31), "label": 2.0},
+            {"site_id": SITES[0], "target_day": date(2024, 12, 29), "label": np.nan},
+            {"site_id": SITES[1], "target_day": date(2024, 12, 29), "label": 3.0},
+        ],
+        index=[10, 11, 12, 13],
+    )
+    assert _train(labels, table, 2025).to_dict("records") == [
+        {"site_id": SITES[0], "target_day": date(2024, 12, 30), "label": 1.0}
+    ]
+
+
+def test_a_retry_is_refused_while_an_output_holds_a_test_value(
+    store: S3Store, tmp_path: Path
+) -> None:
+    run = _run(store, tmp_path, Log([]))
+    with pytest.raises(RuntimeError, match="year_inputs"):
+        read_once(replace(run, year_inputs=_fails("year_inputs")), ASK)
+    path = run.results_dir / "chart_bad_air.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["bad_air_days"] = 3
+    path.write_text(json.dumps(data), encoding="utf-8")
+    log = Log([])
+    with pytest.raises(GateError, match=r"^an output file holds a test value"):
+        read_once(
+            replace(run, year_inputs=_run(store, tmp_path / "b", log).year_inputs),
+            replace(ASK, retry="D-113"),
+        )
+    assert store.get(RETRY) is None
+    assert "year_inputs" not in log.events
+
+
+def test_the_run_and_the_proof_score_with_their_resample_count(
+    store: S3Store, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen: list[int] = []
+    real = year_score.score_year
+
+    def spy(*args: Any, **kwargs: Any) -> Any:
+        seen.append(kwargs["resamples"])
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(final_test, "score_year", spy)
+    read_once(_run(store, tmp_path, Log([])), ASK)
+    assert seen == [50]
+    proof = _proof(tmp_path / "proof")
+    _cv_like(proof)
+    assert seen == [50, 50]
+    prove(proof)
+    assert seen == [50, 50, 50, 50]

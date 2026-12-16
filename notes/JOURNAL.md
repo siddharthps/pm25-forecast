@@ -7470,6 +7470,12 @@ numbers.
     (all say cut), every path the two command files name;
   - found on GitHub: 37 closed issues with no milestone and mostly no phase label, 15 of them
     opened after the 12-09 rule; milestone C still open with nothing in it.
+  - **On GitHub (owner's go):** the 36 (not #269, a drill's auto-filed flag) given the
+    milestone the index records and its phase label: #55 B and `phase-2`, the rest C and
+    `phase-3`. #305 to #363 had "-" in the index; opened 12-13 to 12-16 and closed before
+    the cut line, they are C by date, in the index too. Milestone C stays open for now
+    (owner's choice). Trap: `gh issue edit --milestone` doesn't find a closed milestone by
+    name; #55 took the API with B's number.
 
 ### Next
 

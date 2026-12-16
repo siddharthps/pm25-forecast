@@ -7410,3 +7410,31 @@ numbers.
 2. **T27, after Wed 12-16's cut line;** then T28 (12-17 to 12-23).
 3. **Fill-ins:** #160 from 12-18.
 4. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.
+
+## 2026-12-16 morning (2): Checkpoint C, the cut line (CST, 10:10 to 10:15)
+
+- **Start:** cut-line day. Phase 3 had three open issues, none workable today; the owner asked
+  whether to relabel them phase 4.
+
+### Done
+
+- **On GitHub (owner's go):** #160, #81 and #79 moved from `phase-3` and milestone C to
+  `phase-4` and milestone D, each with a comment giving the reason.
+  - #160 is `fill-in`, so Checkpoint C's first box moves it (D-050); it waits on
+    pytest-xdist 3.9.0, lockable from 2026-12-18 10:54 UTC.
+  - #79's and #81's phase-3 work is done; every open box is T27's or T29's output, so they
+    could never close in phase 3. That makes them phase-4 work, not a cut: no D-entry needed.
+- **`tasks/todo.md`:** the three rows now say milestone D.
+- **`tasks/plan.md`, Checkpoint C:** all three boxes ticked.
+  - Nothing required is left in milestone C.
+  - T21 and T25 finished; T26 was cut on 12-12 (D-104).
+  - The third box was checked without reading any score: all six of D-010's variants have CV
+    forecasts in `data/reports/cv/` whose target days run 2019 to 2024 only, and every
+    test-period key in `results.json` (`headline/test_mae`, `test_vs/*`) is null.
+- **Checks:** records only, no code: pre-commit on the changed files.
+
+### Next
+
+1. **T27,** the final test, read once; then T28 (12-17 to 12-23, freeze 12-23).
+2. **#160** from 12-18 10:54 UTC, or the weekly lock job on Mon 12-21.
+3. #79, #81 close with T27 and T29; the `REPORT_LIVE` PR only at the owner's go after T28.

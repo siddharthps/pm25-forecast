@@ -178,11 +178,15 @@ UTC, #171 and #174 merged (#172, #175; #174 applied), and the `semver` fix, #164
 
 ### Checkpoint C: Cut line (2026-12-16)
 
-- [ ] Every open issue labelled `fill-in` moves to milestone D (D-050 allows it after the
-  freeze); the issues left open in C are the unfinished required work
-- [ ] Anything unfinished from T21, T25, T26 is cut in that order, by calendar, and reported as
-  "not evaluated" or "deferred"
-- [ ] Every remaining variant has CV results; no test numbers seen anywhere
+- [x] Every open issue labelled `fill-in` moves to milestone D (D-050 allows it after the
+  freeze); the issues left open in C are the unfinished required work (2026-12-16: #160 moved;
+  #79 and #81 moved too, their phase-3 boxes done and the open ones T27's and T29's output, so
+  no required work is left in C)
+- [x] Anything unfinished from T21, T25, T26 is cut in that order, by calendar, and reported as
+  "not evaluated" or "deferred" (T21 and T25 finished; T26 cut on 2026-12-12, D-104)
+- [x] Every remaining variant has CV results; no test numbers seen anywhere (2026-12-16: all
+  six of D-010's variants have CV forecasts covering 2019 to 2024 only; every test-period key
+  in `results.json` is null)
 
 ### Phase 4: Freeze and delivery (to 2026-12-23, then live criteria)
 

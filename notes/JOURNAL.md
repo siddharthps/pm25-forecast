@@ -7438,6 +7438,10 @@ numbers.
   2026-12-10 entry; its `.git/info/exclude` line too) and `data/backup/cv-2026-12-09/` (the
   pre-rerun CV reports, compared and accepted on 12-10). Every tracked file stays: each is
   read by a config, a test or a D-entry.
+- **`notes/OUTLINE.md` (owner's ask):** no page covered D-066 (MLflow, the model pointer,
+  `promote --apply`), found while the owner explained the project in their own words. "How it
+  runs" now answers how a trained model becomes the live one, built on D-066, D-082 and D-084
+  too, for T28.
 
 ### Next
 

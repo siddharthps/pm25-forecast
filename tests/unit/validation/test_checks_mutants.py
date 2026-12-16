@@ -275,3 +275,93 @@ def test_today_is_the_city_zones() -> None:
     with process_zone(EAST):
         result = check(df, now=now, reference=ref(monitor(closed=date(2026, 11, 24))))
     assert result.finding("airnow_method_stale").count == 0
+
+
+def test_airnow_id_drops_are_counted_once_never_again_as_other_drops() -> None:
+    """#350: a reason left out of the ID set was counted twice, once among the other drops."""
+    drops = {"not_an_aqs_site_id": 2, "unmatched_site": 3, "unit_not_ug_m3": 1, "bad_row": 4}
+    result = check(frame(varying(24)), drops=drops)
+    other = result.finding("airnow_rows_dropped")
+    assert other.count == 4
+    assert other.items == ({"reason": "bad_row", "rows": 4},)
+
+
+def test_a_method_change_names_its_own_instrument_not_the_row_before() -> None:
+    """#350: the change is at the instrument's second row, so the row two back is another
+    instrument's, which must not be named."""
+    df = concat(
+        frame([9.0], site=SITE_A, poc=1),
+        frame([9.0], site=SITE_B, poc=2, method="170"),
+        frame([10.0], site=SITE_B, poc=2, method="236", start=START + timedelta(hours=1)),
+    )
+    changes = check(df, sites=(SITE_A, SITE_B)).finding("method_changed")
+    assert changes.items == (
+        {
+            "site_id": SITE_B,
+            "poc": 2,
+            "time_utc": (START + timedelta(hours=1)).isoformat(),
+            "from": "170",
+            "to": "236",
+        },
+    )
+
+
+def test_a_window_given_in_another_zone_is_kept_in_utc() -> None:
+    chicago = datetime(2024, 3, 1, 6, tzinfo=ZoneInfo("America/Chicago"))
+    window = Window(chicago, chicago + timedelta(days=1))
+    assert window.start.tzinfo is UTC
+    assert window.end.tzinfo is UTC
+    assert window.start.isoformat() == "2024-03-01T12:00:00+00:00"
+
+
+def test_an_empty_window_is_refused_by_its_message() -> None:
+    with pytest.raises(ValueError, match=r"^window start must be before its end$"):
+        Window(START, START)
+
+
+def test_a_hard_failure_lists_every_failed_rule_and_count() -> None:
+    df = concat(frame(varying(3)), frame(varying(2), site="040139997"))
+    result = check(df, now=START + timedelta(hours=2))
+    with pytest.raises(
+        ch.ValidationFailedError,
+        match=r"^hard validation failure \(site_not_listed: 2, future_hour: 1\)$",
+    ):
+        result.raise_if_failed()
+
+
+def test_hours_outside_the_valid_range_are_listed_by_instrument() -> None:
+    df = concat(frame([990.0, 8.0, 995.0]), frame([8.0, 980.0], site=SITE_B, poc=3))
+    result = check(df, sites=(SITE_A, SITE_B))
+    assert result.finding("outside_valid_range").items == (
+        {"site_id": SITE_A, "poc": 1, "hours": 2},
+        {"site_id": SITE_B, "poc": 3, "hours": 1},
+    )
+
+
+def test_a_first_reading_under_an_hour_before_a_month_end_still_checks_the_next_month() -> None:
+    """#350: in a half-hour zone the first month's part can be under an hour; the loop must go
+    on to the next month, not stop there."""
+    kolkata = ZoneInfo("Asia/Kolkata")
+    first = datetime(2026, 1, 31, 18, tzinfo=UTC)
+    window = Window(datetime(2026, 1, 1, tzinfo=UTC), datetime(2026, 2, 28, 18, 30, tzinfo=UTC))
+    result = run_checks(
+        frame([8.0], start=first),
+        window=window,
+        tz=kolkata,
+        sites=(SITE_A,),
+        now=NOW,
+        coverage_from="first_reading",
+    )
+    assert result.finding("coverage_gap").items == (
+        {"site_id": SITE_A, "month": "2026-02", "hours": 0, "expected": 28 * 24},
+    )
+
+
+def test_a_row_without_a_source_is_never_taken_for_airnow() -> None:
+    """#350: a blank source passes the schema; its blank method must stay unverified, not be
+    filled with the site's AirNow instrument and kept."""
+    df = frame(varying(2), method=None)
+    df["source"] = pd.array([pd.NA, "aqs"], dtype="string")
+    result = check(df)
+    assert result.finding("unverified_method").count == 2
+    assert result.clean.empty

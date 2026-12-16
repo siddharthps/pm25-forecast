@@ -394,3 +394,53 @@ def test_a_reply_without_a_header_is_refused() -> None:
         pytest.raises(RuntimeError, match="monitors: status ''"),
     ):
         fetch_reference(client, {}, (SITE_A,), city_cbsa=CBSA, backoff_s=0)
+
+
+def test_a_blank_close_date_reads_as_still_open() -> None:
+    """#350: AQS gives an open monitor's close date as blank as well as null."""
+    [m] = parse_monitors([{**AQS_ROW, "close_date": ""}])
+    assert m.close_date is None
+
+
+def _flaky(asked: list[dict[str, str]]) -> Any:
+    """AQS and AirNow each answer 503 once, then the usual reply; AQS's queries are kept."""
+    failed: set[str] = set()
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        host = request.url.host
+        if host not in failed:
+            failed.add(host)
+            return httpx.Response(503)
+        if host == "aqs.epa.gov":
+            asked.append(dict(request.url.params))
+            return _aqs_reply([AQS_ROW])
+        return httpx.Response(200, text=AIRNOW_TEXT)
+
+    return handler
+
+
+@pytest.fixture
+def waits(monkeypatch: pytest.MonkeyPatch) -> list[float]:
+    slept: list[float] = []
+    monkeypatch.setattr("airwatch.observations.metadata.time.sleep", slept.append)
+    return slept
+
+
+@pytest.mark.usefixtures("waits")
+def test_aqs_is_asked_for_every_monitor_record_from_2009_on() -> None:
+    asked: list[dict[str, str]] = []
+    with httpx.Client(transport=httpx.MockTransport(_flaky(asked))) as client:
+        fetch_reference(client, {}, (SITE_A,), city_cbsa=CBSA, backoff_s=0)
+    assert [(a["bdate"], a["edate"]) for a in asked] == [("20090101", "20991231")]
+
+
+def test_the_wait_given_is_used_by_both_fetches(waits: list[float]) -> None:
+    with httpx.Client(transport=httpx.MockTransport(_flaky([]))) as client:
+        fetch_reference(client, {}, (SITE_A,), city_cbsa=CBSA, backoff_s=0.25)
+    assert waits == [0.25, 0.25]
+
+
+def test_the_default_wait_is_five_seconds(waits: list[float]) -> None:
+    with httpx.Client(transport=httpx.MockTransport(_flaky([]))) as client:
+        fetch_reference(client, {}, (SITE_A,), city_cbsa=CBSA)
+    assert waits == [5.0, 5.0]

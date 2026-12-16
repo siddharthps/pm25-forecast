@@ -7381,7 +7381,7 @@ numbers.
 3. **Fill-ins:** #160 from 12-18.
 4. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.
 
-## 2026-12-16 early morning: #363, when mutmut is worth running (CST, 05:35 to 06:15)
+## 2026-12-16 morning: #363, when mutmut is worth running (CST, 09:45 to 10:05)
 
 - **Start:** after #350 closed, the owner asked whether the run, and the mutmut issues before
   it, were worth the trouble. The answer, by issue, went to the owner; their go: write it down

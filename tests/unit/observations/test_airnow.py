@@ -83,6 +83,21 @@ def test_monitors_without_an_aqs_site_id_are_dropped_and_counted(site_id: str) -
     assert dropped["not_an_aqs_site_id"] == 2
 
 
+def test_a_file_without_an_aqsid_column_counts_every_row_it_would_keep() -> None:
+    """DictReader gives no key for a missing column, so `.get`'s "" default is what keeps the
+    rule "every dropped row is counted" (#316): the 14 measured rows land in
+    `not_an_aqs_site_id`, and nothing crashes."""
+    rows = list(csv.DictReader(io.StringIO(text())))
+    out = io.StringIO()
+    fields = [f for f in rows[0] if f != "AQSID"]
+    w = csv.DictWriter(out, fieldnames=fields, quoting=csv.QUOTE_ALL, extrasaction="ignore")
+    w.writeheader()
+    w.writerows(rows)
+    df, dropped = parse_hourly_aqobs(out.getvalue(), PUBLISHED)
+    assert len(df) == 0
+    assert dropped == {"no_pm25_value": 43, "not_an_aqs_site_id": 14}
+
+
 def test_other_units_are_dropped_and_counted() -> None:
     edited = with_rows({s: {"PM25_Unit": "PPB"} for s in TWO})
     df, dropped = parse_hourly_aqobs(edited, PUBLISHED)

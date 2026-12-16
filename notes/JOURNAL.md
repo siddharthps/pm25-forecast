@@ -7452,6 +7452,11 @@ numbers.
   script confirmed each planned one is cited.
 - **#34 (T28):** a new "Done when" box: each page explains every decision its "Built on"
   column lists.
+- **Limits page (owner's ask):** after a discussion of how this project compares with how a
+  company would build it, the outline's "Limits and next steps" row lists what a team would
+  add: code review by a second person, staging, on-call with a service target, shadowing a new
+  model before it takes over, provider guarantees and a dashboard, shared knowledge, cost and
+  security sign-off, and testing in proportion to risk. No D-entry: none is a decision.
 
 ### Next
 

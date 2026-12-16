@@ -1642,6 +1642,11 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   the rerun on GitHub left WSL's 31 survivors, the two zone mutants killed.
   *2026-12-15 (#335):* refined by D-110: a `no tests` mutant is left only in pure wiring, its
   reason written on the `def` line; one in a rule gets an offline test.
+  *2026-12-15 (#342):* the copy's folder, `mutants/` (gitignored), is scoped out of the three
+  disk-walking scope tests (the comment ban's folder scope, Ruff's and Biome's coverage), as they
+  already skip the docs build's `site_build/`: a WSL suite run after a mutmut run failed them on
+  it. The skipped name is tied by a test to mutmut's own `mutants_dir`, and another fails if it
+  leaves `.gitignore`, so it only ever covers generated files (D-029's scoping).
 
 ---
 

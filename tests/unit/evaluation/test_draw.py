@@ -9,6 +9,7 @@ file before writing anything, and writes one SVG per declared chart into a gitig
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 import xml.etree.ElementTree as ET
@@ -289,3 +290,14 @@ def test_main_takes_the_results_and_out_folders(
     assert draw.main(["--results-dir", str(results), "--out", str(out)]) == 0
     assert len(list(out.glob("*.svg"))) == len(charts.CHARTS)
     assert capsys.readouterr().out == f"drew 4 charts into {out.as_posix()}\n"
+
+
+def test_a_long_live_track_labels_every_few_days_not_every_day() -> None:
+    """#350: about a dozen date labels at most fit the chart; 12 days get every second day."""
+    data = fresh(FILLED, "chart_live.json")
+    first = data["days"][0]
+    data["days"] = [{**first, "day": f"2026-12-{d:02d}"} for d in range(1, 13)]
+    data["as_of"] = "2026-12-12"
+    texts = _texts(draw.draw("chart_live.json", data))
+    labels = re.findall(r"Dec \d\d", texts)
+    assert labels == ["Dec 01", "Dec 03", "Dec 05", "Dec 07", "Dec 09", "Dec 11"]

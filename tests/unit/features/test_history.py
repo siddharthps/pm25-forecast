@@ -359,3 +359,14 @@ def test_a_gfs_run_saves_its_own_table_and_report_beside_the_era5_ones(
     pd.testing.assert_frame_equal(
         pd.read_parquet(out / history.GFS_TABLE_NAME), _build(store, Source.GFS_ARCHIVE)
     )
+
+
+def test_a_monitor_without_rows_in_a_year_counts_no_blanks_there(built: pd.DataFrame) -> None:
+    """#350: a monitor-year with no rows at all is 0, never a blank or another number."""
+    table = built.copy()
+    late = (table["site_id"] == SITE_A) & (table["target_day"] == table["target_day"].max())
+    table.loc[late, "target_day"] = date(2025, 1, 1)
+    table.loc[late, "pm_mean_d1"] = float("nan")
+    grid = history.summarise(table)["pm_mean_d1_blank_by_monitor_year"]
+    assert grid == {SITE_A: {"2024": 0, "2025": 1}, SITE_B: {"2024": 0, "2025": 0}}
+    assert all(type(n) is int for years in grid.values() for n in years.values())

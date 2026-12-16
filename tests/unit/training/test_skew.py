@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from datetime import date, timedelta
 from functools import partial
 from pathlib import Path
@@ -15,6 +16,7 @@ import pytest
 from airwatch.errors import ReportableError
 from airwatch.features.build import FEATURE_COLUMNS
 from airwatch.training import models, skew, tuning
+from airwatch.training.cv import MissingForecastError
 from airwatch.training.split import TestYearError
 from airwatch.training.tuning import XGB_GRID
 
@@ -183,6 +185,16 @@ def test_rows_without_a_label_or_a_d1_mean_are_not_exam_rows() -> None:
     assert set(july["n"]) == {31 * 2 - 1}
 
 
+@pytest.mark.parametrize("blank_in", ["gfs", "era5"])
+def test_a_value_blank_in_one_table_only_is_refused(blank_in: str) -> None:
+    """Blank in both is equal; blank on one side only is a difference (#316)."""
+    era5, gfs = tables()
+    table = gfs if blank_in == "gfs" else era5
+    table.loc[table["target_day"] == date(2024, 8, 3), "pm_mean_d1"] = np.nan
+    with pytest.raises(skew.TablesDifferError, match=r"^pm_mean_d1 differs on 2 row\(s\)$"):
+        skew.measure(era5, gfs, fit=Spy())
+
+
 @pytest.mark.parametrize("column", ["label", "pm_mean_d1", "doy_sin", "monitor"])
 def test_tables_differing_outside_the_weather_are_refused(column: str) -> None:
     era5, gfs = tables()
@@ -217,6 +229,60 @@ def test_a_blank_forecast_is_refused() -> None:
 
     with pytest.raises(ReportableError, match="forecast_missing"):
         skew.measure(era5, gfs, fit=blank)
+
+
+@pytest.mark.parametrize("blank", ["a_era5", "a_gfs", "b_gfs"])
+def test_each_forecast_left_blank_alone_is_refused_by_its_name_and_fold(blank: str) -> None:
+    """Fits alternate A, B per fold; A forecasts ERA5 inputs, then GFS ones (#316)."""
+    era5, gfs = tables()
+    spy = Spy()
+
+    def fit(train: pd.DataFrame) -> skew.Predict:
+        is_a = len(spy.trained) % 2 == 0
+        inner = spy(train)
+
+        def predict(valid: pd.DataFrame) -> pd.Series:
+            out = inner(valid)
+            on_era5 = bool((valid["temp_mean"] == ERA5_TEMP).all())
+            name = ("a_era5" if on_era5 else "a_gfs") if is_a else "b_gfs"
+            if name == blank:
+                out.iloc[0] = np.nan
+            return out
+
+        return predict
+
+    message = f"forecast_missing: {blank}, fold 2024-07, 1 row(s)"
+    with pytest.raises(MissingForecastError, match=f"^{re.escape(message)}$"):
+        skew.measure(era5, gfs, fit=fit)
+
+
+def by_row(_train: pd.DataFrame) -> skew.Predict:
+    """A stand-in whose forecast differs row to row (each row's D-1 mean plus its weather)."""
+    return lambda valid: valid["pm_mean_d1"] + valid["temp_mean"]
+
+
+def test_a_forecast_is_matched_to_its_exam_row_by_index_not_position() -> None:
+    """A model answering in another row order scores exactly the same (#316)."""
+    era5, gfs = tables()
+    forward = skew.measure(era5, gfs, fit=by_row)
+
+    def backward(train: pd.DataFrame) -> skew.Predict:
+        predict = by_row(train)
+        return lambda valid: predict(valid).iloc[::-1]
+
+    pd.testing.assert_frame_equal(skew.measure(era5, gfs, fit=backward), forward)
+
+
+def test_a_forecast_missing_a_row_is_refused_as_blank() -> None:
+    era5, gfs = tables()
+
+    def short(train: pd.DataFrame) -> skew.Predict:
+        predict = by_row(train)
+        return lambda valid: predict(valid).iloc[1:]
+
+    message = "forecast_missing: a_era5, fold 2024-07, 1 row(s)"
+    with pytest.raises(MissingForecastError, match=f"^{re.escape(message)}$"):
+        skew.measure(era5, gfs, fit=short)
 
 
 def fake_results() -> pd.DataFrame:

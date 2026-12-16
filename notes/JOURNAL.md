@@ -6614,3 +6614,115 @@ The midday entry's Next 1 to 3 and 5 stand; its Next 4 is #301.
 3. **Wed 12-16, the cut line;** then T27 and T28 (12-17 to 12-23).
 4. **Fill-ins:** #342, #160 from 12-18.
 5. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.
+
+## 2026-12-15 late night (2): #316, part 3, T22's four modules (CST, 20:45 to 23:00)
+
+- **Start:** the late-night entry's Next 2 (the owner's go; `observations/airnow.py`,
+  `observations/airnow_bulk.py`, `training/skew.py`, `training/airnow_gap.py` only, their own
+  PR). The owner lifted the "sorted list before any test" checkpoint, keeping any real decision.
+- **What the old record covered:** T22's "63 left, all equivalent" (2026-12-05 UTC entry)
+  includes `features/history.py`'s 22, so it spoke for at most 41 of these four's survivors,
+  against the whole-list run's 71, and named them by class, never by name. No commit since
+  T22 changed the four but #335's pragma wording.
+
+### Done
+
+- **Check first, on `main` (d3956f6):** GitHub run 49704875232 (9 min 50 s) and WSL
+  `~/pm25-mut` (522 s, `rm -rf mutants` first): 1,301 mutants, 983 killed, **70 survived**,
+  4 timeouts, 244 `no tests` (the two `main()`s, pure wiring under D-110 since #335). Both
+  lists hold the same 74 names: the whole-list run's (48406825579) less
+  `x_hourly_file_url__mutmut_8` (`astimezone(None)`), killed since #317 (79c9525) by
+  `test_report.py`'s Tokyo-zone test, which reaches the file URL. The whole-list run came
+  first, so the name is explained, not a flake.
+- **Killed with new tests (15; PR #351):**
+  - `airnow.x_parse_hourly_aqobs__mutmut_44` and `_46` (the `AQSID` default as `None` or
+    left out): `csv.DictReader` gives no key for a missing column (probe), so a file
+    without `AQSID` raised `TypeError` instead of counting every row. T22's reason ("the
+    reader always gives the key") holds only when the header has it;
+  - `skew.x__same_outside_weather__mutmut_33` (`&` to `|`): a value blank in one table only
+    passed the "equal outside the weather" check;
+  - `skew.x__forecast__mutmut_2` (`reindex(None)`): a forecast answering in another row
+    order was scored by position, and one missing a row hit numpy's shape error, not
+    `forecast_missing`;
+  - `skew.x_measure__mutmut_89` and `_101` (fold `None`): a blank `a_gfs` or `b_gfs`
+    forecast raised `AttributeError`, not `MissingForecastError`; only `a_era5`'s was tested.
+    The same test matches the whole message, so it also kills the names' 9 (`_74`, `_82`,
+    `_83`, `_86`, `_94`, `_95`, `_98`, `_106`, `_107`): the name says which input was blank.
+
+  Planted in memory one at a time with mutmut's exact change (bytes restored, sha256
+  checked): each time the old tests passed and a new test failed for the rule (the
+  `TypeError`; "did not raise"; the misaligned `rmse` and the shape error; the
+  `AttributeError`; the message not matching).
+- **Second run, on the branch (a5e32b5):** GitHub run 49708176351 (12 min 39 s):
+  **55 survived**, `main`'s 70 less exactly those 15, none new; the same 4 timeouts.
+- **The per-mutant record (the 55 left, and the 4 timeouts):**
+  - **Explained before, by T22's classes, now by name (44):**
+    - `airnow`: `x__date_format__mutmut_27`, `_28` (the fallback, reached only with no rows;
+      probe: any format parses an empty list); `x_fetch_hour__mutmut_10`, `_11` (header
+      case; probe, httpx 0.29.0); `x_parse_hourly_aqobs__mutmut_80`, `_81`, `_102`, `_103`
+      (the method and qualifier key names); `_49` (the `AQSID` default `"XXXX"`, which fails
+      the 9-digit match as `""` does); `_58` (`astimezone(None)`: the schema's UTC dtype
+      gives the same instant; probe on Chicago); `_67`, `_69` (`columns=`);
+    - `airnow_bulk`: `x__parquet_bytes__mutmut_3`, `_6`, `_8` (`index=`), `_7` (the engine:
+      pandas' `auto` is pyarrow, fastparquet isn't installed); probe on pandas 3.1.2 and
+      pyarrow 26.0.1: read back equal every way, through `concat_hourly` too;
+      `x_run_download__mutmut_81`, `_82`, `_84`, `_85`, `_86`, `_87`, `_89` (JSON layout,
+      `"UTF-8"`; the sha256 is of the data file, never the manifest's layout);
+    - `airnow_gap`: `x_load_airnow__mutmut_34` (the engine); `x_measure__mutmut_34`, `_37`
+      (the merge without `on=`); `_46` (`dropna(subset=None)`: the outer merge leaves no key
+      blank);
+    - `skew`: `x__forecast__mutmut_8`, `x_measure__mutmut_60`, `_64`,
+      `x_reproduce_cv_2024__mutmut_62`, `_65` (`to_numpy(None)` on floats; probe: float64
+      from a `Float64` label too); `x_reproduce_cv_2024__mutmut_2`, `_10` (the fold's unused
+      month); `x_save_report__mutmut_17`, `_20`, `_22`, `_27`, `_30`, `_31`, `_35` (JSON
+      layout, `strict=` on two lists of two, `"UTF-8"`); `x_summarise__mutmut_35`
+      (`"RECORDS"`); `x_measure__mutmut_30`, `_33` (the merge without `on=`: the left side
+      is `KEYS` alone).
+  - **Equivalent, newly explained (11, `skew`):**
+    - `x_measure__mutmut_26`, `_27` (`reset_index(drop=None or False)`): the old index
+      becomes an extra `index` column (probe) that no forecast or score reads;
+    - `x_measure__mutmut_34` (inner merge): `_same_outside_weather` has refused any GFS row
+      missing from ERA5, and pandas keeps the left order for inner merges (probe);
+    - `x_measure__mutmut_65` (`persistence(None, …)`): `persistence` ignores its training frame;
+    - `x_measure__mutmut_120`, `_122` (`columns=` dropped): each row's dict is `fold`,
+      `forecast`, then `score`'s keys, already `RESULT_COLUMNS`' order;
+    - `x_xgb_fit__mutmut_8` (`astype(None)` on the label): float64 from `float64` and
+      `Float64` alike, the same fit (probe, xgboost 3.4.1);
+    - `x_xgb_fit__mutmut_12`, `_15` (the forecast's index dropped): every caller forecasts a
+      frame indexed 0 to n-1 (`measure`'s reset and merged frames) or reads by position
+      (`reproduce_cv_2024`); a mismatch would turn into blanks, refused by `_forecast`;
+    - `x_xgb_fit__mutmut_13`, `_16` (`dtype=` dropped): XGBoost forecasts in float32, and
+      every reader casts to float64 (`to_numpy(float)`), the same values (probe).
+  - **Timeouts, true kills (4):** `airnow_bulk.x_plan_parts__mutmut_16`, `_18`, `_23`, `_24`:
+    the month counter never reaches the last month (no December roll-over, a year back, a
+    month back, two months at a time from May), a real hang, not D-060's timing flake.
+- **Local checks:** ruff, mypy, the core suite `-n 0` 2,515 passed (2,507 and the 8 new).
+  DEVELOPMENT.md has the times (the issue branch).
+
+### Traps found
+
+- **A class-only record can't be checked later:** T22's "63, all equivalent" held 22 of
+  another module's and named none, so 30 of these four's 71 had no written reason. Record
+  survivors by name.
+- **A library's "always" has an edge:** `DictReader` gives every header field, not every
+  field the code asks for. Probe the edge (here a missing column) before calling a default
+  dead.
+- **A survivor can be killed later by a test in another module:** #317's Tokyo-zone test
+  killed `hourly_file_url`'s `astimezone(None)`. Compare names with a fresh run before
+  sorting an old list.
+- **The WSL clone's `mutants/` folder fails three repository checks** (comment-ban scope,
+  ruff and Biome coverage) when the suite runs there by hand: deselect them, or run before
+  the folder exists (#342).
+
+### Next
+
+1. **#316 part 3 merged:** PR #351 (squash `280b6b5`, 8 checks green); #316 stays open. "Each new test
+   shown to fail under its mutant" holds for parts 1 to 3, so it stays unticked.
+2. **#316 part 4:** `run_cv` and `baselines` (T16's record), one session; then #316 closes.
+3. **#350, only after #316 closes** (filed on the owner's say, 2026-12-15): a whole-list run
+   on `main`, every survivor matched by name to a record. #316 covers only its listed
+   modules, the code has moved since 2026-12-09, and a test in one module can kill (or stop
+   killing) a mutant in another (#317's Tokyo test above). Before T27 if it fits.
+4. **Wed 12-16, the cut line;** then T27 and T28 (12-17 to 12-23).
+5. **Fill-ins:** #342, #160 from 12-18.
+6. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.

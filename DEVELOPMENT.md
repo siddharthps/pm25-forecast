@@ -175,6 +175,9 @@ On 2026-12-16 UTC, #316 part 3's four (`observations/airnow.py`, `observations/a
 `training/skew.py`, `training/airnow_gap.py`; 1,301 mutants, 70 survived on `main`, 244 of
 them the two `main()`s' `no tests`) about
 10 min on GitHub and 9 min in WSL, then 13 min on the branch.
+On 2026-12-16 UTC, #316 part 4's two (`training/run_cv.py`, `training/baselines.py`; 483
+mutants, 41 survived on `main` in UTC and 40 in Chicago, 70 of them `main()`'s `no tests`)
+about 11 min on GitHub and 8 min in WSL, then 8.5 min on the branch.
 mutmut's stats pass runs the whole suite in one process, unlike xdist's by-file split: a test
 that stands in for a module must set it as the package's attribute too, since
 `from airwatch.training import tracking` reads that before `sys.modules` (#335). After

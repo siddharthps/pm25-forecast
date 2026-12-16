@@ -7442,6 +7442,16 @@ numbers.
   `promote --apply`), found while the owner explained the project in their own words. "How it
   runs" now answers how a trained model becomes the live one, built on D-066, D-082 and D-084
   too, for T28.
+- **The outline against every D-entry (owner's ask):** a script listed the decisions no page
+  cites (78). About two-thirds are process only (lint, suite speed, comments, the lock job)
+  and stay out. The rest now sit in a page's row: the features (D-062), CV's rows and each
+  family's tuning, the tie rule and the bootstrap (models); the weather lead times, CAMS's
+  stitched history, "known at the issue time" and the unlabelled test site-days (data); the
+  retrain rule, the flag relay, the page, buckets, Terraform, keyless access and the testing
+  (how it runs); the flattered CAMS bar and the unscored site-days (limits). A re-run of the
+  script confirmed each planned one is cited.
+- **#34 (T28):** a new "Done when" box: each page explains every decision its "Built on"
+  column lists.
 
 ### Next
 

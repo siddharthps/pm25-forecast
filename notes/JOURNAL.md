@@ -7565,3 +7565,7 @@ numbers.
   again, its report byte-identical to the branch's; `final_test --test-read-2025` stopped at the
   clock ("it is 2026-12-16 there", exit 1) before any AWS call, and `reports/test-read/` holds
   no marker.
+- **D-113 (owner's choice, the recommended option):** Monday 12-21's lock PR opens and runs CI
+  but merges only after the test read's results PR, so the read runs under the lock the proof
+  passed under. #160 is the exception (test-only; the `prefect-*.txt` exports must come out
+  unchanged). D-027 and D-058 have dated notes.

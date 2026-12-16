@@ -30,6 +30,7 @@ ROOT = Path(__file__).resolve().parents[3]
 NOT_CODE = {".git", ".venv", ".claude", "notes", "tasks", "docs", "node_modules", "infra"}
 CODE_SUFFIXES = {".py", ".js", ".mjs", ".css"}
 GENERATED_DOCS = "site_build"
+MUTMUT_COPY = "mutants"
 
 
 def test_python_counts_own_line_and_trailing_comments() -> None:
@@ -190,7 +191,7 @@ def test_count_tree_reads_every_scoped_file(tmp_path: Path) -> None:
 def test_every_folder_with_code_is_in_scope() -> None:
     folders = {
         p.relative_to(ROOT).parts[0]
-        for p in walk(ROOT, NOT_CODE | {GENERATED_DOCS})
+        for p in walk(ROOT, NOT_CODE | {GENERATED_DOCS, MUTMUT_COPY})
         if p.suffix in CODE_SUFFIXES
         and len(p.relative_to(ROOT).parts) > 1
         and "__pycache__" not in p.parts

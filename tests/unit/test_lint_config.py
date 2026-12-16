@@ -15,11 +15,12 @@ from tests.project_files import walk
 from tests.repo_config import ROOT, load_yaml, precommit_hook
 
 NOT_CODE = {".git", ".venv", ".claude", "notes", "tasks", "docs"}
+MUTMUT_COPY = "mutants"
 
 
 def _code_folders() -> set[str]:
     folders = set()
-    for path in walk(ROOT, NOT_CODE):
+    for path in walk(ROOT, NOT_CODE | {MUTMUT_COPY}):
         if path.suffix == ".py" and len(path.relative_to(ROOT).parts) > 1:
             folders.add(path.relative_to(ROOT).parts[0])
     return folders
@@ -60,7 +61,7 @@ def _biome_pattern() -> re.Pattern[str]:
 def _web_files() -> list[str]:
     return sorted(
         path.relative_to(ROOT).as_posix()
-        for path in walk(ROOT, NOT_CODE | {GENERATED_DOCS})
+        for path in walk(ROOT, NOT_CODE | {GENERATED_DOCS, MUTMUT_COPY})
         if path.suffix in WEB_SUFFIXES
         and "node_modules" not in path.parts
         and "htmlcov" not in path.parts

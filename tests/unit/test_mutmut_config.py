@@ -11,7 +11,12 @@ import tomllib
 from pathlib import Path
 from typing import Any
 
+import pytest
+from mutmut.configuration import get_mutants_dir
+
 from tests.repo_config import load_yaml, run_lines, steps, triggers
+from tests.unit import test_lint_config
+from tests.unit.devtools import test_comments
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -40,6 +45,24 @@ def test_it_mutates_only_listed_source_files() -> None:
     assert config["source_paths"] == ["src/"]
     for path in config["only_mutate"]:
         assert (ROOT / path).is_file(), path
+
+
+def _mutants_dir(monkeypatch: pytest.MonkeyPatch) -> str:
+    monkeypatch.chdir(ROOT)
+    return get_mutants_dir().as_posix()
+
+
+def test_the_scope_tests_skip_exactly_mutmuts_copy(monkeypatch: pytest.MonkeyPatch) -> None:
+    """#342: the disk-walking scope tests skip mutmut's copy of the repo by the name mutmut
+    itself writes to, so a renamed `mutants_dir` can't leave a stale skip behind."""
+    copy = _mutants_dir(monkeypatch)
+    assert test_comments.MUTMUT_COPY == test_lint_config.MUTMUT_COPY == copy
+
+
+def test_mutmuts_copy_is_gitignored(monkeypatch: pytest.MonkeyPatch) -> None:
+    """#342: the scope tests' skip may only ever cover generated files, never code of ours."""
+    gitignore = (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
+    assert f"{_mutants_dir(monkeypatch)}/" in gitignore
 
 
 def _not_mutated() -> dict[str, str]:

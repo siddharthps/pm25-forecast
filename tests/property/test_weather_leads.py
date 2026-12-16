@@ -158,5 +158,5 @@ def test_rejects_an_offset_the_archive_lacks(offset: int) -> None:
 
 
 def test_rejects_a_datetime_as_the_target_day() -> None:
-    with pytest.raises(TypeError, match="expected a date"):
+    with pytest.raises(TypeError, match=r"^expected a date, got datetime$"):
         target_hours_utc(datetime(2025, 1, 15, tzinfo=UTC), PHOENIX)

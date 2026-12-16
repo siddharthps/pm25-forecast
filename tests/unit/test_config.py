@@ -148,3 +148,31 @@ def test_importing_config_reads_nothing(
     monkeypatch.chdir(tmp_path)
     importlib.reload(config)
     assert not hasattr(config, "settings")
+
+
+def _zone_message(info: pytest.ExceptionInfo[ValidationError]) -> str:
+    [error] = info.value.errors()
+    return str(error["msg"])
+
+
+def test_an_unknown_zone_is_refused_by_its_message(env: pytest.MonkeyPatch) -> None:
+    """#350: the message is what a person reads in the failed run; pinned exactly."""
+    env.setenv("CITY_TZ", "Mars/Olympus_Mons")
+    with pytest.raises(ValidationError) as info:
+        _settings()
+    assert _zone_message(info) == "Value error, not a known IANA time zone name"
+
+
+@pytest.mark.usefixtures("env")
+def test_a_zone_that_isnt_text_is_refused_by_its_message() -> None:
+    with pytest.raises(ValidationError) as info:
+        Settings(_env_file=None, city_tz=-6)  # type: ignore[arg-type]
+    assert _zone_message(info) == "Value error, must be an IANA time zone name"
+
+
+def test_missing_aqs_credentials_are_refused_by_their_message(env: pytest.MonkeyPatch) -> None:
+    env.delenv("AQS_API_KEY")
+    with pytest.raises(
+        RuntimeError, match=r"^AQS_EMAIL and AQS_API_KEY must both be set to call AQS$"
+    ):
+        _settings().aqs_credentials()

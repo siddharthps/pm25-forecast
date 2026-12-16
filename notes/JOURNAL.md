@@ -6726,3 +6726,103 @@ The midday entry's Next 1 to 3 and 5 stand; its Next 4 is #301.
 4. **Wed 12-16, the cut line;** then T27 and T28 (12-17 to 12-23).
 5. **Fill-ins:** #342, #160 from 12-18.
 6. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.
+
+## 2026-12-15 late night (3): #316, part 4, `run_cv` and `baselines`; #316 closed (CST, 21:35 to 22:45)
+
+- **Start:** the late-night (2) entry's Next 2 (the owner's go; `training/run_cv.py` and
+  `training/baselines.py` only, their own PR, the last of #316's listed modules).
+- **What the old records covered:** T16's "71 survived, eleven real, 60 can't change a result"
+  (2026-12-01 entry) spans five modules (`split`, `labels`, `baselines`, `cv`, `run_cv`; 751
+  mutants) and names the 60 by class only, some of which live only in `split` (the guard's
+  `> DEV_FIRST`) and `cv` (`persistence(None, …)`), so it spoke for an unknown share of these
+  two's 45 and for none by name. #79 Part A (d969c7a) ran mutmut on both and wrote only "in
+  code this branch doesn't change"; #335 (c234e41) changed `main()`'s pragma wording.
+
+### Done
+
+- **Check first, on `main` (99eb78c):** GitHub run 49711821001 (UTC; 10 min 37 s, the mutmut
+  step 10 min 9 s) and WSL `~/pm25-mut` (Chicago; 481 s, `rm -rf mutants` first): 483 mutants,
+  70 `no tests` (all `run_cv.main`, pure wiring under D-110; nothing else untested), no
+  timeouts. GitHub: **41 survived**, 1 suspicious; WSL: **40 survived**.
+  - By name against the whole-list run's 45 (48406825579): GitHub's 41 are those less
+    `x_run__mutmut_97`, `_99`, `_107`, `_109` (`write_text`'s encoding as `None` or left out),
+    killed since #322 by D-108's `PYTHONWARNDEFAULTENCODING=1`: planted, `_99` fails two old
+    tests on `EncodingWarning`.
+  - WSL's 40 are GitHub's less `x_run__mutmut_30` (`load_cams(store, sites, None)`), killed
+    in Chicago, alive in UTC: D-048's zone lesson (below).
+  - GitHub's suspicious `x_run__mutmut_55` (`cross_validate(None, …)`) raises `TypeError` at
+    once and is killed in WSL: a slow kill, not a survivor.
+- **Killed with new tests (3; PR #353):**
+  - `run_cv.x_to_json__mutmut_7`, `_10` (`allow_nan` left out or `True`): `_clean` blanks NaN
+    but leaves ±infinity, so T16's "the summary is cleaned first" fails there; only
+    `allow_nan=False` keeps `baselines.json` and `run_models`' reports (the same writer) strict
+    JSON. New test: infinity is refused, never written as `Infinity`;
+  - `run_cv.x_run__mutmut_30` (CAMS's zone `None`): the old fixture's constant CAMS level, and
+    UTC days losing 20 Dec while gaining 31 Dec, kept the counts at 22 and the score equal. New
+    test: CAMS alternates 12 and 36 by UTC date, so a Phoenix day (17 hours of its UTC date, 7
+    of the next) scores 200/22 by hand; UTC days score 302/22, Chicago's 20 rows.
+
+  Planted in WSL one at a time with mutmut's exact change, in `TZ=UTC` (CI's zone; `run_30` in
+  Chicago too), bytes restored and sha256 checked: each time the old tests passed (528) and the
+  new test failed for the rule ("did not raise"; MAE 13.727 = 302/22; in Chicago 20 rows).
+- **Second run, on the branch (096c483):** GitHub run 49714871421 (8 min 27 s, the mutmut
+  step 7 min 54 s): **38 survived**, `main`'s 41 less exactly those 3, none new; no timeout or
+  suspicious (`run_55` a plain kill this time).
+- **The per-mutant record (the 38 left):**
+  - **Explained before, by T16's classes, now by name (32):**
+    - `baselines`: `x_persistence__mutmut_1`, `x_cams__mutmut_1` (`astype(None)`; probe:
+      float64 from `float64` and `Float64`); `x__window_means__mutmut_11`, `_13`, `_16` (the
+      `groupby` sort: the means go into a dict by monitor); `_28` (`to_numpy(None)`, float64)
+      and `_32` (`astype(None)` on the counts, float64); `_50`, `_52` (`errstate`'s divide:
+      probe, `sums` is 0 wherever `counts` is, so only 0/0, "invalid", happens); `_61`
+      (`np.where(…, None)`) and `_65` (`counts >= 0`: 0/0 is NaN either way);
+      `x_climatology__mutmut_23`, `_26`, `_29` (`strict=`: both sequences come from `valid`);
+    - `run_cv`: `x_load_cams__mutmut_17` (the engine: pandas' `auto` is pyarrow, fastparquet
+      isn't installed); `_23`, `_25`, `_26` (`ignore_index`; probe: the mask on the frame's
+      own column holds with repeated labels, and `daily_means` re-indexes by `valid_utc`);
+      `_30` (`<=`), `_31` (`dev_end_utc(None)`): a CAMS part holds its year's UTC days
+      (`weather/bulk.py`), so it ends at 00:00 UTC, before local midnight in every US zone
+      (east of UTC the cut lands inside 31 Dec, which never has a mean), and no day's window
+      reaches past the period's end, so the cut drops nothing; `_35`, `_38` (`freq`: `D`
+      either way, probe); `_56`, `_63` (`reset_index(drop=False)`: the extra `index` column is
+      read by no one: `run` reads named columns, `run_models` merges on the keys and fits on
+      `FEATURES`); `x__results__mutmut_7`, `_13` (`"RECORDS"`, `"INDEX"`: probe, equal on
+      pandas 3.1.2, NaN aside, which is never equal to itself); `x_run__mutmut_6`, `_9`,
+      `_23`, `_26` (merges without `on=`: the shared columns are exactly the keys,
+      `LABEL_COLUMNS` holding no `pm_mean_d1`); `_105`, `_115` (`"UTF-8"`).
+  - **Equivalent, newly explained (6):**
+    - `baselines.x_calendar_place__mutmut_9`, `_11` (`dtype=` dropped): int32 for int64, the
+      same places (probe);
+    - `baselines.x_climatology__mutmut_12` (`np.full(…, None)`): read back through
+      `dtype=float` as NaN (probe);
+    - `baselines.x_climatology__mutmut_32`, `_35` (`dtype=` dropped): the values are float64
+      already; an empty `valid` gives an `object` Series (probe), but no caller passes one
+      (`cv` skips empty folds, `climatology_table` asks for every monitor × 366 places) and
+      both cast;
+    - `run_cv.x_to_json__mutmut_4` (`allow_nan=None`): falsy, so infinity is still refused
+      (probe).
+- **Local checks:** ruff, mypy, the core suite `-n 0` 2,517 passed (2,515 and the 2 new).
+  DEVELOPMENT.md has the times (the issue branch).
+
+### Traps found
+
+- **A symmetric fixture hides a zone:** a whole-day shift lost a day at one end and gained one
+  at the other, with a constant level, so `run_30` passed in UTC. Values that change at UTC
+  midnight make every zone score differently.
+- **A cleaner's "always" has an edge:** `_clean` turns NaN to null, not infinity; the
+  `allow_nan=False` it seemed to make redundant is the only guard.
+- **A probe can be wrong too:** `to_dict("RECORDS") == to_dict("records")` printed `False`
+  only because NaN is never equal to itself; compare with NaN handled before calling a
+  record wrong.
+- **A record's count across several modules can't be checked per module:** T16's 60 spanned
+  five. Parts 3 and 4 both had to treat such a record as classes, not a list.
+
+### Next
+
+1. **#316 part 4 merged:** PR #353 (squash `14c20d3`, 8 checks green); every
+   "Done when" box met by parts 1 to 4 (evidence in #316's comments), ticked, and #316 closed.
+2. **#350:** the whole-list run on `main`, every survivor matched by name to a record (filed on
+   the owner's say, 2026-12-15); it starts now that #316 is closed. Before T27 if it fits.
+3. **Wed 12-16, the cut line;** then T27 and T28 (12-17 to 12-23).
+4. **Fill-ins:** #342, #160 from 12-18.
+5. #79, #81 wait on T27; the `REPORT_LIVE` PR only at the owner's go after T28.

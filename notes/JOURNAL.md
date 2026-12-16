@@ -7432,6 +7432,12 @@ numbers.
     forecasts in `data/reports/cv/` whose target days run 2019 to 2024 only, and every
     test-period key in `results.json` (`headline/test_mae`, `test_vs/*`) is null.
 - **Checks:** records only, no code: pre-commit on the changed files.
+- **Local clean-up (owner's go, untracked files only):** removed four leftovers of one-off
+  jobs, each regenerable or already recorded: `site_build/` and `.cache/` (the 12-10 local
+  docs build and its cache), `logs/rerun-201/` (#201's rerun script and logs, recorded in the
+  2026-12-10 entry; its `.git/info/exclude` line too) and `data/backup/cv-2026-12-09/` (the
+  pre-rerun CV reports, compared and accepted on 12-10). Every tracked file stays: each is
+  read by a config, a test or a D-entry.
 
 ### Next
 

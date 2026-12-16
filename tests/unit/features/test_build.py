@@ -1,8 +1,9 @@
 """The feature rows (#21, T15; D-062): every feature against a hand-worked value."""
 
 import math
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from itertools import combinations
+from zoneinfo import ZoneInfo
 
 import numpy as np
 import pandas as pd
@@ -13,6 +14,7 @@ from airwatch.features.build import (
     KEY_COLUMNS,
     WEATHER_SOURCES_AS_PUBLISHED,
     MixedSourcesError,
+    _pm_days,
     build_features,
     known_at,
 )
@@ -29,6 +31,7 @@ from tests.unit.features.helpers import (
     pm_history,
     weather_day,
 )
+from tests.unit.validation.helpers import frame
 
 D = TARGET - timedelta(days=1)
 
@@ -359,3 +362,15 @@ def test_no_target_days_still_gives_every_column_and_monitor() -> None:
     assert len(out) == 0
     assert list(out.columns) == [*KEY_COLUMNS, *FEATURE_COLUMNS]
     assert list(out["monitor"].cat.categories) == sorted(SITES)
+
+
+def test_the_week_starts_at_local_midnight_in_the_citys_zone_not_the_process_zone() -> None:
+    """#350: far from the process zone (Tokyo is 15 h from Chicago), a week started at the
+    process zone's midnight would lose most of D-7's hours."""
+    tokyo = ZoneInfo("Asia/Tokyo")
+    d7 = day(7)
+    start = datetime.combine(d7, time.min, tzinfo=tokyo).astimezone(UTC)
+    pm = frame([20.0] * 24, start=start, poc=3)
+    days = _pm_days(pm, D, tokyo)
+    assert days.loc[(SITE_A, d7), "size"] == 24
+    assert days.loc[(SITE_A, d7), "mean"] == 20.0

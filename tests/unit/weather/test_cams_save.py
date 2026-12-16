@@ -299,3 +299,16 @@ def test_a_monitor_with_no_hours_in_the_day_has_no_mean() -> None:
     )
     body = build_save(TARGET, rows, tz=PHOENIX, sites=SITES, fetched_utc=FETCHED)
     assert body["monitors"][B] == {"hourly": [], "hours": 0, "mean_ug_m3": None}
+
+
+def test_a_monitor_whose_every_hour_is_blank_is_saved_with_no_mean() -> None:
+    """#350: with no hour to average there is no mean row at all, never a crash."""
+
+    def blank(site: str, _target: date) -> pd.DataFrame:
+        return live_rows(site).assign(**{cams.VARIABLE: math.nan})
+
+    store = MemoryStore()
+    save(store, blank)
+    monitor = saved(store)["monitors"][A]
+    assert (monitor["hours"], monitor["mean_ug_m3"]) == (0, None)
+    assert len(monitor["hourly"]) == 24

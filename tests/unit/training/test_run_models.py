@@ -12,6 +12,7 @@ using it, and the rest never meet its mutants (#171).
 """
 
 import json
+import os
 import shutil
 from pathlib import Path
 from types import ModuleType
@@ -328,3 +329,14 @@ def test_each_model_is_built_from_the_run_table() -> None:
     assert isinstance(tcn, TCNForecaster)
     assert "label" not in tcn.inputs
     assert len(tcn.inputs) == len(table)
+
+
+def test_the_inner_scores_end_lines_with_lf_on_every_system(
+    evaluated: run_models.Evaluation, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """#350: pandas ends CSV lines with `os.linesep` unless told; Windows' would add a CR."""
+    monkeypatch.setattr(os, "linesep", "\r\n")
+    run_models.save_report(evaluated, tmp_path)
+    raw = (tmp_path / "constant_inner.csv").read_bytes()
+    assert b"\r" not in raw
+    assert raw.endswith(b"\n")

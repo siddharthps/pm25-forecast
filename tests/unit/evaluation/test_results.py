@@ -432,3 +432,8 @@ def test_the_headline_pairs_folds_by_year_whatever_their_order_in_a_report(
     report["folds"].reverse()
     path.write_text(json.dumps(report), encoding="utf-8")
     assert results.build(root).results["headline"]["model"] == "xgboost"
+
+
+def test_the_files_hold_characters_as_utf_8_not_escapes() -> None:
+    """#350: the docs show the results' text as written; `\\u00b5` would reach a reader."""
+    assert results._text({"unit": "µg/m³"}) == '{\n  "unit": "µg/m³"\n}\n'.encode()

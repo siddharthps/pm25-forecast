@@ -240,3 +240,17 @@ def test_a_second_final_fit_reuses_the_model_folder(tmp_path: Path) -> None:
     assert final_fit.main([]) == 0
     assert final_fit.main([]) == 0
     assert (_model_dir(tmp_path) / f"{NAME}_final.bin").read_bytes() == b"model bytes"
+
+
+@pytest.mark.usefixtures("run")
+def test_the_fit_time_logged_is_the_time_it_took(
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """#350: the time is the clock's reading after the fit less the one before it."""
+    readings = iter([100.0, 112.0])
+    monkeypatch.setattr(final_fit, "time", SimpleNamespace(perf_counter=lambda: next(readings)))
+    with caplog.at_level(logging.INFO, logger=final_fit.log.name):
+        assert final_fit.main([]) == 0
+    [line] = _messages(caplog)
+    assert line.startswith(f"{NAME} fitted for {final_fit.FINAL_YEAR} in 12 s: ")

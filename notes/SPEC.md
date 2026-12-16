@@ -115,7 +115,8 @@ PYTHONWARNDEFAULTENCODING=1 uv run pytest -m live                     # opt-in c
 PYTHONWARNDEFAULTENCODING=1 uv run mutmut run                        # Linux only (WSL or CI); paths in [tool.mutmut] (D-048)
 uv run python -m airwatch.validation.report --source all     # data-quality report
 uv run python -m airwatch.training.run_models --model lightgbm  # one variant in nested CV (D-072)
-uv run python -m airwatch.training.final_test                 # (target, T27) reads the 2025 test ONCE (guarded)
+uv run python -m airwatch.training.final_test --proof         # T27's scoring proved on 2024 (D-112)
+uv run python -m airwatch.training.final_test --test-read-2025  # reads the 2025 test ONCE, at the freeze (D-112)
 uv run python -m airwatch.forecast.run --target-day 2026-11-25    # a dry run; --publish acts (D-034)
 PYTHONUTF8=1 uv run prefect --no-prompt deploy --all  # the owner deploys (notes/guides/T8-PREFECT.md; D-040)
 uv run --group docs zensical build --strict  # build the docs into site_build/ (D-043)
@@ -151,7 +152,7 @@ pm25-forecast/                 new public repo (D-002, D-017); package name `air
 │   │                          TCN, D-075, D-076), run_models.py (one model in CV, T18), selection.py
 │   │                          (mean ± SE, the paired tie, D-073), skew.py and airnow_gap.py (T22's
 │   │                          skews, D-077), climatology_table.py (the live baseline's frozen
-│   │                          table, D-097); final_test.py is a target (T27)
+│   │                          table, D-097), final_test.py (T27's single read, D-112)
 │   ├── evaluation/            bootstrap.py (the block bootstrap, D-078), results.py (results.json
 │   │                          and chart 1 from the reports, D-080), guard.py (T27's key, D-091),
 │   │                          charts.py (charts 2 to 4's data, D-092), names.py (each forecaster's
@@ -258,7 +259,7 @@ Every task states its check before its code. The checks:
 | Nothing private goes public | Unit: every public payload must pass a strict JSON schema (no field outside the list) and a secret scan before upload; a refusal writes nothing (D-036) |
 | The page keeps AirNow's terms | Unit: D-025's labels, notice, link and credits are checked on the page's text; no AQI colour is typed into the site (D-036) |
 | No duplicate or rescaled features | Unit test: no two feature columns are identical or exact linear rescalings of each other |
-| Test set read once | `final_test.py` refuses to run without a freeze flag and writes a one-time marker; CI fails if test-period metrics appear anywhere else |
+| Test set read once | `final_test.py` refuses to run without the freeze flag and the freeze date, writes a write-once marker before any 2025 row, and refuses a second run (D-112); the key's guards refuse test-period values anywhere else (D-091) |
 | Prose matches results | CI: no digit in `docs/` outside a macro except allow-listed literals, every macro resolves in `results/results.json`, and count words (two to twelve) fail in Vale (D-043, D-044) |
 | Charts match results | Each chart is drawn at build time from its data file in `results/`; a test ties the declared charts to their data files (D-044) |
 | Wins are verdicts | Each baseline comparison quotes the pipeline's verdict from D-045's interval; the interval code reproduces a planted gap on simulated data first |

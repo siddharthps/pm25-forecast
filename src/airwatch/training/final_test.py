@@ -31,14 +31,18 @@ equals T22's `gfs-2024.parquet`; (c) the bootstrap repeats exactly.
 
 from __future__ import annotations
 
+import argparse
+import dataclasses
 import io
 import json
+import logging
 import re
 import shutil
+import subprocess
 import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol
 
@@ -72,12 +76,16 @@ __all__ = [
     "Run",
     "close_gate",
     "freeze_open",
+    "main",
     "open_gate",
     "outputs_hold_test_values",
     "prove",
     "read_once",
+    "require_flag_and_clock",
     "score_known_year",
 ]
+
+log = logging.getLogger(__name__)
 
 FREEZE_DAY = date(2026, 12, 23)
 PROOF_YEAR = DEV_LAST.year
@@ -132,10 +140,8 @@ def _require_new_decision(retry: str, decisions: str) -> None:
         raise GateError(f"the retry needs a new D-entry: {why} (D-112)")
 
 
-def open_gate(
-    store: S3Store, ask: Ask, *, decisions: str, outputs_hold_test_values: bool
-) -> TestRead:
-    """T27's key, once the flag, the clock and the markers allow it; a GateError otherwise."""
+def require_flag_and_clock(ask: Ask) -> None:
+    """The gate's first two checks, which read nothing: the typed flag, then the clock."""
     if not ask.flag:
         raise GateError("the test read needs --test-read-2025 (D-112)")
     if not freeze_open(ask.now):
@@ -143,6 +149,13 @@ def open_gate(
         raise GateError(
             f"the freeze opens on {FREEZE_DAY} in {FREEZE_TZ.key} (D-014); it is {there} there"
         )
+
+
+def open_gate(
+    store: S3Store, ask: Ask, *, decisions: str, outputs_hold_test_values: bool
+) -> TestRead:
+    """T27's key, once the flag, the clock and the markers allow it; a GateError otherwise."""
+    require_flag_and_clock(ask)
     if store.get(FINISHED) is not None:
         raise GateError(f"the {TEST_YEAR} test was read already: never twice (D-008)")
     started = store.get(STARTED) is not None
@@ -212,7 +225,8 @@ def outputs_hold_test_values(results_dir: Path) -> bool:
 class Served(Protocol):
     """A model read from its file (`sequence.Served`): its name and its forecasts."""
 
-    model: str
+    @property
+    def model(self) -> str: ...
 
     def forecast(self, inputs: pd.DataFrame, rows: pd.DataFrame) -> np.ndarray: ...
 
@@ -387,3 +401,162 @@ def prove(proof: Proof) -> ProofResult:
     return ProofResult(
         checks=against_cv(first, proof.reports), gfs_same=gfs_same, repeats=first.vs == again.vs
     )
+
+
+PROOF_DIR = Path("data/reports/test_proof")
+DECISIONS = Path("notes/DECISIONS.md")
+
+
+def _git(*args: str) -> str:
+    done = subprocess.run(  # noqa: S603  (fixed arguments, no shell)
+        ["git", *args],  # noqa: S607  (git from the PATH, as every developer command)
+        capture_output=True,
+        check=True,
+        encoding="utf-8",
+    )
+    return done.stdout
+
+
+def _commit() -> str:
+    """The commit that runs, refused while a tracked file has uncommitted changes."""
+    if _git("status", "--porcelain", "--untracked-files=no").strip():
+        raise _refuse(
+            "the working tree has uncommitted changes: commit them first, so the marker names "
+            "the code that ran"
+        )
+    return _git("rev-parse", "HEAD").strip()
+
+
+def _headline() -> str:
+    from airwatch.training.final_fit import headline_model  # noqa: PLC0415
+
+    return headline_model()
+
+
+def proof_report(result: ProofResult) -> dict[str, Any]:
+    """The proof's verdicts and part (a)'s numbers beside CV's, 2024 only."""
+    return {
+        "year": PROOF_YEAR,
+        "ok": result.ok,
+        "gfs_same": result.gfs_same,
+        "repeats": result.repeats,
+        "checks": [dataclasses.asdict(c) for c in result.checks],
+    }
+
+
+def render_proof(report: dict[str, Any]) -> str:
+    lines = [
+        f"# T27's proof on {report['year']} (D-112)",
+        "",
+        "| Forecaster | Rows | n | CV n | MAE | CV MAE | Verdict |",
+        "| --- | --- | ---: | ---: | ---: | ---: | --- |",
+        *(
+            f"| {c['forecaster']} | {c['rows']} | {c['n']} | {c['cv_n']} | {c['mae']:.6f} "
+            f"| {c['cv_mae']:.6f} | {'same' if c['same'] else 'DIFFERENT'} |"
+            for c in report["checks"]
+        ),
+        "",
+        f"GFS table built now equals `gfs-{report['year']}.parquet`: {report['gfs_same']}.",
+        f"The bootstrap repeats exactly: {report['repeats']}.",
+        f"Every part holds: {report['ok']}.",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def _proof_edges(store: S3Store, tz: Any) -> Proof:  # pragma: no cover  (the real edges)
+    from airwatch.features.history import GFS_TABLE_NAME, OUT_DIR, TABLE_NAME, gfs_days  # noqa: PLC0415
+    from airwatch.features.issued import issued_features  # noqa: PLC0415
+    from airwatch.observations.sites import TRAINING_SITES  # noqa: PLC0415
+    from airwatch.training.final_fit import MODEL_DIR  # noqa: PLC0415
+    from airwatch.training.run_cv import load_cams, load_labels  # noqa: PLC0415
+    from airwatch.training.sequence import load_model_file  # noqa: PLC0415
+
+    headline = _headline()
+    return Proof(
+        reports=results.REPORTS,
+        dev_table=lambda: pd.read_parquet(OUT_DIR / TABLE_NAME),
+        dev_labels=lambda: load_labels(store, tz),
+        dev_cams=lambda: load_cams(store, TRAINING_SITES, tz),
+        model=lambda: load_model_file(
+            (MODEL_DIR / f"{headline}_fold{PROOF_YEAR}.bin").read_bytes()
+        ),
+        gfs_built=lambda: issued_features(
+            store, TRAINING_SITES, tz, gfs_days(), years=range(PROOF_YEAR, PROOF_YEAR + 1)
+        ),
+        gfs_saved=lambda: pd.read_parquet(OUT_DIR / GFS_TABLE_NAME),
+    )
+
+
+def _read_edges(store: S3Store, tz: Any, commit: str) -> Run:  # pragma: no cover  (the real edges)
+    from airwatch.features.issued import year_inputs  # noqa: PLC0415
+    from airwatch.forecast.pointer import load_model  # noqa: PLC0415
+    from airwatch.observations.sites import TRAINING_SITES  # noqa: PLC0415
+    from airwatch.training.run_cv import load_labels  # noqa: PLC0415
+    from airwatch.training.sequence import load_model_file  # noqa: PLC0415
+
+    def deployed() -> Served:
+        promoted = load_model(store, required=True)
+        if promoted is None:
+            raise _refuse("no promoted model")
+        return load_model_file(promoted[1])
+
+    return Run(
+        store=store,
+        results_dir=results.RESULTS_DIR,
+        decisions=DECISIONS.read_text(encoding="utf-8"),
+        commit=commit,
+        now=lambda: datetime.now(UTC),
+        build=results.build,
+        model=deployed,
+        dev_labels=lambda: load_labels(store, tz),
+        year_inputs=lambda key: year_inputs(store, TRAINING_SITES, tz, TEST_YEAR, key=key),
+    )
+
+
+def main(argv: list[str] | None = None) -> int:
+    import boto3  # noqa: PLC0415
+
+    from airwatch.config import get_settings  # noqa: PLC0415
+    from airwatch.logutil import configure  # noqa: PLC0415
+    from airwatch.storage import S3Store  # noqa: PLC0415
+
+    parser = argparse.ArgumentParser(description="T27: the 2025 test, read once (D-112).")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--proof", action="store_true", help="the same scoring on 2024, no key")
+    mode.add_argument("--test-read-2025", dest="read", action="store_true", help="the one read")
+    parser.add_argument("--retry-after-crash", metavar="D-NNN", help="the one retry (D-112)")
+    args = parser.parse_args(argv)
+    if args.retry_after_crash and not args.read:
+        parser.error("--retry-after-crash needs --test-read-2025")
+    configure()
+    try:
+        if args.read:
+            ask = Ask(
+                flag=True, retry=args.retry_after_crash, now=datetime.now(UTC), commit=_commit()
+            )
+            require_flag_and_clock(ask)
+        settings = get_settings()
+        session = boto3.Session(profile_name=settings.aws_profile, region_name=settings.aws_region)
+        store = S3Store(session.client("s3"), settings.data_bucket)
+        if args.read:
+            summary = read_once(_read_edges(store, settings.city_tz, ask.commit), ask)
+            log.info("the %d test is read: %s", TEST_YEAR, json.dumps(summary))
+            return 0
+        report = proof_report(prove(_proof_edges(store, settings.city_tz)))
+    except ReportableError as exc:
+        log.error("final_test stopped: %s", exc)
+        return 1
+    PROOF_DIR.mkdir(parents=True, exist_ok=True)
+    (PROOF_DIR / f"proof-{PROOF_YEAR}.json").write_text(
+        json.dumps(report, indent=1) + "\n", encoding="utf-8"
+    )
+    (PROOF_DIR / f"proof-{PROOF_YEAR}.md").write_text(render_proof(report), encoding="utf-8")
+    for line in render_proof(report).splitlines():
+        if line.startswith("|") or line.startswith(("GFS", "The", "Every")):
+            log.info("%s", line)
+    return 0 if report["ok"] else 1
+
+
+if __name__ == "__main__":  # pragma: no cover
+    raise SystemExit(main())

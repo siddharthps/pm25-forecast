@@ -58,7 +58,8 @@ T1 scaffold → T2 CI → T3 config/time → T3b Terraform base (buckets, IAM)
 T14 weather → T12b validation (rest) → T15 features → T16 CV harness + baselines → T17 MLflow
         → T18–T22 variants (in declared order) → T23 promote headline
         → T24 drift + flags, T25 map, T26 AQS re-score ► CHECKPOINT 12-16 (cut line)
-        → T27 final test (once) → T28 write-up ► FREEZE 12-23 → T29 live criteria → T30 retire v1
+        → T27's code built and proved ► FREEZE 12-23 → T27 final test (read once) → T28 write-up
+        → T29 live criteria (on its own calendar) → T30 retire v1
 ```
 
 ## Task list (index; the full bodies are in [todo.md](todo.md))
@@ -188,7 +189,13 @@ UTC, #171 and #174 merged (#172, #175; #174 applied), and the `semver` fix, #164
   six of D-010's variants have CV forecasts covering 2019 to 2024 only; every test-period key
   in `results.json` is null)
 
-### Phase 4: Freeze and delivery (to 2026-12-23, then live criteria)
+### Phase 4: Freeze and delivery (prepare to 2026-12-23; the test read and delivery after)
+
+Until the freeze, only work that can't move a number: T27's code, built and proved on a known
+year; the watchdog drill inside T29's window; the write-up's prose drafted with its numbers as
+macros. The 2025 test is read once, at the freeze, at the owner's go; after it, only fixes,
+delivery and the write-up (D-014). (Corrected 2026-12-16: the diagram and time budget had T27
+and T28 before the freeze, against D-014 and both issues.)
 
 - [ ] T27: Final test, read once (guarded) → `results.json`
   (labels, D-106: a site-day is scored only where its own AQS ID has a label, as in CV; 140 of
@@ -223,8 +230,8 @@ The skill's shared `definition-of-done.md` wasn't installed, so this is ours, fr
 | --- | --- | --- |
 | 2026-11-18 → 11-25 | about 20 h | Phase 0 (about 2 h, owner) + Phases 1–2 (review and decisions; agent-heavy) |
 | 11-26 → 12-16 | about 30 h | Phase 3 |
-| 12-17 → 12-23 | about 10 h | Phase 4 (T27, T28) |
-| After 12-23 | as needed | T29 runs on the calendar (14 days of evidence), then T30 |
+| 12-17 → 12-23 | about 10 h, shared with the next row | Phase 4's preparation: T27's code built and proved, T29's drill, T28's prose drafted |
+| From 12-23 (freeze) | as needed | T27's single test read at the owner's go, then T28 finished; T29 runs on the calendar (14 days of evidence, the cost check after the month ends), then T30 |
 
 ## Risks and mitigations
 

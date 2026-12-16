@@ -7457,6 +7457,10 @@ numbers.
   add: code review by a second person, staging, on-call with a service target, shadowing a new
   model before it takes over, provider guarantees and a dashboard, shared knowledge, cost and
   security sign-off, and testing in proportion to risk. No D-entry: none is a decision.
+- **`tasks/plan.md`, phase 4's order (owner's ask):** the diagram and time budget had T27 and
+  T28 before the 12-23 freeze, against D-014 ("read once at the freeze; after it, only fixes,
+  delivery and the write-up") and both issues. Now: T27's code built and proved before the
+  freeze, the single read and T28's finish after it. No decision changed.
 
 ### Next
 

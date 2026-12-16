@@ -269,6 +269,7 @@ only_mutate = [
     "src/airwatch/weather/cams_save.py",
     "src/airwatch/features/build.py",
     "src/airwatch/features/history.py",
+    "src/airwatch/features/issued.py",
     "src/airwatch/training/split.py",
     "src/airwatch/training/labels.py",
     "src/airwatch/training/baselines.py",

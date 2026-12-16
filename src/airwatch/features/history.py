@@ -33,6 +33,7 @@ import pandas as pd
 
 from airwatch.config import get_settings
 from airwatch.errors import ReportableError
+from airwatch.evaluation.guard import TestRead, require_key
 from airwatch.features.build import FEATURE_COLUMNS, KEY_COLUMNS, build_features
 from airwatch.logutil import configure
 from airwatch.observations.sites import TRAINING_SITES
@@ -105,38 +106,49 @@ def dev_end_utc(tz: ZoneInfo) -> datetime:
     return local_day_window_utc(DEV_LAST, tz)[1]
 
 
-def load_inputs(
+def load_inputs(  # noqa: PLR0913  (the store, the monitors, the zone, which parts and days, the key)
     store: S3Store,
     sites: Sequence[str],
     tz: ZoneInfo,
     *,
     years: range = DEV_YEARS,
     weather: Source = Source.ERA5,
+    last_day: date = DEV_LAST,
+    key: TestRead | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """AQS hourly PM2.5 and `weather` (ERA5 or the GFS archive) for `sites` and `years`, cut at
-    the period's end."""
+    the end of `last_day`. A part or a day after the development period needs T27's key."""
     if weather not in HISTORY_WEATHER:
         raise WeatherSourceError(
             f"history weather must be era5 or gfs_archive, not {weather.value}"
         )
-    end = dev_end_utc(tz)
+    require_key("load_inputs", sum(y > DEV_LAST.year for y in years), key)
+    require_key("load_inputs", max((last_day - DEV_LAST).days, 0), key)
+    end = local_day_window_utc(last_day, tz)[1]
     pm, _ = load_aqs_bulk(store, years=years)
     pm = pm[pm["time_utc"] < end].reset_index(drop=True)
     frames = []
     for site in sites:
         for year in years:
-            key = Part(weather, site, year).key
-            raw = store.get(key)
+            part = Part(weather, site, year).key
+            raw = store.get(part)
             if raw is None:
-                raise MissingPartError(f"weather part missing: {key}")
+                raise MissingPartError(f"weather part missing: {part}")
             frames.append(pd.read_parquet(io.BytesIO(raw), engine="pyarrow"))
     wx = pd.concat(frames, ignore_index=True)
     wx = wx[wx["valid_utc"] <= end].reset_index(drop=True)
     return pm, wx
 
 
-def check_table(table: pd.DataFrame, sites: Sequence[str], days: Sequence[date]) -> None:
-    """Raise TableShapeError unless `table` has one row per site and day and D-062's columns."""
+def check_table(
+    table: pd.DataFrame,
+    sites: Sequence[str],
+    days: Sequence[date],
+    *,
+    period: tuple[date, date] = (DEV_FIRST, DEV_LAST),
+) -> None:
+    """Raise TableShapeError unless `table` has one row per site and day of `period` and D-062's
+    columns."""
     if list(table.columns) != [*KEY_COLUMNS, *FEATURE_COLUMNS]:
         raise TableShapeError("columns differ from D-062's")
     dupes = int(table.duplicated(["site_id", "target_day"]).sum())
@@ -148,9 +160,10 @@ def check_table(table: pd.DataFrame, sites: Sequence[str], days: Sequence[date])
             f"{len(table)} rows, expected {expected} "
             f"({len(set(sites))} monitors x {len(set(days))} days)"
         )
-    outside = ~table["target_day"].between(DEV_FIRST, DEV_LAST)
+    first, last = period
+    outside = ~table["target_day"].between(first, last)
     if outside.any():
-        raise TableShapeError(f"{int(outside.sum())} target days outside {DEV_FIRST} to {DEV_LAST}")
+        raise TableShapeError(f"{int(outside.sum())} target days outside {first} to {last}")
 
 
 def summarise(table: pd.DataFrame) -> dict[str, Any]:

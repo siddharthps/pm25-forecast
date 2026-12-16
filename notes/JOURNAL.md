@@ -7516,5 +7516,12 @@ numbers.
   `gfs-2024.parquet`, and the bootstrap repeating exactly.
 - **On GitHub (owner's go):** #33's box 3 reworded to that scope, and a new box for the proof on
   2024.
+- **T29's window (read-only, the records' dates, methods and stamps; no value):** the first
+  TCN record is for 2026-12-10, issued by the 12-09 run (12:00 UTC); one TCN record a day since,
+  through 12-17. The 14 records run 12-10 to 12-23; the 12-22 run writes the 14th.
+- **The drill's date (owner's choice, the recommended option):** the Wed 12-23 run, just after
+  the window: pause the Prefect schedule on 12-22's evening, resume after 09:30 on 12-23.
+  Inside the window, any failed drill breaks the 14-day chain however early it falls, and SPEC's
+  criterion 1 says "without manual action". `tasks/plan.md` has a dated correction.
 - **Trap:** in Git Bash, `TZ=America/Chicago date` prints UTC (no zone database there); plain
   `date` gives the PC's Chicago time.

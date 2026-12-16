@@ -196,6 +196,9 @@ year; the watchdog drill inside T29's window; the write-up's prose drafted with 
 macros. The 2025 test is read once, at the freeze, at the owner's go; after it, only fixes,
 delivery and the write-up (D-014). (Corrected 2026-12-16: the diagram and time budget had T27
 and T28 before the freeze, against D-014 and both issues.)
+(Corrected 2026-12-16, owner's choice: the drill moved just after T29's window, to the
+Wed 12-23 run. The 14 records run 12-10 to 12-23, the last written by the 12-22 run, so a failed
+drill then costs nothing and the 14 days hold no manual act.)
 
 - [ ] T27: Final test, read once (guarded) → `results.json`
   (labels, D-106: a site-day is scored only where its own AQS ID has a label, as in CV; 140 of

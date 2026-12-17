@@ -7632,3 +7632,50 @@ numbers.
 6. **Fri 12-25, after the 06:00 run, at the owner's go:** `live_snapshot --as-of 2026-12-23`
    once (DEVELOPMENT.md); a record without a score refuses, so rerun after a later run scores
    it. Then its results PR; #79's live boxes and #35.
+
+## 2026-12-16 night: #369, the retry gate's D-entry (CST, 20:38 to 21:06)
+
+- **Start:** clock checked 20:38 CST (02:38 UTC 12-17), Wed 12-16; the freeze is Wed 12-23
+  (D-014). Nothing was run on 2025.
+
+### Done
+
+- **The premise, shown by a test:** D-113's real heading, given to `open_gate` as text, passed
+  as a retry's D-entry (`DID NOT RAISE`). The gate's order is unchanged: flag, clock,
+  `finished.json`, `started.json`, the entry, an output holding a test value, write-once
+  `retry.json`. `main` checks the flag and the clock before any boto3 session.
+- **D-115 (owner's choice, one prompt, the recommended option; committed before any code):**
+  the entry's heading names the retry (`Retry of the 2025 test read … (#33)`) and is dated on
+  or after `started.json`'s `at_utc` as a Chicago date; an unreadable start or a heading date
+  that isn't a date refuses. Dated note on D-112; D-008 unchanged.
+- **#369's code (PR #372, merged at the owner's go, all eight checks green, squash 3c1f053,
+  03:04 UTC):** tests first (20 refusal cases failed on the old gate), three planted mistakes
+  caught (UTC for Chicago, `<=` for `<`, no `\b` after the title); core suite 2,764 passed.
+- **Trap:** the heading search now runs before the id's shape check, so the id is
+  `re.escape`d; an expected message holding `(#33)` needs `re.escape` in a test's `match` too.
+- **Mutation (D-111):** GitHub run 49962259840 (953 mutants, 96 not killed; about 9 min).
+  Every mutant of `_start_day`, `_why_not_for_the_retry` and `_require_new_decision` killed.
+  Explained: `open_gate_42` (a message's case, D-110), `_marker` 14/16/17/20 (indent,
+  `"UTF-8"`), `_git_15`, `_read_4`, `_read_edges_33` (`"UTF-8"`); `outputs_hold_test_values`'
+  empty defaults (a missing key crashes the preflight, before any marker, as in #33); the rest
+  older code the branch didn't touch. None can move a refusal.
+- **Tool:** `mutmut.mutation.file_mutation.mutate_file_contents` runs on Windows, so a
+  scratch script can show a GitHub run's mutant diffs without WSL.
+- **On `main` (21:05 CST):** `final_test --proof` exit 0, `proof-2024.json` and `.md`
+  byte-identical (sha256) to #33's run; `--test-read-2025`, with AWS made unreachable,
+  stopped at the clock, exit 1, nothing written. #369 closed, all five boxes ticked.
+
+### Next
+
+1. **#160** from 12-18 10:54 UTC; the `requirements/prefect-*.txt` exports must come out
+   unchanged (D-113). Mon 12-21's lock PR waits for the test read's results PR.
+2. **T28's (#34) prose drafts** from `notes/OUTLINE.md`, every number a macro.
+3. **Tue 12-22 evening:** pause the Prefect schedule for the drill; the Wed 12-23 run is the
+   drill; resume after 09:30 (#35).
+4. **On or after Wed 12-23, at the owner's go:** T27's single test read. A retry, if a crash
+   needs one, first gets a D-entry headed `Retry of the 2025 test read: … (#33)`, dated that
+   day or later (D-115). After the read, never open `results.json`; read its changes with
+   `git diff --stat`, or `-U0` on `live` only.
+5. **Fri 12-25, after the 06:00 run, at the owner's go:** `live_snapshot --as-of 2026-12-23`
+   once (DEVELOPMENT.md); a record without a score refuses, so rerun after a later run scores
+   it. Then its results PR; #79's live boxes and #35.

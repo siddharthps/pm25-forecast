@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterator
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -137,12 +138,16 @@ def test_load_refuses_a_file_filed_under_another_day() -> None:
         live_snapshot.load(store, AS_OF)
 
 
-def test_load_skips_a_key_listed_but_gone() -> None:
+def test_load_skips_a_key_listed_but_gone_and_reads_on() -> None:
+    gone = date.fromisoformat(day(LAUNCH))
+
     class Vanishing(MemoryStore):
         def get(self, key: str) -> bytes | None:
-            return None if key == score_key(AS_OF) else super().get(key)
+            return None if key == score_key(gone) else super().get(key)
 
     store = Vanishing()
     store.objects.update(private_store(window()).objects)
     scores, _, _ = live_snapshot.load(store, AS_OF)
-    assert [s["forecast_date"] for s in scores][-1] == day(LAUNCH + MODEL - 2)
+    assert [s["forecast_date"] for s in scores] == [
+        day(k) for k in range(LAUNCH + MODEL) if k != LAUNCH
+    ]

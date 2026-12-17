@@ -36,7 +36,7 @@ import numpy as np
 
 from airwatch.errors import ReportableError
 from airwatch.evaluation import charts, results
-from airwatch.evaluation.bootstrap import RESAMPLES, mae_gap_interval
+from airwatch.evaluation.bootstrap import mae_gap_interval
 from airwatch.forecast import track
 from airwatch.forecast.record import SCORE_PREFIX
 from airwatch.training import climatology_table
@@ -86,7 +86,7 @@ def _mean(values: list[float]) -> float:
     return float(np.mean(values))
 
 
-def build(  # noqa: PLR0913  (the four inputs, the as-of date, the headline and D-045's resamples)
+def build(  # noqa: PLR0913  (the four inputs, the as-of date and the headline)
     scores: Sequence[dict[str, Any]],
     records: dict[str, dict[str, Any]],
     cams: dict[str, dict[str, Any]],
@@ -94,7 +94,6 @@ def build(  # noqa: PLR0913  (the four inputs, the as-of date, the headline and 
     *,
     as_of: date,
     headline: str,
-    resamples: int = RESAMPLES,
 ) -> dict[str, Any]:
     """The snapshot's report, unrounded: the model's period and comparisons, the launch period."""
     by_day = _by_day(scores, records, as_of)
@@ -126,7 +125,7 @@ def build(  # noqa: PLR0913  (the four inputs, the as-of date, the headline and 
         raise LiveSnapshotError(f"no common monitor-day on {headline}'s days (D-114)")
     model_vs = {}
     for name in results.FORECASTERS:
-        gap = mae_gap_interval(dates, errors[name], errors["issued"], resamples=resamples)
+        gap = mae_gap_interval(dates, errors[name], errors["issued"])
         model_vs[name] = {
             "mae": _mean(errors[name]),
             "gap": gap.gap,

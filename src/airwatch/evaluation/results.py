@@ -26,7 +26,6 @@ sets. A variant's report without its CAMS-rows section is refused: rerun it.
 
 from __future__ import annotations
 
-import copy
 import hashlib
 import json
 import logging
@@ -325,10 +324,8 @@ def with_live(results: dict[str, Any], root: Path = REPORTS) -> dict[str, Any]:
     """A copy of `results` with the live keys from the snapshot's report and its sha256."""
     reader = _Reader(root)
     live = live_section(reader.read(LIVE_REPORT))
-    new = copy.deepcopy(results)
-    new["live"] = live
-    new["sources"] = dict(sorted({**new["sources"], **reader.sources}.items()))
-    return new
+    sources = dict(sorted({**results["sources"], **reader.sources}.items()))
+    return {**results, "live": live, "sources": sources}
 
 
 def _outside_live(results: dict[str, Any]) -> dict[str, Any]:

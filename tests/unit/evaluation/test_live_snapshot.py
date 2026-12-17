@@ -33,6 +33,13 @@ LAUNCH, MODEL = 3, 5
 AS_OF = date.fromisoformat(day(LAUNCH + MODEL - 1))
 
 
+@pytest.fixture(autouse=True)
+def _own_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The default `data/reports/` and `results/` resolve inside this test's folder: a write
+    to a default path can't leak into the project or into a later test (#366's mutation run)."""
+    monkeypatch.chdir(tmp_path)
+
+
 def window(launch: int = LAUNCH, model: int = MODEL) -> Days:
     """`launch` persistence days, then `model` TCN days, each with A's steady values: issued 12,
     persistence 13, CAMS 15, climatology 10, against an actual of 10."""
@@ -174,6 +181,13 @@ def test_a_day_without_a_record_is_an_empty_calendar_day() -> None:
     dates = [date.fromisoformat(day(k)) for k in model_days]
     want = mae_gap_interval(dates, [3.0] * len(dates), [2.0] * len(dates))
     assert got["model_vs"]["persistence"]["ci_low"] == want.low
+
+
+def test_a_missing_record_on_the_snapshot_day_is_an_empty_day_too() -> None:
+    days = drop(window(model=MODEL + 1), day(LAUNCH + MODEL))
+    got = built(days, as_of=date.fromisoformat(day(LAUNCH + MODEL)))
+    assert got["empty_days"] == [day(LAUNCH + MODEL)]
+    assert got["model"]["days_scored"] == MODEL
 
 
 def test_days_scored_counts_only_days_with_a_common_monitor_day() -> None:
@@ -318,6 +332,16 @@ def test_load_reads_only_the_days_up_to_the_snapshot() -> None:
         days.records,
         days.cams,
     )
+
+
+def test_save_report_makes_its_folders_and_reuses_an_empty_one(tmp_path: Path) -> None:
+    fresh = tmp_path / "nowhere" / "reports"
+    path = live_snapshot.save_report({"as_of": "2026-12-23"}, fresh)
+    assert path == fresh / results.LIVE_REPORT
+    assert json.loads(path.read_bytes()) == {"as_of": "2026-12-23"}
+    empty = tmp_path / "empty"
+    (empty / "live").mkdir(parents=True)
+    assert live_snapshot.save_report({"as_of": "2026-12-23"}, empty).is_file()
 
 
 def setup_results(tmp_path: Path) -> tuple[Path, Path]:

@@ -18,15 +18,6 @@ record.
 - The write-up (`docs/`) reports the headline model against persistence, climatology and CAMS,
   whatever the result.
 
-## How v2 avoids v1's mistakes
-
-- **v1 split time series at random,** so the model saw the future. v2 splits by time: develop on
-  2009–2024 with rolling-origin cross-validation, test on 2025 (D-008).
-- **v1 chose its model on the test set.** v2 fixes the selection rule and the variants before any
-  result, and reads the test year once (D-008, D-010).
-- **v1's "forecast" only backfilled past days.** v2 issues a real forecast each morning, recorded
-  before the day it predicts, with a public track record (D-019).
-
 ## Development
 
 The commands for checks, docs, data and infrastructure are in [DEVELOPMENT.md](DEVELOPMENT.md).

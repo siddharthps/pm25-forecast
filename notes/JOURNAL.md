@@ -7807,6 +7807,13 @@ numbers.
   passage was tightened, not the check.
 - **SPEC criterion 7's AWS billing alarm** is in no Terraform file and no record says it was
   created; `how-it-runs.md` says the job runs with one. Unchecked: SSO had expired.
+  *Checked later the same night (read only, counts and amounts only):* AWS Budgets holds one
+  $5.00 monthly cost budget, with email notifications on actual spend over 85 % and 100 % and
+  forecast over 100 %, none fired. The page's sentence holds. It was made by hand, outside
+  Terraform.
+- **D-119 missed #378's merge:** its commit was made after the branch's last push, so #378
+  merged without it; it followed in its own PR. Push before opening a PR, then compare
+  `git log origin/<branch>` with the local branch.
 
 ### Next
 

@@ -235,7 +235,8 @@ AWS_PROFILE=pm25 uv run python -m airwatch.monitoring.drift_reference   # the fr
 AWS_PROFILE=pm25 uv run python -m airwatch.monitoring.drift_job   # the weekly drift check on the real data, a dry run (--run-day D); needs the reference uploaded; files no minutes
 AWS_PROFILE=pm25 uv run python -m airwatch.monitoring.drift_job --html data/reports/drift/<name>.html   # the same, and saves the report it built to that new local file (#236); a short or recorded week builds none
 AWS_PROFILE=pm25 uv run python -m airwatch.monitoring.drill   # the drill drift flag under reports/flags/drill/ (D-089): dry run; --apply writes it once; the watchdog's next check relays it (notes/guides/T24-EVIDENTLY.md)
-uv run python -m airwatch.evaluation.results   # results/results.json and chart 1's data from data/reports/ (D-080; reads only the reports, refuses a missing or stale one)
+uv run python -m airwatch.evaluation.results   # results/results.json and chart 1's data from data/reports/ (D-080; reads only the reports, refuses a missing or stale one); fills the live keys from data/reports/live/snapshot.json when it exists (D-114)
+AWS_PROFILE=pm25 uv run python -m airwatch.evaluation.live_snapshot --as-of 2026-12-23   # T29's live snapshot, ONCE, at the owner's go, after the 12-25 run scores 12-23 (D-114): reads the private bucket only (days up to the date), writes data/reports/live/snapshot.json, results/chart_live.json and only the live keys of results.json; refuses a record without a score
 AWS_PROFILE=pm25 uv run python -m airwatch.training.airnow_gap  # T22's AirNow-vs-AQS gap (D-077; reads only; refuses an unfinished download); data/reports/skew/airnow.*
 uv run mlflow ui --backend-store-uri sqlite:///data/mlflow/mlflow.db   # the training logbook at http://localhost:5000 (D-066)
 AWS_PROFILE=pm25 uv run python -m airwatch.training.registry backup    # the logbook to models/mlflow/backup/: dry run; --apply acts (D-066)

@@ -114,21 +114,36 @@
       }
     },
     "live": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["as_of", "model", "model_vs", "launch_period"],
-      "properties": {
-        "as_of": { "type": "null" },
-        "model": { "$ref": "#/$defs/live_period" },
-        "model_vs": { "$ref": "#/$defs/comparisons" },
-        "launch_period": { "$ref": "#/$defs/live_period" }
-      }
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["as_of", "model", "model_vs", "launch_period"],
+          "properties": {
+            "as_of": { "type": "null" },
+            "model": { "$ref": "#/$defs/live_period" },
+            "model_vs": { "$ref": "#/$defs/comparisons" },
+            "launch_period": { "$ref": "#/$defs/live_period" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["as_of", "model", "model_vs", "launch_period"],
+          "properties": {
+            "as_of": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+            "model": { "$ref": "#/$defs/live_period_filled" },
+            "model_vs": { "$ref": "#/$defs/live_comparisons" },
+            "launch_period": { "$ref": "#/$defs/live_period_filled" }
+          }
+        }
+      ]
     },
     "sources": {
       "type": "object",
       "additionalProperties": false,
       "patternProperties": {
-        "^(cv|skew|validation)/[A-Za-z0-9_.-]+\\.json$": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+        "^(cv|skew|validation|live)/[A-Za-z0-9_.-]+\\.json$": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
       }
     }
   },
@@ -175,19 +190,20 @@
     "test_comparison": {
       "oneOf": [
         { "$ref": "#/$defs/comparison" },
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["mae", "gap", "ci_low", "ci_high", "verdict"],
-          "properties": {
-            "mae": { "type": "number", "minimum": 0 },
-            "gap": { "type": "number" },
-            "ci_low": { "type": "number" },
-            "ci_high": { "type": "number" },
-            "verdict": { "enum": ["better", "no clear difference", "worse"] }
-          }
-        }
+        { "$ref": "#/$defs/comparison_filled" }
       ]
+    },
+    "comparison_filled": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mae", "gap", "ci_low", "ci_high", "verdict"],
+      "properties": {
+        "mae": { "type": "number", "minimum": 0 },
+        "gap": { "type": "number" },
+        "ci_low": { "type": "number" },
+        "ci_high": { "type": "number" },
+        "verdict": { "enum": ["better", "no clear difference", "worse"] }
+      }
     },
     "test_comparisons": {
       "type": "object",
@@ -217,6 +233,26 @@
         "first_day": { "type": "null" },
         "days_scored": { "type": "null" },
         "mae": { "type": "null" }
+      }
+    },
+    "live_comparisons": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["persistence", "climatology", "cams"],
+      "properties": {
+        "persistence": { "$ref": "#/$defs/comparison_filled" },
+        "climatology": { "$ref": "#/$defs/comparison_filled" },
+        "cams": { "$ref": "#/$defs/comparison_filled" }
+      }
+    },
+    "live_period_filled": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["first_day", "days_scored", "mae"],
+      "properties": {
+        "first_day": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "days_scored": { "type": "integer", "minimum": 1 },
+        "mae": { "type": "number", "minimum": 0 }
       }
     }
   }

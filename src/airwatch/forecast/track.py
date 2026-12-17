@@ -41,6 +41,7 @@ __all__ = [
     "WINDOW_DAYS",
     "build",
     "city_day",
+    "common_errors",
     "method_of",
     "publish_track",
 ]
@@ -82,7 +83,7 @@ def _by_site(forecasts: list[dict[str, Any]]) -> dict[str, float]:
     return {f["site_id"]: float(f["forecast_ug_m3"]) for f in forecasts}
 
 
-def _errors(
+def common_errors(
     score: dict[str, Any],
     record: dict[str, Any],
     cams: dict[str, Any] | None,
@@ -132,7 +133,7 @@ def build(
     days = []
     for s in ordered:
         d = s["forecast_date"]
-        rows = _errors(s, records[d], cams.get(d), table)
+        rows = common_errors(s, records[d], cams.get(d), table)
         errors[d] = rows
         city = city_day(s)
         days.append(

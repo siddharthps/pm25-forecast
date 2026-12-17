@@ -7811,4 +7811,5 @@ numbers.
 ### Next
 
 1. **#376's PR** (Refs #376 and #34) at the owner's go; the AWS alarm checked once SSO is live.
-2. **#34's PR** and the rest of the late entry's Next, unchanged.
+2. **From the late entry's Next, unchanged:** #160 from 12-18 10:54 UTC; the drill on
+   12-22; T27's read on or after 12-23 at the owner's go; the live snapshot on 12-25.

@@ -4,12 +4,14 @@ The single test read opens only with `--test-read-2025` and on or after the free
 America/Chicago. It writes `started.json` (write-once, in the private bucket) before it hands
 out the key, so a second run, or one racing it, is refused. A run that started and never
 finished is refused too, unless one retry is asked for under a new D-entry while no output file
-holds a test value; the retry has its own write-once marker, so there is only one.
+holds a test value; the retry has its own write-once marker, so there is only one. The
+retry's entry names the retry in its heading and is dated on or after the start (D-115).
 """
 
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
@@ -225,7 +227,7 @@ UNRELATED = (
     "## D-113 · 2026-12-16 · The weekly lock PR waits until the test read's results are merged"
     " (#33)\n"
 )
-NAMES = "doesn't name the retry: 'Retry of the 2025 test read' … '(#33)'"
+NAMES = re.escape("doesn't name the retry: 'Retry of the 2025 test read' … '(#33)'")
 
 
 def test_an_entry_unrelated_to_the_retry_is_refused(store: S3Store) -> None:

@@ -1,4 +1,4 @@
-"""T27: the 2025 test, read once (#33; D-008, D-014, D-045, D-106, D-112).
+"""T27: the 2025 test, read once (#33; D-008, D-014, D-045, D-106, D-112, D-115).
 
 The only module that creates T27's key (`evaluation.guard.TestRead`, D-091). It hands one out
 only through the gate:
@@ -10,8 +10,10 @@ only through the gate:
   Each holds the time, the commit and the retry's D-entry, never a score.
 - **Never twice:** with `finished.json` there, the gate stays shut. With `started.json` alone
   (a run that crashed), it opens once more only for `--retry-after-crash D-NNN`, naming a
-  D-entry newer than D-112 that `notes/DECISIONS.md` holds, while no output file holds a test
-  value; `retry.json` is write-once too, so there is one retry at most.
+  D-entry newer than D-112 that `notes/DECISIONS.md` holds, whose heading names the retry
+  (`Retry of the 2025 test read … (#33)`) and is dated on or after the start's date in
+  America/Chicago (D-115), while no output file holds a test value; `retry.json` is write-once
+  too, so there is one retry at most.
 
 The run (`read_once`) keeps that order: a preflight that reads no 2025 row (the model file, D-010's
 headline in `results.json`, the development labels, clean outputs), so a mistake there costs
@@ -91,6 +93,9 @@ FREEZE_DAY = date(2026, 12, 23)
 PROOF_YEAR = DEV_LAST.year
 FREEZE_TZ = ISSUE_TZ
 THIS_DECISION = 112
+RETRY_DECISION = 115
+RETRY_TITLE = f"Retry of the {TEST_YEAR} test read"
+RETRY_HEADING = re.compile(rf"(\d{{4}}-\d{{2}}-\d{{2}}) · {RETRY_TITLE}\b.*\(#33\)")
 MARKERS = f"reports/test-read/{TEST_YEAR}/"
 STARTED = f"{MARKERS}started.json"
 FINISHED = f"{MARKERS}finished.json"
@@ -127,17 +132,46 @@ def _marker(now: datetime, commit: str, retry: str | None) -> bytes:
     return (json.dumps(body, indent=1) + "\n").encode("utf-8")
 
 
-def _require_new_decision(retry: str, decisions: str) -> None:
+def _start_day(started: bytes) -> date | None:
+    """The Chicago date of `started.json`'s `at_utc`; None when it can't be read."""
+    try:
+        at = datetime.fromisoformat(json.loads(started)["at_utc"])
+        return to_local(at, FREEZE_TZ).date()
+    except (ValueError, TypeError, KeyError):
+        return None
+
+
+def _why_not_for_the_retry(retry: str, heading: str, started: bytes) -> str | None:
+    """D-115: the heading names the retry, and its date is on or after the start's in Chicago."""
+    shape = RETRY_HEADING.fullmatch(heading)
+    if shape is None:
+        return f"{retry}'s heading doesn't name the retry: '{RETRY_TITLE}' … '(#33)'"
+    try:
+        day = date.fromisoformat(shape.group(1))
+    except ValueError:
+        return f"{retry}'s heading date {shape.group(1)} is not a real date"
+    start = _start_day(started)
+    if start is None:
+        return "the start marker's time can't be read"
+    if day < start:
+        return f"{retry} is dated {day}, before the read started on {start} in {FREEZE_TZ.key}"
+    return None
+
+
+def _require_new_decision(retry: str, decisions: str, started: bytes) -> None:
     match = D_ID.fullmatch(retry)
-    why = None
+    heading = re.search(rf"^## {re.escape(retry)} · (.*)$", decisions, flags=re.MULTILINE)
+    rule = THIS_DECISION
     if match is None:
-        why = f"{retry} is not a D-entry's id"
+        why: str | None = f"{retry} is not a D-entry's id"
     elif int(match.group(1)) <= THIS_DECISION:
         why = f"{retry} is not newer than D-{THIS_DECISION}"
-    elif not re.search(rf"^## {retry} ·", decisions, flags=re.MULTILINE):
+    elif heading is None:
         why = f"{retry} is not in notes/DECISIONS.md"
+    else:
+        why, rule = _why_not_for_the_retry(retry, heading.group(1), started), RETRY_DECISION
     if why is not None:
-        raise GateError(f"the retry needs a new D-entry: {why} (D-112)")
+        raise GateError(f"the retry needs a new D-entry: {why} (D-{rule})")
 
 
 def require_flag_and_clock(ask: Ask) -> None:
@@ -158,9 +192,9 @@ def open_gate(
     require_flag_and_clock(ask)
     if store.get(FINISHED) is not None:
         raise GateError(f"the {TEST_YEAR} test was read already: never twice (D-008)")
-    started = store.get(STARTED) is not None
+    started = store.get(STARTED)
     if ask.retry is None:
-        if started:
+        if started is not None:
             raise GateError(
                 "a test read started and never finished: "
                 "a retry needs a new D-entry and --retry-after-crash (D-112)"
@@ -168,9 +202,9 @@ def open_gate(
         if not store.create_if_absent(STARTED, _marker(ask.now, ask.commit, None)):
             raise GateError("another test read started first (D-112)")
         return TestRead()
-    if not started:
+    if started is None:
         raise GateError("nothing to retry: no test read has started (D-112)")
-    _require_new_decision(ask.retry, decisions)
+    _require_new_decision(ask.retry, decisions, started)
     if outputs_hold_test_values:
         raise GateError(
             "an output file holds a test value: a retry would be a second read (D-008, D-112)"

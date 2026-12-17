@@ -4448,6 +4448,9 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 - **Status:** Active. 2026-12-16. Refines D-091 (the freeze flag and the marker it named) and
   D-080 (the test keys widened, as it planned); applies D-007, D-008 (**Frozen**, unchanged),
   D-045 (**Frozen**, unchanged), D-065, D-092 and D-106.
+  *Refined 2026-12-16 (#369, D-115):* a retry's D-entry must also name the retry in its
+  heading and be dated on or after the read's start in America/Chicago; the rest of point 3
+  is unchanged.
 
 ---
 
@@ -4535,6 +4538,42 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 - **Page:** `docs/live.md`, and the bottom line's live figures.
 - **Status:** Active. 2026-12-16. Refines D-044 (the snapshot's date, rows and days), D-091
   (the live-only write) and applies D-097's common set and D-078's empty days.
+
+---
+
+## D-115 · 2026-12-16 · A retry's D-entry names the retry and is dated on or after the start (#369)
+
+- **Facts (2026-12-16):** D-112's gate accepted any well-formed id newer than D-112 with a
+  heading in this file. D-113's real heading, given to the gate as text, passed as a retry's
+  entry (a test, before any code change; nothing was run on 2025). `started.json` already
+  holds the start's `at_utc`. Headings here carry the issue zone's date (America/Chicago).
+- **Decision (owner's choice, 2026-12-16, the recommended option):** after a crash, the
+  entry named by `--retry-after-crash D-NNN` must, besides D-112's three checks:
+  1. **name the retry:** its heading reads `## D-NNN · YYYY-MM-DD · Retry of the 2025 test
+     read…` and ends with `(#33)`;
+  2. **be dated on or after the start:** the heading's date is on or after the date of
+     `started.json`'s `at_utc` in America/Chicago. A start marker that can't be read, or a
+     heading date that isn't a real date, refuses the retry.
+
+  The refusals keep D-112's order: flag, clock, `finished.json`, `started.json`, then the
+  entry (malformed, not newer, missing, not naming the retry, dated before the start), then an
+  output holding a test value, then the write-once `retry.json`.
+- **Cases walked:** a crash before `started.json` needs no retry (a plain rerun opens the
+  gate). An unrelated entry, even one written on the start's day (the drill falls on 12-23),
+  is refused by 1. An entry naming the retry but written before the start is refused by 2,
+  as is this entry. A retry entry superseded by a newer one: either id passes if it meets 1
+  and 2. Two new entries: only the one naming the retry passes. Start and entry on the same
+  Chicago day: accepted. A start at 21:00 CST on 12-23 (03:00 UTC on 12-24) with an entry
+  dated 12-23: accepted, as the comparison is in Chicago, not UTC.
+- **Why:** D-112's retry is honest only if its reasons were written down after the crash
+  and for it. The heading says what the entry is about, the date says when; each alone lets
+  through a case the other refuses.
+- **Alternatives (offered, not chosen):** the heading alone; the date alone; the id being the
+  file's newest entry (D-114 would pass today, and any later entry would block a real retry);
+  leaving the gate as it was and recording why.
+- **Page:** process only.
+- **Status:** Active. 2026-12-16. Refines D-112 (point 3's D-entry); D-008 (**Frozen**) is
+  unchanged: read once, by one script, in one place.
 
 ---
 

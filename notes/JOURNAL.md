@@ -7750,3 +7750,18 @@ numbers.
 5. **On or after Wed 12-23, at the owner's go:** T27's single test read; then the models page's
    test section and the bottom line's wording against the verdicts.
 6. **Fri 12-25, at the owner's go:** the live snapshot; then `docs/live.md`.
+
+### After the PRs (CST, 21:55 to 22:10)
+
+- **Merged at the owner's go, all eight checks green on each:** #374 (`aeda525`), #375
+  (`86b8fb4`). #34's boxes 2 and 3 ticked with the evidence; boxes 1, 4 and 5 stay open.
+  #376 created (the design keys), with its `tasks/todo.md` row.
+- **#36, v1 retired (the owner's go, all three steps):**
+  - the old repo's open Dependabot PR closed;
+  - the repo made private: the API reads `private=true`, and an anonymous GET returns 404;
+  - the local folder deleted whole (4.7 MB), checked first: HEAD equal to GitHub's, no stash,
+    nothing uncommitted but two empty `.gitkeep` deletions;
+  - the scratchpad clone deleted too.
+
+  All three boxes ticked with the evidence; closing #36 is left to the owner. Links outside
+  GitHub (a course submission, a CV) are the owner's to check.

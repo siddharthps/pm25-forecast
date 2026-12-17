@@ -17,9 +17,9 @@ forecast run most recently published before then. Day D itself isn't over, so no
 used. The issue time follows the publisher's clock; Phoenix's day before has ended hours earlier.
 
 **A valid day.** A monitor's daily value is the mean of its hourly readings, with co-located
-instruments averaged hour by hour first. A day with too many hours missing has no value, and
-is neither a label nor a score (the threshold is in the project's
-[key definitions](https://github.com/siddharthps/pm25-forecast/blob/main/notes/SPEC.md#key-definitions-pinned-here-used-everywhere)).
+instruments averaged hour by hour first. A day with fewer than
+{{ results.design.valid_day_min_hours }} of its hours present has no value, and is neither a
+label nor a score.
 
 **How it is scored.** The headline metric is the mean absolute error (MAE): the average, over
 every monitor-day, of how far the forecast was from what happened, in µg/m³. PM2.5 is

@@ -8,7 +8,7 @@
 Each limit below either moves a number or bounds how far it reaches. None was adjusted for
 after a result.
 
-- **The test's CAMS bar is stronger than CAMS was live (D-052).** No as-issued CAMS forecast
+- **The test's CAMS bar is stronger than CAMS was live.** No as-issued CAMS forecast
   from 2025 survives, so the test scores the stitched history, which takes each hour from less
   than half a day ahead; a real forecast at 06:00 for D+1 looks more than a day ahead. CAMS's
   test score is never adjusted. A model that only ties CAMS on the test may still beat the
@@ -19,27 +19,27 @@ after a result.
   {{ results.skew.weather_forecast_vs_observed_mae_gap }} µg/m³ ([models](models.md)). The
   test and live scores already carry this cost; it estimates what better weather forecasts
   could recover.
-- **Live scores are preliminary and were not re-scored (D-104).** Live forecasts are scored
+- **Live scores are preliminary and were not re-scored.** Live forecasts are scored
   against AirNow. Re-scoring them against AQS's checked record was cut: the agencies post a
   quarter at a time, weeks to months after it ends, so no live day had its AQS data before the
   freeze. It is **not evaluated**. On history, the AirNow-to-AQS gap was
   {{ results.skew.airnow_vs_aqs_mae_gap }} µg/m³ ([data](data.md)).
-- **The model's first live windows used stand-in inputs (D-083).** The model reads a window of
+- **The model's first live windows used stand-in inputs.** The model reads a window of
   past days, and the daily job keeps each day's feature rows once. The days before the first
   kept one were backfilled: AirNow's final values rather than what the morning run saw, and
   the archived GFS forecasts rather than the live ones. Those rows are marked, and they feed
   only the first live forecasts' windows.
-- **Some test site-days have no label (D-106).** Durango Complex's last days of 2025 were
+- **Some test site-days have no label.** Durango Complex's last days of 2025 were
   filed under a temporary site ID and South Phoenix's record stops in late 2025. They are
   counted, not scored, so the test year covers slightly fewer site-days at the year's end.
 
 ## How we know
 
 Each limit was found and sized during development, before the test was read: the CAMS check
-on as-issued runs (D-052), the weather skew on 2024's monthly folds and the AirNow gap over
+on as-issued runs, the weather skew on 2024's monthly folds and the AirNow gap over
 2019–2024 (both on the [models](models.md) and [data](data.md) pages), the AQS posting dates
-read from the agencies' filings (D-104), and the test labels' counts from the stored
-download (D-106).
+read from the agencies' filings, and the test labels' counts from the stored
+download.
 
 ## How far to trust it
 

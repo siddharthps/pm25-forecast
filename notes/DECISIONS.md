@@ -586,7 +586,8 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
   outline `notes/OUTLINE.md`, the style sheet `notes/STYLE.md`; the caps are 400 and 1,000
   words. *Refined 2026-12-16 (#34, D-117):* sections whose results are frozen are drafted
   before the freeze, in verdict-neutral words; a test checks that each page cites its
-  decisions.
+  decisions. *Refined 2026-12-16 (#34, D-118):* pages name no decision ID; the test
+  checks each decision by a phrase.
 
 ---
 
@@ -4641,6 +4642,34 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 - **Page:** process only (the write-up's rules: `notes/STYLE.md`, `notes/OUTLINE.md`).
 - **Status:** Active. 2026-12-16. Refines D-022 and D-044 (prose before the freeze, for
   frozen sections only). D-008 (**Frozen**) is unchanged.
+  *Refined 2026-12-16 (#34, D-118):* point 4's check is by phrase, not ID; pages name no
+  decision ID.
+
+---
+
+## D-118 · 2026-12-16 · Pages name no decision ID; a phrase proves each is covered (#34)
+
+- **Facts (2026-12-16):** the drafted pages cited 72 decision IDs in brackets, such as "A win
+  is a verdict, not a gap (D-045)". The report is published without `notes/`, so a reader
+  can't look one up. D-117's test found coverage by those IDs.
+- **Decision (owner's choices, 2026-12-16):**
+  1. **No decision ID on any page of `docs/` or in the README** (the owner's ask). Each page
+     says in words what was decided; DECISIONS.md keeps the IDs, the reasons and the
+     alternatives. A test fails a page that holds an ID.
+  2. **Coverage by phrase** (the recommended option): `tests/unit/test_docs_outline.py` holds,
+     for each page and each decision in its OUTLINE row, a phrase the page must contain,
+     matched with wrapping, emphasis and backticks flattened. Pairs not written yet stay
+     strict expected failures, so the list can only shrink. A phrase shows that the decision
+     is on the page; whether it is explained well stays a review.
+- **Why:** an ID is a pointer only to someone with the log open, which no reader of the report
+  has. A phrase checks the content itself, so a page that drops the explanation fails even if
+  a heading survives.
+- **Alternatives (offered, not chosen):** OUTLINE naming the heading that covers each decision,
+  checked for existence; no automated check, box 4 by review only. IDs hidden in HTML comments
+  weren't offered: the docs check counts digits there, and loosening it is ruled out.
+- **Page:** process only (`notes/STYLE.md`, `notes/OUTLINE.md`).
+- **Status:** Active. 2026-12-16. Refines D-117 (point 4) and the style sheet's rule from D-022
+  that a page cites a decision by its ID.
 
 ---
 

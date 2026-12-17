@@ -3,8 +3,9 @@
 Eight short pages plus the README (D-116). Every page backs up a claim on the bottom line.
 Sections whose results are frozen are drafted before the research freeze (2026-12-23), in
 verdict-neutral words; the test result, the drill and the live record stay skeletons until
-their results exist (D-117). Each page cites every decision in its "Built on" column, and
-`tests/unit/test_docs_outline.py` checks it. The style sheet is [STYLE.md](STYLE.md).
+their results exist (D-117). Each page covers every decision in its "Built on" column in
+words, naming no ID, and `tests/unit/test_docs_outline.py` checks it by a phrase (D-118).
+The style sheet is [STYLE.md](STYLE.md).
 
 ## Readers (D-044)
 

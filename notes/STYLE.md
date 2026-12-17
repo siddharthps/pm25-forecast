@@ -8,11 +8,12 @@ that can't be checked is marked *(review)*.
 | Goes in `docs/` (published) | Goes in `notes/` (working records) |
 | --- | --- |
 | What was found, with its numbers, for a reader who wasn't there | How and when it was found: the journal |
-| The method, at the level needed to trust the result | Every decision and its why: DECISIONS.md, cited as `D-0xx` |
+| The method, at the level needed to trust the result, in words | Every decision and its why: DECISIONS.md, by its `D-0xx` |
 | Limits and failures that change how far to trust a number | Traps, fixes, dead ends, tool trouble |
 
-A docs page cites a decision by its ID and doesn't restate it. One home per fact; other pages
-link to it.
+A docs page names no decision ID: a reader can't look one up. It says in words what was
+decided, at the level needed to trust the result; the why and the alternatives stay in
+DECISIONS.md (D-118). One home per fact; other pages link to it.
 
 ## Readers
 
@@ -90,7 +91,8 @@ are for a technical reader, with each term defined at first use *(review)*.
 - **Verdict-neutral until the read:** a pending result appears only as its macro. No adjective
   and no sentence may assume its direction ("beats", "a clear gain"), so the draft is true
   whatever the read returns *(review)*.
-- **Each page cites every decision in its "Built on" column** in OUTLINE.md
-  (`tests/unit/test_docs_outline.py`). Citing is checked; explaining is *(review)*.
+- **Each page covers every decision in its "Built on" column** in OUTLINE.md, in words. The
+  test (`tests/unit/test_docs_outline.py`) holds a phrase per page and decision, and fails a
+  page that loses one or names an ID; explaining well is *(review)* (D-118).
 - Check every claim against the actual output before it goes into a title, caption or page.
   Look up every cited study; never quote research from memory *(review)*.

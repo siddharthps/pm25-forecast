@@ -6,12 +6,12 @@
 ## The answer
 
 **What is predicted.** Each morning, for each air monitor in the Phoenix metro area, AirWatch
-predicts tomorrow's mean PM2.5 in µg/m³ over the local calendar day (D-005). One model is
+predicts tomorrow's mean PM2.5 in µg/m³ over the local calendar day. One model is
 pooled across all monitors: it learns from every monitor's history at once, and a monitor's
 identity is one of its inputs. The target is per monitor because a city-wide average changes
 meaning whenever a monitor opens or closes.
 
-**When.** The run starts at 06:00 Chicago time on day D and forecasts D+1 (D-019). It may use
+**When.** The run starts at 06:00 Chicago time on day D and forecasts D+1. It may use
 only what existed before 06:00: complete observations up to the end of the day before, and the weather
 forecast run most recently published before then. Day D itself isn't over, so none of it is
 used. The issue time follows the publisher's clock; Phoenix's day before has ended hours earlier.
@@ -22,14 +22,14 @@ is neither a label nor a score (the threshold is in the project's
 [key definitions](https://github.com/siddharthps/pm25-forecast/blob/main/notes/SPEC.md#key-definitions-pinned-here-used-everywhere)).
 
 **How it is scored.** The headline metric is the mean absolute error (MAE): the average, over
-every monitor-day, of how far the forecast was from what happened, in µg/m³ (D-009). PM2.5 is
+every monitor-day, of how far the forecast was from what happened, in µg/m³. PM2.5 is
 right-skewed, so a squared error would be ruled by a few smoke days; MAE reads as "off by this
 much on a typical day". The root mean squared error, a skill score against persistence (one
 minus the model's MAE over persistence's) and recall on days rated "Unhealthy for Sensitive
 Groups" or worse are reported beside it. None of them is used to choose a model.
 
 **The bars to beat.** {{ results.design.baselines }} baselines, each scored on the same rows
-as the model (D-009):
+as the model:
 
 - **{{ model_name("persistence") }}:** the forecast for D+1 is the mean of the day before D,
   the last complete day at 06:00. It skips a day, since D isn't over at the issue time; that
@@ -42,12 +42,12 @@ as the model (D-009):
   covers.
 
 **The variants.** {{ results.design.variants }} models, one or more from each family, declared
-before any result: ridge regression, a random forest, XGBoost, LightGBM, an LSTM and a TCN
-(D-010). [Models and evaluation](models.md) describes each and how it was tuned.
+before any result: ridge regression, a random forest, XGBoost, LightGBM, an LSTM and a TCN.
+[Models and evaluation](models.md) describes each and how it was tuned.
 
 ## How we know
 
-**The split is by time (D-008).**
+**The split is by time.**
 
 - **Development, 2009–2024:** every choice of features, settings and model was made here, by
   rolling-origin cross-validation. There are {{ results.design.cv_folds }} folds, one per
@@ -61,12 +61,12 @@ before any result: ridge regression, a random forest, XGBoost, LightGBM, an LSTM
 - **Live:** every forecast since launch, recorded before its day, is a second test that no
   choice could have seen.
 
-**The choice is a rule (D-010).** The headline model has the lowest mean CV MAE over the
+**The choice is a rule.** The headline model has the lowest mean CV MAE over the
 folds. If a simpler model is within one paired standard error of it, the simpler one wins,
 in the order ridge, random forest, the boosted-tree libraries, the neural networks.
 The rule, the metric and the variants were all fixed before the first CV result.
 
-**A win is a verdict, not a gap (D-045).** Each comparison with a baseline reports the gap
+**A win is a verdict, not a gap.** Each comparison with a baseline reports the gap
 (the baseline's MAE minus the model's; positive means the model was closer) and a
 {{ results.design.ci_level }}% interval from a circular block bootstrap. Each resample draws
 blocks of {{ results.design.bootstrap_block_days }} consecutive days, keeping every monitor of

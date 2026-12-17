@@ -7569,3 +7569,66 @@ numbers.
   but merges only after the test read's results PR, so the read runs under the lock the proof
   passed under. #160 is the exception (test-only; the `prefect-*.txt` exports must come out
   unchanged). D-027 and D-058 have dated notes.
+
+## 2026-12-16 evening: #366, the live snapshot's builder (CST, 19:32 to 20:35)
+
+- **Start:** clock checked 19:32 CST (01:32 UTC 12-17), Wed 12-16; the freeze is Wed 12-23
+  (D-014).
+
+### Done
+
+- **T29's records, read only (dates, methods, counts; no forecast, actual or score):**
+  persistence 11-20 to 12-09, the TCN from 12-10, one record a day through 12-17; CAMS saves
+  from 11-26, all 10 monitors with 24 hours every day; scores 11-20 to 12-14, 10 monitors each
+  but 12-09 (9). On 12-11 the TCN record's persistence block holds 9 forecasts. Every
+  `records/` day also holds a `features.parquet`, so a reader parses only `forecast.json` and
+  `cams.json`.
+- **Trap (the premise):** day T is scored by the run on T+2 (`SETTLE_DAYS`), so the 12-22 run
+  scores 12-20 and target day 12-23 is scored by the Fri 12-25 run (06:0x CST, 12:0x UTC). A
+  snapshot after the 12-22 run would have held 11 of the 14 TCN days.
+- **D-114 (owner's choices, five prompts, each the recommended option; committed before any
+  code):** as of 12-23, built after the 12-25 run; one common set of monitor-days for the
+  model's MAE and all three comparisons (`track`'s rule); the model's days by each record's
+  `method`, a fallback day left out and named, a missing record an empty day, a record without a
+  score refusing; the launch period on all its own monitor-days; after the test read, a live-only
+  write into `results.json`. Dated notes on D-044, D-091 and D-097.
+- **#366's code (PR #370, merged at the owner's go, all eight checks green, squash 0299365,
+  02:28 UTC):** `evaluation/live_snapshot.py`; `results.live_section`, `with_live`,
+  `write_live`; the schema's `live` all null or all filled (`oneOf`, as T27's `test_vs`);
+  `track._errors` public as `common_errors`. Tests first (they failed on import), three
+  planted mistakes caught, core suite 2,738 passed, the three modules at 100% lines and
+  branches. #366 closed with all six boxes ticked; #79's two live boxes wait for the real run.
+- **T27's guard test** "the schema keeps the live comparisons null" became "a live comparison
+  filled alone is refused": still refused, but `oneOf` reports the place as `live`.
+- **Mutation (D-111):** GitHub run 49955348027 (7 min) and WSL agreed on 34 not killed. New
+  tests or a simpler design killed every one that could move an output: a missing record on
+  the snapshot day (`span`), a key vanished mid-listing (`continue`), a report into fresh or
+  empty folders (`mkdir`); `build`'s unused `resamples` and `with_live`'s deep copy went. Rerun
+  49958343625 (2 modules) confirmed. The rest, explained:
+  - *Equivalent:* `d <= first` for the launch days (the first day's record names the
+    headline, never persistence); `save_report`'s indent and `"UTF-8"` (a rerun compares with
+    its own bytes).
+  - *Wording (D-110, D-111):* `main`'s help text and log line; `write_live`'s message separator.
+  - *Older code the branch didn't touch:* `results.schema`, `check`, `_text`, `write`, sorted
+    in #350. `results.build_74` (WSL) and `_by_day_8` (GitHub) were "suspicious", timing
+    only; the other run killed each.
+  - **Trap:** `run_58` (`with_live` on the default `data/reports/`) survived only because an
+    earlier mutant wrote a report into the mutants folder's real `data/reports/live/`. The
+    snapshot's tests now each run in their own folder (an autouse `chdir`).
+- **New issue (owner's go):** #369, T27's retry gate takes any D-entry newer than D-112
+  (D-113 already passes it), not one written for the retry.
+
+### Next
+
+1. **#369** (the retry gate) before the test read: the owner chooses how a retry's D-entry is
+   recognised, then a D-entry refining D-112, the test first, mutmut on `final_test.py`.
+2. **#160** from 12-18 10:54 UTC; the `requirements/prefect-*.txt` exports must come out
+   unchanged (D-113). Mon 12-21's lock PR waits for the test read's results PR.
+3. **T28's (#34) prose drafts** from `notes/OUTLINE.md`, every number a macro.
+4. **Tue 12-22 evening:** pause the Prefect schedule for the drill; the Wed 12-23 run is the
+   drill; resume after 09:30 (#35).
+5. **On or after Wed 12-23, at the owner's go:** T27's single test read. After it, never open
+   `results.json`; read its changes with `git diff --stat`, or `-U0` on `live` only.
+6. **Fri 12-25, after the 06:00 run, at the owner's go:** `live_snapshot --as-of 2026-12-23`
+   once (DEVELOPMENT.md); a record without a score refuses, so rerun after a later run scores
+   it. Then its results PR; #79's live boxes and #35.

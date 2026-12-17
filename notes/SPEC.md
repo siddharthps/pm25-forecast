@@ -159,6 +159,7 @@ pm25-forecast/                 new public repo (D-002, D-017); package name `air
 │   │                          prose and short name, #208; each daily forecaster's description
 │   │                          for the page, #224), chart_text.py and draw.py (the charts' alt
 │   │                          text and pending rules, and their SVGs at build time, D-094),
+│   │                          live_snapshot.py (the live keys and chart 3 as of 12-23, D-114),
 │   │                          schemas/
 │   ├── forecast/              run.py, job.py (the scheduled job's steps), record.py (conditional
 │   │                          write), publish.py, pointer.py (the model pointer, D-066), model.py

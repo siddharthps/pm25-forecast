@@ -247,12 +247,11 @@ def test_the_schema_refuses_a_half_filled_comparison(tmp_path: Path) -> None:
         results.check(built.results)
 
 
-def test_the_schema_keeps_the_live_comparisons_null(tmp_path: Path) -> None:
+def test_the_schema_refuses_a_live_comparison_filled_alone(tmp_path: Path) -> None:
+    """T27 widens the test keys only; the live keys are filled whole by the snapshot (D-114)."""
     built = _built(tmp_path)
     built.results["live"]["model_vs"]["cams"]["mae"] = 1.0
-    with pytest.raises(
-        ReportableError, match=r"^results\.json schema: refused at live/model_vs/cams/mae$"
-    ):
+    with pytest.raises(ReportableError, match=r"^results\.json schema: refused at live$"):
         results.check(built.results)
 
 

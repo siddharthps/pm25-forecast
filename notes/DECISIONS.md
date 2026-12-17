@@ -1503,6 +1503,8 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   *Refined 2026-12-10 (#31, D-097)* and *2026-12-12 (#31, D-103):* the page's live record:
   three baselines on common monitor-days, and its two charts (added here 2026-12-12; D-097's
   refinement had not been noted on this line).
+  *Refined 2026-12-16 (#366, D-114):* the snapshot is as of 12-23, built after the 12-25 run
+  scores that day; the model's days and the launch period in detail; one common set of rows.
 
 ---
 
@@ -3540,6 +3542,8 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   script; `evaluation.final_test` was the implementer's slip, not the owner's choice.
   *Refined 2026-12-16 (D-112):* the freeze flag (the typed flag and the Chicago date) and the
   write-once markers in detail; the loaders refuse a day or part after 2024 without the key.
+  *Refined 2026-12-16 (#366, D-114):* a live-only write may copy the test keys already on
+  disk through unchanged, never create one, so the snapshot can follow the test read.
 
 ---
 
@@ -3810,6 +3814,7 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   (11-20 to 11-25) have no common monitor-day and the 13 since have all 10. So persistence's
   line starts on 12-02; counting the empty days would have added 6 points (11-26 to 12-01)
   resting on 1 to 6 days. Offered, not chosen: count them; need 5 of the 7 days.
+  *Applied 2026-12-16 (#366, D-114):* the live snapshot's comparisons use the same common set.
   *Corrected 2026-12-11 (#291, D-100):* "`track.json` needs no IAM change" held for the write
   only. `publish_track()` reads the key first, and without `s3:ListBucket` that read of a
   not-yet-written key returned 403, so the 12-11 run failed. D-100 adds the listing.
@@ -4473,6 +4478,63 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 - **Page:** process only.
 - **Status:** Active until the test read's results PR merges. 2026-12-16. Refines D-027 and
   D-058 for one week.
+
+---
+
+## D-114 · 2026-12-16 · The live snapshot: as of 12-23, one common set, model days only (#366)
+
+- **Facts (read 2026-12-17 01:30 UTC; dates, methods and counts only, no forecast, actual or
+  score):**
+  - **Records:** persistence issued 2026-11-20 to 12-09 (version 1 to 12-08, version 2 from
+    12-09); the TCN from 12-10, one record a day since. The 12-22 run writes target day 12-23,
+    the 14th TCN record.
+  - **CAMS saves** from 11-26, all 10 monitors with all 24 hours on every day since.
+  - **Scores:** one per day from 11-20 to 12-14, 10 monitors each, except 12-09 (9). Scores
+    before 12-07 name no `method` (persistence, `track.method_of`). On 12-11 the TCN record's
+    persistence block holds 9 forecasts, not 10.
+  - **Day T is scored by the run on T+2** (`SETTLE_DAYS`, 06:0x CST = 12:0x UTC in December, no
+    DST in the window): the 12-22 run scores 12-20, and target day 12-23 is scored by the
+    Fri 12-25 run.
+  - **T27's test year** compares persistence and climatology on the exam rows and CAMS on its
+    own subset (`year_score.py`, D-112), as CAMS's stitched history has gaps (D-052).
+- **Decision (owner's choices, 2026-12-16, one at a time, each the recommended option; no live
+  number read):**
+  1. **As of 2026-12-23,** the end of T29's window (D-044), built once after the Fri 12-25 run
+     has scored 12-23, at the owner's go. All 14 TCN days.
+  2. **One common set of monitor-days** for all three comparisons and for `live.model.mae`: the
+     monitor-days where the TCN, persistence (from the record), CAMS (all 24 hours) and the
+     frozen climatology table all have a value, as on the page (D-097; `track`'s rule, its one
+     home). So each printed baseline MAE minus the model's MAE is the gap exactly.
+  3. **The model's days** run from its first record (the first whose `method` is the headline
+     model) to the as-of date. A day issued by anything else (a fallback to persistence) is left
+     out of every live number and named, with a count, in the snapshot's report. A day without
+     a record is an empty calendar day (D-078). A record without a score refuses the snapshot,
+     naming the day: a later run's lookback scores it, then the snapshot runs. `days_scored`
+     counts the model's days with at least one common monitor-day, the days its MAE rests on.
+  4. **The launch period** is every persistence day before the model's first day (2026-11-20
+     to 12-09), its MAE pooled over every monitor-day its scores hold, as chart 3's daily MAE.
+     Nothing is compared there, so no common set and no interval. A launch record without a
+     score refuses the snapshot, as in 3.
+  5. **The write path:** the snapshot writes its report under `data/reports/live/`, and
+     `results.build` fills `live` from it when present (nulls otherwise), its sha256 in
+     `sources`. After the test read, a live-only write replaces just `live` and that checksum
+     in the `results.json` on disk, and refuses unless every other key is identical to the file
+     on disk: it can copy a test value through but never create one. A property test proves it.
+     The interval and verdict are D-045's, on 2026 dates, so no key (D-091).
+- **Why:** D-044's end of the window with every day it holds; the snapshot runs once, so a score
+  a day late must stop it, not shorten it. One set of rows makes the printed numbers subtract
+  to the gap and matches the page a reader clicks through to; the live CAMS save has no gaps,
+  so the test year's separate CAMS rows aren't needed. The launch period has no rival to
+  compare with, so its own rows lose nothing. The live-only write keeps the test read on 12-23
+  without widening who may create a test value.
+- **Alternatives (offered, not chosen):** as of 12-20 after the 12-22 run (11 days) or 12-22
+  after the 12-24 run (13); T27's row sets, or the common set with the model's MAE on all rows;
+  a missing score as an empty day, or a fallback day ending the window; the launch period on
+  the common set (14 days) or without an MAE; holding the test read until after the snapshot,
+  or a separate `results/live.json`.
+- **Page:** `docs/live.md`, and the bottom line's live figures.
+- **Status:** Active. 2026-12-16. Refines D-044 (the snapshot's date, rows and days), D-091
+  (the live-only write) and applies D-097's common set and D-078's empty days.
 
 ---
 

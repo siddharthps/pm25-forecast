@@ -10,9 +10,11 @@ shows up as a changed checksum. The design counts come from the code that define
 `headline.model` and `headline.reason` are D-010's choice, made by `training.selection.select`
 from each variant's own CV folds (T23, D-081). The test-period values (the rest of `headline`, and
 `test_vs`) are written only by T27's single test read (D-008) and the live keys by T29's snapshot
-(D-044); here they are always null. A schema refuses any key
+(D-044). The live keys come from the snapshot's report (`live/snapshot.json`, D-114) when it
+exists, else they are null; the test-period ones are always null here. A schema refuses any key
 not planned, and any planned key missing, and `write` refuses a filled test-period key without
-T27's key (D-091).
+T27's key (D-091). After the test read, `write_live` puts the live keys into the file on disk and
+refuses any other change, so it copies the test values through and never creates one (D-114).
 
 Chart 1 (D-044) is written beside it, in full precision, as two panels: the variants with
 persistence and climatology on the main CV rows, and the variants again with both baselines
@@ -48,14 +50,18 @@ from airwatch.training.split import VALIDATION_YEARS
 
 __all__ = [
     "DECIMALS",
+    "LIVE_REPORT",
     "REPORTS",
     "RESULTS_DIR",
     "Built",
     "build",
     "check",
+    "live_section",
     "main",
     "schema",
+    "with_live",
     "write",
+    "write_live",
 ]
 
 log = logging.getLogger(__name__)
@@ -65,6 +71,9 @@ RESULTS_DIR = Path("results")
 DECIMALS = 2
 VALIDATION_SOURCES = ("aqs", "airnow")
 FORECASTERS = ("persistence", "climatology", "cams")
+LIVE_REPORT = "live/snapshot.json"
+PERIOD_KEYS = ("first_day", "days_scored")
+GAP_KEYS = ("mae", "gap", "ci_low", "ci_high")
 
 
 @dataclass(frozen=True)
@@ -119,10 +128,41 @@ def _nulls() -> dict[str, None]:
     return {"mae": None, "gap": None, "ci_low": None, "ci_high": None, "verdict": None}
 
 
+def _period(period: dict[str, Any]) -> dict[str, Any]:
+    return {**{k: period[k] for k in PERIOD_KEYS}, "mae": _shown(period["mae"])}
+
+
+def live_section(report: dict[str, Any]) -> dict[str, Any]:
+    """`results.json`'s live keys from the snapshot's report, rounded for the page."""
+    return {
+        "as_of": report["as_of"],
+        "model": _period(report["model"]),
+        "model_vs": {
+            name: {
+                **{k: _shown(report["model_vs"][name][k]) for k in GAP_KEYS},
+                "verdict": report["model_vs"][name]["verdict"],
+            }
+            for name in FORECASTERS
+        },
+        "launch_period": _period(report["launch_period"]),
+    }
+
+
+def _pending_live() -> dict[str, Any]:
+    return {
+        "as_of": None,
+        "model": {"first_day": None, "days_scored": None, "mae": None},
+        "model_vs": {name: _nulls() for name in FORECASTERS},
+        "launch_period": {"first_day": None, "days_scored": None, "mae": None},
+    }
+
+
 def build(root: Path = REPORTS) -> Built:
     """Read the reports under `root`; refuse a missing or stale one, naming it."""
     reader = _Reader(root)
     cv_years = list(VALIDATION_YEARS)
+    has_live = (root / LIVE_REPORT).is_file()
+    live = live_section(reader.read(LIVE_REPORT)) if has_live else _pending_live()
 
     baselines = reader.read("cv/baselines.json")
     _require_years("cv/baselines.json", baselines["main"]["folds"], cv_years)
@@ -206,12 +246,7 @@ def build(root: Path = REPORTS) -> Built:
             }
             for source, report in validation.items()
         },
-        "live": {
-            "as_of": None,
-            "model": {"first_day": None, "days_scored": None, "mae": None},
-            "model_vs": {name: _nulls() for name in FORECASTERS},
-            "launch_period": {"first_day": None, "days_scored": None, "mae": None},
-        },
+        "live": live,
         "sources": dict(sorted(reader.sources.items())),
     }
     chart = {
@@ -283,6 +318,40 @@ def write(built: Built, out_dir: Path = RESULTS_DIR, *, key: TestRead | None = N
     for path, data in zip(paths, (built.results, built.chart), strict=True):
         path.write_bytes(_text(data))
     return paths
+
+
+def with_live(results: dict[str, Any], root: Path = REPORTS) -> dict[str, Any]:
+    """A copy of `results` with the live keys from the snapshot's report and its sha256."""
+    reader = _Reader(root)
+    live = live_section(reader.read(LIVE_REPORT))
+    sources = dict(sorted({**results["sources"], **reader.sources}.items()))
+    return {**results, "live": live, "sources": sources}
+
+
+def _outside_live(results: dict[str, Any]) -> dict[str, Any]:
+    out = {k: v for k, v in results.items() if k != "live"}
+    if isinstance(out.get("sources"), dict):
+        out["sources"] = {k: v for k, v in out["sources"].items() if k != LIVE_REPORT}
+    return out
+
+
+def write_live(results: dict[str, Any], out_dir: Path = RESULTS_DIR) -> Path:
+    """Write `results` over `out_dir/results.json` if it changes only the live keys (D-114)."""
+    path = out_dir / "results.json"
+    if not path.is_file():
+        raise ReportableError("results.json missing: run the results first")
+    disk = _outside_live(json.loads(path.read_bytes()))
+    new = _outside_live(results)
+    changed = sorted(
+        k for k in disk.keys() | new.keys() if k not in disk or k not in new or disk[k] != new[k]
+    )
+    if changed:
+        raise ReportableError(
+            f"results.json: the live write would change {', '.join(changed)} (D-114)"
+        )
+    check(results)
+    path.write_bytes(_text(results))
+    return path
 
 
 def main() -> int:

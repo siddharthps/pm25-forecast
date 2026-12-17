@@ -310,7 +310,7 @@ def test_write_refuses_a_file_off_the_schema_and_writes_nothing(tmp_path: Path) 
     built = results.build(make_reports(tmp_path / "reports"))
     built.results["live"]["as_of"] = "2026-12-30"
     out = tmp_path / "out"
-    with pytest.raises(ReportableError, match=r"^results\.json schema: refused at live/as_of$"):
+    with pytest.raises(ReportableError, match=r"^results\.json schema: refused at live$"):
         results.write(built, out)
     assert not out.exists()
 

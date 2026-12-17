@@ -7739,7 +7739,7 @@ numbers.
 
 1. **#34's PR** (Refs #34) at the owner's go; boxes 2 and 3 can be ticked on its merge, box 4
    once live cites D-042 and D-044 after the snapshot.
-2. **A proposed issue (owner to decide):** `results.json` design keys the pages need but can't
+2. **#376 (created at the owner's go):** `results.json` design keys the pages need but can't
    print: the label's hour threshold, the feature count, the grids' sizes, the retrain rule's
    window and run, the monitor count, the test year's unlabelled site-days (D-106), the CAMS
    as-issued gap (D-052) and the cost cap (SPEC criterion 7).

@@ -2,10 +2,13 @@
 
 `results.json` is the one source of every number in `docs/` (D-043). This module fills its
 development-period values from the reports each step saved under `data/reports/` (gitignored):
-the CV MAE of every variant and baseline, the two skew gaps and B's figure, and the newest
-validation report per source. Each value is rounded to two decimals for the page (STYLE.md), and
-`sources` records each report's sha256, so a number traces to an exact file and a rebuilt report
-shows up as a changed checksum. The design counts come from the code that defines them.
+the CV MAE of every variant and baseline, the two skew gaps and B's figure, the newest
+validation report per source, and the newest full CAMS check (D-052: as-issued against stitched
+CAMS over live days, never the test year; its 2-day timing runs are never read). Each value is
+rounded to two decimals for the page (STYLE.md), and `sources` records each report's sha256,
+so a number traces to an exact file and a rebuilt report shows up as a changed checksum. The
+design counts come from the code that defines or enforces them (#376): the valid day's hours,
+the features, the monitors, each grid, the retrain rule.
 
 `headline.model` and `headline.reason` are D-010's choice, made by `training.selection.select`
 from each variant's own CV folds (T23, D-081). The test-period values (the rest of `headline`, and
@@ -42,11 +45,17 @@ from airwatch.errors import ReportableError
 from airwatch.evaluation import charts
 from airwatch.evaluation.bootstrap import BLOCK_DAYS, LEVEL, RESAMPLES
 from airwatch.evaluation.guard import TestRead, filled_test_keys, require_key
+from airwatch.features.build import FEATURE_COLUMNS
 from airwatch.logutil import configure
+from airwatch.monitoring.retrain import STREAK_DAYS, WINDOW_DAYS
+from airwatch.observations.aqs import MIN_HOURS
+from airwatch.observations.sites import TRAINING_SITES
+from airwatch.training import tuning
 from airwatch.training.baselines import MAIN, WITH_CAMS
 from airwatch.training.run_models import MODELS
 from airwatch.training.selection import select
 from airwatch.training.split import VALIDATION_YEARS
+from airwatch.weather.cams_gap import FIRST_TARGET
 
 __all__ = [
     "DECIMALS",
@@ -56,6 +65,7 @@ __all__ = [
     "Built",
     "build",
     "check",
+    "design",
     "live_section",
     "main",
     "schema",
@@ -74,6 +84,15 @@ FORECASTERS = ("persistence", "climatology", "cams")
 LIVE_REPORT = "live/snapshot.json"
 PERIOD_KEYS = ("first_day", "days_scored")
 GAP_KEYS = ("mae", "gap", "ci_low", "ci_high")
+CAMS_GAP_REPORTS = "cams_gap/cams-gap-????-??-??.json"
+GRIDS = {
+    "ridge": tuning.RIDGE_GRID,
+    "forest": tuning.FOREST_GRID,
+    "xgboost": tuning.XGB_GRID,
+    "lightgbm": tuning.LGBM_GRID,
+    "lstm": tuning.LSTM_GRID,
+    "tcn": tuning.TCN_GRID,
+}
 
 
 @dataclass(frozen=True)
@@ -110,6 +129,40 @@ class _Reader:
         if not found:
             raise ReportableError(f"report missing: {pattern}")
         return self.read(found[-1])
+
+
+def design() -> dict[str, Any]:
+    """The design counts, each from the code that defines or enforces it (D-080)."""
+    return {
+        "variants": len(MODELS),
+        "baselines": len(WITH_CAMS),
+        "cv_folds": len(VALIDATION_YEARS),
+        "ci_level": round(LEVEL * 100),
+        "bootstrap_block_days": BLOCK_DAYS,
+        "bootstrap_resamples": RESAMPLES,
+        "valid_day_min_hours": MIN_HOURS,
+        "features": len(FEATURE_COLUMNS),
+        "monitors": len(TRAINING_SITES),
+        "grid_settings": {name: len(GRIDS[name]) for name in MODELS},
+        "retrain_window_days": WINDOW_DAYS,
+        "retrain_run_days": STREAK_DAYS,
+    }
+
+
+def _cams_check(reader: _Reader) -> dict[str, Any]:
+    """D-052's as-issued against stitched CAMS gap, from its newest full report."""
+    report = reader.newest(CAMS_GAP_REPORTS)
+    name = next(reversed(reader.sources))
+    if report["first_day"] != FIRST_TARGET.isoformat():
+        raise ReportableError(
+            f"{name} starts {report['first_day']}, not {FIRST_TARGET.isoformat()} (D-052)"
+        )
+    return {
+        "first_day": report["first_day"],
+        "last_day": report["last_day"],
+        "monitor_days": int(report["monitor_days"]),
+        "mae_gap": _shown(report["mae_difference"]),
+    }
 
 
 def _years(folds: list[dict[str, Any]]) -> list[int]:
@@ -196,17 +249,11 @@ def build(root: Path = REPORTS) -> Built:
         source: reader.newest(f"validation/validation_{source}_*.json")
         for source in VALIDATION_SOURCES
     }
+    cams_check = _cams_check(reader)
 
     out: dict[str, Any] = {
         "status": "development",
-        "design": {
-            "variants": len(MODELS),
-            "baselines": len(WITH_CAMS),
-            "cv_folds": len(cv_years),
-            "ci_level": round(LEVEL * 100),
-            "bootstrap_block_days": BLOCK_DAYS,
-            "bootstrap_resamples": RESAMPLES,
-        },
+        "design": design(),
         "cv": {
             "first_year": cv_years[0],
             "last_year": cv_years[-1],
@@ -238,6 +285,7 @@ def build(root: Path = REPORTS) -> Built:
             ),
             "airnow_vs_aqs_mae_gap": _shown(airnow["airnow_vs_aqs_mae_gap"]),
         },
+        "cams_check": cams_check,
         "validation": {
             source: {
                 "rows_in": int(report["rows_in"]),

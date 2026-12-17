@@ -6,7 +6,20 @@
     "cv_folds": 6,
     "ci_level": 95,
     "bootstrap_block_days": 7,
-    "bootstrap_resamples": 10000
+    "bootstrap_resamples": 10000,
+    "valid_day_min_hours": 18,
+    "features": 21,
+    "monitors": 10,
+    "grid_settings": {
+      "ridge": 13,
+      "forest": 20,
+      "xgboost": 27,
+      "lightgbm": 27,
+      "lstm": 9,
+      "tcn": 9
+    },
+    "retrain_window_days": 30,
+    "retrain_run_days": 14
   },
   "cv": {
     "first_year": 2019,
@@ -121,6 +134,12 @@
     "forecast_trained_vs_main_mae_gap": 0.36,
     "airnow_vs_aqs_mae_gap": 0.06
   },
+  "cams_check": {
+    "first_day": "2026-04-03",
+    "last_day": "2026-11-22",
+    "monitor_days": 2271,
+    "mae_gap": 0.55
+  },
   "validation": {
     "aqs": {
       "rows_in": 1217348,
@@ -170,6 +189,7 @@
     }
   },
   "sources": {
+    "cams_gap/cams-gap-2026-11-24.json": "2701ed3722590bd6c17a23bf48c02c026ce322de8adadbba518c3d9f5b61a416",
     "cv/baselines.json": "d73c1c6fabf1af6e7cf02d8628dbd7dbd27df8c5169241b1ded8509c21801137",
     "cv/forest.json": "a3ba9393afcf4c058d3fa31a34080150065ef279ca42ad4342cd818d76a60a4f",
     "cv/lightgbm.json": "d8b2f8be2554953bcded1f593ed37bedfbf2e1d51ab5330d276bd964a21fdc3b",
@@ -180,6 +200,6 @@
     "skew/airnow.json": "27504cab8024578328a2f5119b8ee3dc295c7865dfaeb3ac420f8671ba500b0d",
     "skew/weather.json": "b420d4009a9a4b6b581e6ef87210c20c4c9b4edd5dc77c0a74f0bb7211a09031",
     "validation/validation_airnow_20261124T163841Z.json": "2f47b39f136f21074be6f1541b852608a0db4f1a68ae43682df32934a56be827",
-    "validation/validation_aqs_20261124T163841Z.json": "e685208e0e12d9d4505345a7c1ff795aba9c51c28c10fdeb90d4ab58ef4ec17e"
+    "validation/validation_aqs_20261214T193736Z.json": "e643e92b0f80f662d7b947ff5a45708a07b948fd5c2d45697ba5366db94d2d05"
   }
 }

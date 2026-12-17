@@ -5,18 +5,27 @@ record.
 
 **Live page:** <https://siddharthps.github.io/pm25-forecast/>
 
-> Skeleton: the headings and notes below are filled in as prose after the research freeze
-> (2026-12-23). Until then, the [issues](https://github.com/siddharthps/pm25-forecast/issues)
-> hold the plan.
+> Draft: the write-up is drafted, and its test and live results fill in after the research
+> freeze (2026-12-23). The [issues](https://github.com/siddharthps/pm25-forecast/issues) hold
+> the plan.
 
 ## What it is
 
-- Every morning at 06:00 Chicago time, a scheduled job forecasts tomorrow's daily mean PM2.5 at
-  each monitor and publishes it to the live page.
-- Each forecast is recorded before it is published, and scored against the day's readings once
-  they are in.
-- The write-up (`docs/`) reports the headline model against persistence, climatology and CAMS,
-  whatever the result.
+- Every morning at 06:00 Chicago time, a scheduled job forecasts tomorrow's average level of
+  fine particles (PM2.5) at each air monitor in the Phoenix area, and publishes it to the live
+  page.
+- Each forecast is saved before it goes public, and scored against the day's readings once
+  they are in. A backup check starts the job if a morning is missed, and the job can't act
+  twice on one day.
+- The model was chosen by a rule fixed before any result, on a split by time, and is tested
+  once, at the freeze, on a year it never saw. The write-up reports it against simple
+  baselines and a physics forecast, whatever the result.
+
+## Read on
+
+The write-up starts at the [bottom line](docs/index.md): how good the forecast is, and how far
+to trust it. Its chapters cover the forecast, the data, the models, the live record, how the
+daily job runs, and its limits.
 
 ## Development
 

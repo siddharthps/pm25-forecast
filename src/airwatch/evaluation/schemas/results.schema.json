@@ -3,20 +3,38 @@
   "title": "results/results.json (#79, D-043, D-080)",
   "type": "object",
   "additionalProperties": false,
-  "required": ["status", "design", "cv", "headline", "test_vs", "skew", "validation", "live", "sources"],
+  "required": ["status", "design", "cv", "headline", "test_vs", "skew", "cams_check", "validation", "live", "sources"],
   "properties": {
     "status": { "enum": ["placeholder", "development", "final"] },
     "design": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["variants", "baselines", "cv_folds", "ci_level", "bootstrap_block_days", "bootstrap_resamples"],
+      "required": ["variants", "baselines", "cv_folds", "ci_level", "bootstrap_block_days", "bootstrap_resamples", "valid_day_min_hours", "features", "monitors", "grid_settings", "retrain_window_days", "retrain_run_days"],
       "properties": {
         "variants": { "type": "integer", "minimum": 1 },
         "baselines": { "type": "integer", "minimum": 1 },
         "cv_folds": { "type": "integer", "minimum": 1 },
         "ci_level": { "type": "integer", "minimum": 1, "maximum": 99 },
         "bootstrap_block_days": { "type": "integer", "minimum": 1 },
-        "bootstrap_resamples": { "type": "integer", "minimum": 1 }
+        "bootstrap_resamples": { "type": "integer", "minimum": 1 },
+        "valid_day_min_hours": { "type": "integer", "minimum": 1, "maximum": 24 },
+        "features": { "type": "integer", "minimum": 1 },
+        "monitors": { "type": "integer", "minimum": 1 },
+        "grid_settings": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ridge", "forest", "xgboost", "lightgbm", "lstm", "tcn"],
+          "properties": {
+            "ridge": { "type": "integer", "minimum": 1 },
+            "forest": { "type": "integer", "minimum": 1 },
+            "xgboost": { "type": "integer", "minimum": 1 },
+            "lightgbm": { "type": "integer", "minimum": 1 },
+            "lstm": { "type": "integer", "minimum": 1 },
+            "tcn": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "retrain_window_days": { "type": "integer", "minimum": 1 },
+        "retrain_run_days": { "type": "integer", "minimum": 1 }
       }
     },
     "cv": {
@@ -104,6 +122,17 @@
         "airnow_vs_aqs_mae_gap": { "type": "number" }
       }
     },
+    "cams_check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["first_day", "last_day", "monitor_days", "mae_gap"],
+      "properties": {
+        "first_day": { "$ref": "#/$defs/live_day" },
+        "last_day": { "$ref": "#/$defs/live_day" },
+        "monitor_days": { "type": "integer", "minimum": 1 },
+        "mae_gap": { "type": "number" }
+      }
+    },
     "validation": {
       "type": "object",
       "additionalProperties": false,
@@ -143,12 +172,13 @@
       "type": "object",
       "additionalProperties": false,
       "patternProperties": {
-        "^(cv|skew|validation|live)/[A-Za-z0-9_.-]+\\.json$": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+        "^(cv|skew|validation|cams_gap|live)/[A-Za-z0-9_.-]+\\.json$": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
       }
     }
   },
   "$defs": {
     "year": { "type": "integer", "minimum": 2009, "maximum": 2024 },
+    "live_day": { "type": "string", "pattern": "^2026-(0[4-9]|1[0-2])-[0-3][0-9]$" },
     "mae": {
       "type": "object",
       "additionalProperties": false,

@@ -15,11 +15,17 @@ from pathlib import Path
 from typing import Any
 
 import jsonschema
+import pandas as pd
 import pytest
 
 from airwatch.errors import ReportableError
 from airwatch.evaluation import results
 from airwatch.evaluation.bootstrap import BLOCK_DAYS, RESAMPLES
+from airwatch.features.build import FEATURE_COLUMNS
+from airwatch.monitoring.retrain import STREAK_DAYS, WINDOW_DAYS
+from airwatch.observations.aqs import MIN_HOURS
+from airwatch.observations.sites import TRAINING_SITES
+from airwatch.training import tuning
 from airwatch.training.run_models import MODELS
 from airwatch.training.selection import SIMPLICITY
 
@@ -108,7 +114,22 @@ def make_reports(
             report = {"source": source, "rows_in": rows_in, "rows_kept": rows_in - 7}
             path = validation / f"validation_{source}_{stamp}.json"
             path.write_text(json.dumps(report), encoding="utf-8")
+    cams_gap = root / "cams_gap"
+    cams_gap.mkdir()
+    (cams_gap / "cams-gap-2026-11-24.json").write_text(json.dumps(CAMS_GAP), encoding="utf-8")
+    timing = {**CAMS_GAP, "last_day": "2026-04-04", "monitor_days": 19, "mae_difference": 9.9}
+    (cams_gap / "cams-gap-2026-11-24-first2.json").write_text(json.dumps(timing), encoding="utf-8")
     return root
+
+
+CAMS_GAP = {
+    "monitor_days": 2271,
+    "first_day": "2026-04-03",
+    "last_day": "2026-11-22",
+    "mae_as_issued": 6.159,
+    "mae_stitched": 5.607,
+    "mae_difference": 0.5521,
+}
 
 
 def _sha(path: Path) -> str:
@@ -118,6 +139,7 @@ def _sha(path: Path) -> str:
 def expected(root: Path) -> dict[str, Any]:
     nulls = {"mae": None, "gap": None, "ci_low": None, "ci_high": None, "verdict": None}
     files = [
+        "cams_gap/cams-gap-2026-11-24.json",
         "cv/baselines.json",
         *(f"cv/{name}.json" for name in MODELS),
         "skew/airnow.json",
@@ -134,6 +156,25 @@ def expected(root: Path) -> dict[str, Any]:
             "ci_level": 95,
             "bootstrap_block_days": 7,
             "bootstrap_resamples": 10000,
+            "valid_day_min_hours": 18,
+            "features": 21,
+            "monitors": 10,
+            "grid_settings": {
+                "ridge": 13,
+                "forest": 20,
+                "xgboost": 27,
+                "lightgbm": 27,
+                "lstm": 9,
+                "tcn": 9,
+            },
+            "retrain_window_days": 30,
+            "retrain_run_days": 14,
+        },
+        "cams_check": {
+            "first_day": "2026-04-03",
+            "last_day": "2026-11-22",
+            "monitor_days": 2271,
+            "mae_gap": 0.55,
         },
         "cv": {
             "first_year": 2019,
@@ -208,6 +249,72 @@ def test_the_design_counts_come_from_the_code(tmp_path: Path) -> None:
     assert design["variants"] == len(MODELS)
     assert design["bootstrap_block_days"] == BLOCK_DAYS
     assert design["bootstrap_resamples"] == RESAMPLES
+    assert design["valid_day_min_hours"] == MIN_HOURS
+    assert design["features"] == len(FEATURE_COLUMNS)
+    assert design["monitors"] == len(TRAINING_SITES)
+    assert design["retrain_window_days"] == WINDOW_DAYS
+    assert design["retrain_run_days"] == STREAK_DAYS
+    assert list(design["grid_settings"]) == list(MODELS)
+    assert design == results.design()
+
+
+def test_each_grid_size_is_the_grid_its_tuner_searches() -> None:
+    """The four tuners that need no table, built for real; the torch two by their constants."""
+    sizes = results.design()["grid_settings"]
+    for name in ("ridge", "forest", "xgboost", "lightgbm"):
+        assert sizes[name] == len(MODELS[name](pd.DataFrame()).grid)
+    assert (sizes["lstm"], sizes["tcn"]) == (len(tuning.LSTM_GRID), len(tuning.TCN_GRID))
+
+
+def test_the_committed_design_keys_match_the_code() -> None:
+    """A changed constant leaves the committed file stale until the writer is rerun."""
+    committed = json.loads(Path("results/results.json").read_bytes())
+    assert committed["design"] == results.design()
+
+
+def test_the_cams_check_is_the_newest_full_report_and_never_a_timing_run(tmp_path: Path) -> None:
+    root = make_reports(tmp_path / "reports")
+    newer = {**CAMS_GAP, "last_day": "2026-12-01", "monitor_days": 2400, "mae_difference": -0.004}
+    (root / "cams_gap" / "cams-gap-2026-12-03.json").write_text(json.dumps(newer), encoding="utf-8")
+    (root / "cams_gap" / "cams-gap-2026-12-05-first2.json").write_text(
+        json.dumps({**CAMS_GAP, "mae_difference": 9.9}), encoding="utf-8"
+    )
+    built = results.build(root)
+    assert built.results["cams_check"] == {
+        "first_day": "2026-04-03",
+        "last_day": "2026-12-01",
+        "monitor_days": 2400,
+        "mae_gap": 0.0,
+    }
+    assert [k for k in built.results["sources"] if k.startswith("cams_gap/")] == [
+        "cams_gap/cams-gap-2026-12-03.json"
+    ]
+
+
+def test_a_missing_cams_check_is_refused_by_name_even_beside_a_timing_run(tmp_path: Path) -> None:
+    root = make_reports(tmp_path / "reports")
+    (root / "cams_gap" / "cams-gap-2026-11-24.json").unlink()
+    message = r"^report missing: cams_gap/cams-gap-\?\?\?\?-\?\?-\?\?\.json$"
+    with pytest.raises(ReportableError, match=message):
+        results.build(root)
+
+
+@pytest.mark.parametrize(
+    ("change", "why"),
+    [
+        ({"first_day": "2026-04-04"}, "starts 2026-04-04, not 2026-04-03"),
+        ({"first_day": None, "mae_difference": None}, "starts None, not 2026-04-03"),
+    ],
+)
+def test_a_cams_check_not_from_the_first_as_issued_day_is_refused(
+    tmp_path: Path, change: dict[str, Any], why: str
+) -> None:
+    root = make_reports(tmp_path / "reports")
+    path = root / "cams_gap" / "cams-gap-2026-11-24.json"
+    path.write_text(json.dumps({**CAMS_GAP, **change}), encoding="utf-8")
+    message = rf"^cams_gap/cams-gap-2026-11-24\.json {why} \(D-052\)$"
+    with pytest.raises(ReportableError, match=message):
+        results.build(root)
 
 
 def test_chart_one_keeps_full_precision_in_two_panels_and_no_test_point(tmp_path: Path) -> None:

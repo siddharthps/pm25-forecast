@@ -10,7 +10,7 @@
 data was fetched. Chicago, Salt Lake City, Los Angeles and Phoenix were scored on
 coverage alone, never on a model result: enough monitors in both EPA sources, enough years
 of hourly history, enough complete days and enough bad-air days.
-Only Phoenix passed every rule.
+Only Phoenix passed every rule, with {{ results.design.monitors }} qualifying monitors.
 
 **PM2.5 for training: EPA's Air Quality System (AQS).** AQS holds the checked, final record,
 back to 2009. Labels are built from its *hourly* data, not its daily summaries, with
@@ -43,8 +43,12 @@ fresher, so the test errs against the model.
 hour comes from the first half-day of some run, so on paper CAMS forecasts less than half a
 day ahead. A real CAMS forecast for D+1 at 06:00 looks more than a day ahead. No as-issued
 CAMS forecast from 2025 survives, so the test's CAMS bar is the stitched history, stronger
-than CAMS was live. Each morning now, the daily job saves CAMS's forecast as issued,
-beside the forecast record, so the live comparison is fair.
+than CAMS was live. On live days from {{ results.cams_check.first_day }} to
+{{ results.cams_check.last_day }}, over {{ results.cams_check.monitor_days }} monitor-days
+scored against AirNow, the as-issued forecast's MAE minus the stitched history's was
+{{ results.cams_check.mae_gap }} µg/m³; CAMS's score is never adjusted by it. Each morning
+now, the daily job saves CAMS's forecast as issued, beside the forecast record, so the live
+comparison is fair.
 
 ## How we know
 
@@ -90,7 +94,7 @@ January, so the first windows hold forecast days, as live ones do.
   Live scores read a day once its files stop changing, so the figure fits them; the
   forecast's own inputs, read earlier, may differ more.
 - **Site-days without a label in 2025.** From 2025-12-22, Durango Complex's hours
-  were filed under a temporary second site ID, and South Phoenix's record stops in late 2025,
+  were filed under a temporary second site ID, and South Phoenix has no label from 2025-11-20,
   an outage. The test scores a site-day only where the site's own ID has a label, as
   cross-validation does: those days are counted, not scored or borrowed.
 - **History depth.** Phoenix's hourly instruments began reporting between 2010 and 2012, so

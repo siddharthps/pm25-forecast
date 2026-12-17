@@ -36,8 +36,10 @@ just before it, refitted on all development rows, with no 2025 row read. A point
 **Monitoring.** Scores update the public track record daily. A weekly run of its own
 compares recent inputs with the training data using Evidently, with thresholds set once from
 2009–2024; the full report stays private and a verdict goes public. The
-retrain rule compares the model's rolling MAE with persistence's on the days the model issued.
-A flag never fails the forecast; retraining stays a decision a person makes.
+retrain rule compares the model's rolling MAE with persistence's on the days the model issued,
+over the last {{ results.design.retrain_window_days }} days, and raises a flag once the model
+is worse on {{ results.design.retrain_run_days }} compared days in a row. A flag never fails
+the forecast; retraining stays a decision a person makes.
 
 **The public page.** A static page on GitHub Pages reads the public JSON. Its
 AQI follows EPA's technical document, with the area's value at its highest monitor. AirNow

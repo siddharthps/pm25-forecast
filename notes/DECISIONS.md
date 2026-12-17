@@ -1898,6 +1898,8 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   - Both runs, one as a sensitivity: more to build and explain, for a descriptive figure.
   - CAMS scored only on the live record: D-009 is Frozen and lists CAMS on the test.
 - **Status:** Active. Owner's choice, 2026-11-24. The live save: D-053.
+  *Applied 2026-12-16 (#376, D-119):* the gap reaches the data and limits pages through
+  `results.json`'s `cams_check`, from the newest full report.
 
 ---
 
@@ -2980,6 +2982,8 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   T27's key, so widening the schema at T27 opens it to T27 alone.
   *Refined 2026-12-16 (D-112):* `test_vs` and the headline's test keys take numbers, all or
   nothing per comparison; `live` stays null until T29.
+  *Refined 2026-12-16 (#376, D-119):* six more design keys from the code, and `cams_check`
+  from D-052's report; a test fails while the committed design keys disagree with the code.
 
 ---
 
@@ -4200,6 +4204,8 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   (D-008): only label counts and dates.
 - **Status:** Active. Owner's choice, 2026-12-14. Refines D-054 (a new reference rule) and
   explains D-104's Durango row. Applies D-008 (Frozen) unchanged: T27 scores labelled days.
+  *2026-12-16 (#376, D-119):* the pages name the gaps by their dates, not their counts; no
+  count reaches `results.json`.
 
 ---
 
@@ -4670,6 +4676,55 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 - **Page:** process only (`notes/STYLE.md`, `notes/OUTLINE.md`).
 - **Status:** Active. 2026-12-16. Refines D-117 (point 4) and the style sheet's rule from D-022
   that a page cites a decision by its ID.
+
+---
+
+## D-119 · 2026-12-16 · The pages' design figures from code, D-052's CAMS check, two left in words (#376)
+
+- **Facts (2026-12-16 22:18 CST, 04:18 UTC 12-17; read only, nothing on 2025):**
+  - Six figures the pages phrased around each have a constant that defines or enforces them:
+    the valid day's hours (`observations.aqs.MIN_HOURS`, the labels' and the features' rule),
+    the features (`features.build.FEATURE_COLUMNS`), the monitors
+    (`observations.sites.TRAINING_SITES`), each family's grid (`training.tuning`'s six grids,
+    the ones the tuners search), and the retrain rule's window and run
+    (`monitoring.retrain.WINDOW_DAYS`, `STREAK_DAYS`).
+  - D-052's gap is in `data/reports/cams_gap/cams-gap-2026-11-24.json`: live target days
+    2026-04-03 to 2026-11-22, scored against AirNow. It reads nothing from 2025; no as-issued
+    CAMS forecast from 2025 exists.
+  - D-106's count of unlabelled 2025 site-days has no file: it came from a scratch script on
+    the stored 2025 labels (journal, 2026-12-14). A recount reads 2025, which D-112's loaders
+    refuse without T27's key. T27's read counts them (`scored.unlabelled`) but writes the count
+    to no output.
+  - Of SPEC's criterion 7, only the Prefect cap has a constant that enforces it
+    (`watchdog.handler.ALERT_MINUTES`); the AWS cap is prose only.
+- **Decision:**
+  1. **Six design keys from the code** (the agent's, applying D-080's rule; no option asked):
+     `design.valid_day_min_hours`, `features`, `monitors`, `grid_settings.<model>`,
+     `retrain_window_days`, `retrain_run_days`, built by `results.design()`. A core test fails
+     while the committed `results.json` disagrees with the code, so a changed constant can't
+     leave the page stale.
+  2. **`cams_check`** (the agent's, applying D-052): `first_day`, `last_day`, `monitor_days` and
+     `mae_gap` (as issued minus stitched, two decimals) from the newest full report
+     (`cams-gap-YYYY-MM-DD.json`; a 2-day timing run, `…-first2.json`, is never read), refused
+     unless it starts on the first as-issued target day (`cams_gap.FIRST_TARGET`). Its sha256 is
+     in `sources`.
+  3. **D-106's count: no key** (owner's choice, the recommended option). The pages name both
+     gaps by their dates (Durango from 2025-12-22, South Phoenix from 2025-11-20), not their
+     counts; T27's code is unchanged.
+  4. **The cost caps: no keys, both in words** (owner's choice, against the recommended Prefect
+     key from `ALERT_MINUTES` with the AWS cap left in words).
+- **Why:** a figure read from the constant that enforces it can't drift from what runs.
+  D-052 asked the write-up to give the gap. A count from 2025 would come from a 2025 read or
+  be typed, and both are ruled out. Changing the single read's outputs a week before it runs,
+  after its proof, would add risk for one count.
+- **Alternatives (offered, not chosen):** for D-106, a test-period key filled by T27's read;
+  for the caps, the Prefect key with the AWS cap in words and an issue to codify the alarm, or
+  a shared `costs` module holding both (it would change the watchdog's zip). Not offered:
+  recounting 2025 now, or copying the D-entry's counts into a file.
+- **Page:** data, forecast, models, how it runs, limits.
+- **Status:** Active. 2026-12-16. Refines D-080 (more design keys, a new section) and applies
+  D-052 (the gap on the pages). Differs from D-106 in one detail: its gaps are named by
+  dates, not counts. D-008 and D-009 (**Frozen**) are unchanged.
 
 ---
 

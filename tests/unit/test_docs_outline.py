@@ -22,7 +22,6 @@ RANGE = re.compile(r"D-(\d{3}) to D-(\d{3})")
 DECISION_ID = re.compile(r"D-\d{3}")
 
 NOT_YET_CITED: dict[str, set[str]] = {
-    "docs/forecast.md": {"D-045"},
     "docs/data.md": {
         "D-004", "D-006", "D-030", "D-031", "D-032", "D-033", "D-034", "D-051", "D-052",
         "D-053", "D-054", "D-064", "D-077", "D-106", "D-112",

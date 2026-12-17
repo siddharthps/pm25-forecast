@@ -7680,7 +7680,7 @@ numbers.
    once (DEVELOPMENT.md); a record without a score refuses, so rerun after a later run scores
    it. Then its results PR; #79's live boxes and #35.
 
-## 2026-12-16 late: T28's drafts (#34), v1 on one page (D-116, D-117) (CST, 21:12 to 21:45)
+## 2026-12-16 late: T28's drafts (#34), v1 on one page, no IDs (D-116 to D-118) (CST, 21:12 to 22:00)
 
 - **Start:** clock checked 21:12 CST (03:12 UTC 12-17), Wed 12-16; the freeze is Wed 12-23
   (D-014). Nothing was run on 2025, and no file that could hold a test result was opened:
@@ -7711,6 +7711,11 @@ numbers.
   the forecast, v1, the data, the models page's CV parts, how it runs, the limits, the README.
   Only live's two pairs stay xfail. Core suite 2,841 passed; every pre-commit hook passed on all
   files; CI run 49969945184's docs job: lychee 408 links, 0 errors.
+- **D-118 (owner's ask mid-session; the phrase map the recommended option):** no decision ID
+  on any page or the README, since a reader can't look one up; the 72 bracketed IDs were
+  removed and each sentence kept. The outline test now checks a phrase per page and
+  decision and fails any page holding an ID; two planted mistakes were caught. Dated notes
+  on D-022 and D-117. Suite 2,850 passed; CI run 49971234631 on `544a7d2`.
 
 ### Traps
 

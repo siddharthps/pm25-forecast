@@ -63,13 +63,13 @@ other variants keep their CV scores alone, so the test can't become a second sel
 
 ## How we know
 
-**What every model sees.** One row per monitor and issue day, for the target D+1:
-the monitor's PM2.5 history (recent daily means, a week's mean, the last day's highest hour
-and its hour count), the weather over D+1, the calendar of D+1 (the season as a sine and
-cosine, the day of the week, a fireworks-day flag) and the monitor's ID. Weather enters as
-wind's east-west and north-south parts, never its angle. In test and live rows, nothing was
-published at or after the issue time; training rows carry the reanalysis weather of D+1 in
-place of its forecast, a skew measured below.
+**What every model sees.** One row per monitor and issue day, for the target D+1, with
+{{ results.design.features }} features: the monitor's PM2.5 history (recent daily means, a
+week's mean, the last day's highest hour and its hour count), the weather over D+1, the
+calendar of D+1 (the season as a sine and cosine, the day of the week, a fireworks-day flag)
+and the monitor's ID. Weather enters as wind's east-west and north-south parts, never its
+angle. In test and live rows, nothing was published at or after the issue time; training
+rows carry the reanalysis weather of D+1 in place of its forecast, a skew measured below.
 
 **The exam rows.** A monitor-day counts when its label is valid and its persistence
 forecast exists, so every forecaster faces the same days. Climatology inside CV comes from
@@ -81,16 +81,21 @@ years just before it, each trained on everything earlier. The best setting is re
 all years before the validation year and scored on it. The validation year's own rows never
 help choose its setting; on an exact tie, the more regularised setting wins.
 
-- **Ridge and the random forest:** Ridge's penalty over a log grid; the forest's leaf
-  size and features per split, with its number of trees fixed.
+- **Ridge and the random forest:** Ridge's penalty over a log grid of
+  {{ results.design.grid_settings.ridge }} values; the forest's leaf size and features per
+  split, {{ results.design.grid_settings.forest }} settings, with its number of trees fixed.
 - **XGBoost and LightGBM:** matched grids of tree size, minimum rows per leaf and
-  number of trees, at a fixed learning rate, with no row sampling and the monitor as a code.
+  number of trees ({{ results.design.grid_settings.xgboost }} settings for XGBoost,
+  {{ results.design.grid_settings.lightgbm }} for LightGBM), at a fixed learning rate, with no
+  row sampling and the monitor as a code.
 - **The LSTM:** each monitor's last days of inputs as a window, never a later day;
-  the window's length (a week to a month) and the hidden size are tuned; the latest training
+  the window's length (a week to a month) and the hidden size are tuned,
+  {{ results.design.grid_settings.lstm }} settings; the latest training
   year decides when to stop, then a fresh model is refitted on all of it.
 - **The TCN:** the same windows and training as the LSTM; only the network differs.
   Each block is a causal dilated filter, which at a given day reads only that day and earlier
-  ones, so no forecast can see its own future. Window length and width are tuned.
+  ones, so no forecast can see its own future. Window length and width are tuned,
+  {{ results.design.grid_settings.tcn }} settings.
 
 **The rule, in full.** The leader has the lowest mean CV MAE. A
 strictly simpler model ties it if their year-by-year difference averages within one paired

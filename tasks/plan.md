@@ -200,6 +200,9 @@ freeze, against D-014 and both issues.)
 (Corrected 2026-12-16, owner's choice: the drill moved just after T29's window, to the
 Wed 12-23 run. The 14 records run 12-10 to 12-23, the last written by the 12-22 run, so a failed
 drill then costs nothing and the 14 days hold no manual act.)
+(Corrected 2026-12-16, D-114: day T is scored by the run on T+2, so the snapshot, as of 12-23,
+is built once after the Fri 12-25 run scores that day, at the owner's go; its builder merged
+in #370.)
 
 - [ ] T27: Final test, read once (guarded) → `results.json`
   (labels, D-106: a site-day is scored only where its own AQS ID has a label, as in CV; 140 of
@@ -235,7 +238,7 @@ The skill's shared `definition-of-done.md` wasn't installed, so this is ours, fr
 | 2026-11-18 → 11-25 | about 20 h | Phase 0 (about 2 h, owner) + Phases 1–2 (review and decisions; agent-heavy) |
 | 11-26 → 12-16 | about 30 h | Phase 3 |
 | 12-17 → 12-23 | about 10 h, shared with the next row | Phase 4's preparation: T27's code built and proved (merged #367), the live snapshot's builder (#366) before the 12-22 run, T28's prose drafted; T29's drill on the 12-23 run |
-| From 12-23 (freeze) | as needed | T27's single test read at the owner's go, then T28 finished; T29 runs on the calendar (14 days of evidence, the cost check after the month ends), then T30 |
+| From 12-23 (freeze) | as needed | T27's single test read at the owner's go, then T28 finished; the live snapshot after the 12-25 run (D-114); T29 runs on the calendar (14 days of evidence, the cost check after the month ends), then T30 |
 
 ## Risks and mitigations
 

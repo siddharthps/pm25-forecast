@@ -8,11 +8,12 @@ that can't be checked is marked *(review)*.
 | Goes in `docs/` (published) | Goes in `notes/` (working records) |
 | --- | --- |
 | What was found, with its numbers, for a reader who wasn't there | How and when it was found: the journal |
-| The method, at the level needed to trust the result | Every decision and its why: DECISIONS.md, cited as `D-0xx` |
+| The method, at the level needed to trust the result, in words | Every decision and its why: DECISIONS.md, by its `D-0xx` |
 | Limits and failures that change how far to trust a number | Traps, fixes, dead ends, tool trouble |
 
-A docs page cites a decision by its ID and doesn't restate it. One home per fact; other pages
-link to it.
+A docs page names no decision ID: a reader can't look one up. It says in words what was
+decided, at the level needed to trust the result; the why and the alternatives stay in
+DECISIONS.md (D-118). One home per fact; other pages link to it.
 
 ## Readers
 
@@ -47,6 +48,9 @@ are for a technical reader, with each term defined at first use *(review)*.
 - **Banned words:** the list lives in `styles/AirWatch/Banned.yml` (Vale, an error in CI). They
   are hype or hedges that say nothing checkable. Replace each one with what happened and its
   number.
+- **v1 lives on one page:** `docs/v1.md`, with no link, repo name or URL to the old code. The
+  README and every other page name no earlier version (`v1`, `v2`); a test allows them only
+  on that page (D-002, D-116).
 - **Absolute words** ("never", "every", "only", "always"): test each against the failure path (a
   retry, a late run, a missing day) before keeping it *(review)*.
 - When tightening, keep a sentence that qualifies a nearby claim. Cutting it can turn a hedged
@@ -81,7 +85,14 @@ are for a technical reader, with each term defined at first use *(review)*.
 
 ## When prose gets written
 
-- Skeletons (headings, bullets, charts) may come early. Chapter prose comes only once its results
-  are frozen (research freeze, 2026-12-23).
+- Skeletons (headings, bullets, charts) may come early. A section's prose comes once its results
+  are frozen: design, CV, validation and skew sections are drafted before the freeze; the test
+  result, the drill and the live record wait for theirs (D-117).
+- **Verdict-neutral until the read:** a pending result appears only as its macro. No adjective
+  and no sentence may assume its direction ("beats", "a clear gain"), so the draft is true
+  whatever the read returns *(review)*.
+- **Each page covers every decision in its "Built on" column** in OUTLINE.md, in words. The
+  test (`tests/unit/test_docs_outline.py`) holds a phrase per page and decision, and fails a
+  page that loses one or names an ID; explaining well is *(review)* (D-118).
 - Check every claim against the actual output before it goes into a title, caption or page.
   Look up every cited study; never quote research from memory *(review)*.

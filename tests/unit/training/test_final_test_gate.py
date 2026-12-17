@@ -4,12 +4,14 @@ The single test read opens only with `--test-read-2025` and on or after the free
 America/Chicago. It writes `started.json` (write-once, in the private bucket) before it hands
 out the key, so a second run, or one racing it, is refused. A run that started and never
 finished is refused too, unless one retry is asked for under a new D-entry while no output file
-holds a test value; the retry has its own write-once marker, so there is only one.
+holds a test value; the retry has its own write-once marker, so there is only one. The
+retry's entry names the retry in its heading and is dated on or after the start (D-115).
 """
 
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
@@ -22,10 +24,12 @@ from moto import mock_aws
 from airwatch.evaluation import charts
 from airwatch.evaluation.guard import TestRead
 from airwatch.storage import S3Store
+from airwatch.timeutil import to_local
 from airwatch.training import final_test
 from airwatch.training.final_test import (
     FINISHED,
     FREEZE_DAY,
+    FREEZE_TZ,
     RETRY,
     STARTED,
     Ask,
@@ -41,7 +45,10 @@ from tests.process_zone import process_zone
 BUCKET = "test-private-bucket"
 OPEN = datetime(2026, 12, 23, 15, 0, tzinfo=UTC)
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
-DECISIONS = "## D-112 · 2026-12-16 · T27\n\n## D-113 · 2026-12-24 · the retry\n"
+DECISIONS = (
+    "## D-112 · 2026-12-16 · T27\n\n"
+    "## D-113 · 2026-12-24 · Retry of the 2025 test read: the run crashed (#33)\n"
+)
 
 
 @pytest.fixture
@@ -211,6 +218,194 @@ def test_a_retry_needs_a_new_d_entry_that_exists(store: S3Store, retry: str, why
     opened(store, ask())
     with pytest.raises(GateError, match=rf"^the retry needs a new D-entry: {why} \(D-112\)$"):
         opened(store, ask(retry=retry))
+    assert marker(store, RETRY) is None
+
+
+UNRELATED = (
+    "## D-112 · 2026-12-16 · T27's single read: its gate, its scope, its inputs, a proof on 2024"
+    " (#33)\n\n"
+    "## D-113 · 2026-12-16 · The weekly lock PR waits until the test read's results are merged"
+    " (#33)\n"
+)
+NAMES = re.escape("doesn't name the retry: 'Retry of the 2025 test read' … '(#33)'")
+
+
+def test_an_entry_unrelated_to_the_retry_is_refused(store: S3Store) -> None:
+    """#369: D-113's real heading, newer than D-112 and in the file, is not a retry's entry."""
+    opened(store, ask())
+    with pytest.raises(
+        GateError, match=rf"^the retry needs a new D-entry: D-113's heading {NAMES} \(D-115\)$"
+    ):
+        open_gate(store, ask(retry="D-113"), decisions=UNRELATED, outputs_hold_test_values=False)
+    assert marker(store, RETRY) is None
+
+
+def _entry(title: str, day: str = "2026-12-24", d_id: str = "D-113") -> str:
+    return f"## D-112 · 2026-12-16 · T27\n\n## {d_id} · {day} · {title}\n"
+
+
+@pytest.mark.parametrize(
+    "title",
+    [
+        "A retry's D-entry names the retry and is dated on or after the start (#369)",
+        "Retry of the 2025 test read: the run crashed",
+        "Retry of the 2025 test read: the run crashed (#33) and more",
+        "After the crash, Retry of the 2025 test read (#33)",
+        "retry of the 2025 test read: lower case (#33)",
+        "Retry of the 2024 test read: the wrong year (#33)",
+        "Retry of the 2025 test reading (#33)",
+    ],
+)
+def test_a_heading_that_doesnt_name_the_retry_is_refused(store: S3Store, title: str) -> None:
+    opened(store, ask())
+    with pytest.raises(
+        GateError, match=rf"^the retry needs a new D-entry: D-113's heading {NAMES}"
+    ):
+        open_gate(
+            store, ask(retry="D-113"), decisions=_entry(title), outputs_hold_test_values=False
+        )
+    assert marker(store, RETRY) is None
+
+
+def test_another_entrys_retry_heading_doesnt_lend_its_name(store: S3Store) -> None:
+    """Two new entries after a crash: only the one naming the retry passes, not its neighbour."""
+    text = (
+        "## D-112 · 2026-12-16 · T27\n\n"
+        "## D-113 · 2026-12-24 · The drill's evening (#35)\n\n"
+        "## D-114 · 2026-12-24 · Retry of the 2025 test read: the run crashed (#33)\n"
+    )
+    opened(store, ask())
+    with pytest.raises(
+        GateError, match=rf"^the retry needs a new D-entry: D-113's heading {NAMES}"
+    ):
+        open_gate(store, ask(retry="D-113"), decisions=text, outputs_hold_test_values=False)
+    assert (
+        type(open_gate(store, ask(retry="D-114"), decisions=text, outputs_hold_test_values=False))
+        is TestRead
+    )
+
+
+TITLE = "Retry of the 2025 test read: the run crashed (#33)"
+
+
+@pytest.mark.parametrize(
+    ("start", "day"),
+    [
+        (datetime(2026, 12, 23, 15, 0, tzinfo=UTC), "2026-12-22"),
+        (datetime(2026, 12, 24, 3, 0, tzinfo=UTC), "2026-12-22"),
+        (datetime(2027, 7, 1, 12, 0, tzinfo=UTC), "2027-06-30"),
+        (datetime(2027, 1, 5, 6, 0, tzinfo=UTC), "2027-01-04"),
+    ],
+)
+def test_an_entry_dated_before_the_start_is_refused(
+    store: S3Store, start: datetime, day: str
+) -> None:
+    """The start's date in Chicago: 15:00 UTC on 12-23 is 09:00 CST on 12-23, so 12-22 is before."""
+    opened(store, ask(now=start))
+    there = to_local(start, FREEZE_TZ).date()
+    with pytest.raises(
+        GateError,
+        match=rf"^the retry needs a new D-entry: D-113 is dated {day}, before the read started "
+        rf"on {there} in America/Chicago \(D-115\)$",
+    ):
+        open_gate(
+            store,
+            ask(retry="D-113", now=start),
+            decisions=_entry(TITLE, day),
+            outputs_hold_test_values=False,
+        )
+    assert marker(store, RETRY) is None
+
+
+@pytest.mark.parametrize(
+    ("start", "day"),
+    [
+        (datetime(2026, 12, 23, 15, 0, tzinfo=UTC), "2026-12-23"),
+        (datetime(2026, 12, 24, 3, 0, tzinfo=UTC), "2026-12-23"),
+        (datetime(2026, 12, 24, 5, 59, tzinfo=UTC), "2026-12-23"),
+        (datetime(2027, 7, 1, 4, 30, tzinfo=UTC), "2027-06-30"),
+        (datetime(2026, 12, 23, 15, 0, tzinfo=UTC), "2026-12-30"),
+    ],
+)
+def test_an_entry_dated_on_or_after_the_start_in_chicago_is_accepted(
+    store: S3Store, start: datetime, day: str
+) -> None:
+    """21:00 CST on 12-23 is 03:00 UTC on 12-24, and 23:30 CDT on 06-30 is 04:30 UTC on 07-01:
+    an entry dated the Chicago day passes, though the UTC date is a day later."""
+    opened(store, ask(now=start))
+    key = open_gate(
+        store,
+        ask(retry="D-113", now=start),
+        decisions=_entry(TITLE, day),
+        outputs_hold_test_values=False,
+    )
+    assert type(key) is TestRead
+    assert marker(store, RETRY)["retry"] == "D-113"  # type: ignore[index]
+
+
+def test_the_start_date_reads_chicago_whatever_the_machines_zone(store: S3Store) -> None:
+    start = datetime(2026, 12, 24, 3, 0, tzinfo=UTC)
+    with process_zone("UTC"):
+        opened(store, ask(now=start))
+        key = open_gate(
+            store,
+            ask(retry="D-113", now=start),
+            decisions=_entry(TITLE, "2026-12-23"),
+            outputs_hold_test_values=False,
+        )
+    assert type(key) is TestRead
+
+
+def test_a_superseded_retry_entry_and_its_successor_both_name_the_retry(s3: Any) -> None:
+    text = (
+        "## D-112 · 2026-12-16 · T27\n\n"
+        f"## D-113 · 2026-12-24 · {TITLE}\n\n"
+        "## D-114 · 2026-12-24 · Retry of the 2025 test read: D-113 refined (#33)\n"
+    )
+    for d_id in ("D-113", "D-114"):
+        bucket = f"{BUCKET}-{d_id.lower()}"
+        s3.create_bucket(Bucket=bucket)
+        fresh = S3Store(s3, bucket)
+        opened(fresh, ask())
+        key = open_gate(fresh, ask(retry=d_id), decisions=text, outputs_hold_test_values=False)
+        assert type(key) is TestRead
+        assert marker(fresh, RETRY)["retry"] == d_id  # type: ignore[index]
+
+
+def test_a_heading_date_that_isnt_a_date_is_refused(store: S3Store) -> None:
+    opened(store, ask())
+    with pytest.raises(
+        GateError,
+        match=r"^the retry needs a new D-entry: D-113's heading date 2026-13-01 is not a real date "
+        r"\(D-115\)$",
+    ):
+        open_gate(
+            store,
+            ask(retry="D-113"),
+            decisions=_entry(TITLE, "2026-13-01"),
+            outputs_hold_test_values=False,
+        )
+    assert marker(store, RETRY) is None
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        b"not json",
+        b"[]",
+        b'{"year": 2025}',
+        b'{"at_utc": 5}',
+        b'{"at_utc": "not a time"}',
+        b'{"at_utc": "2026-12-23T15:00:00"}',
+    ],
+)
+def test_a_start_marker_that_cant_be_read_refuses_the_retry(store: S3Store, body: bytes) -> None:
+    assert store.create_if_absent(STARTED, body)
+    with pytest.raises(
+        GateError,
+        match=r"^the retry needs a new D-entry: the start marker's time can't be read \(D-115\)$",
+    ):
+        opened(store, ask(retry="D-113"))
     assert marker(store, RETRY) is None
 
 

@@ -146,7 +146,7 @@ def _run(store: S3Store, tmp_path: Path, log: Log, **changes: Any) -> Run:
     run = Run(
         store=store,
         results_dir=out,
-        decisions="## D-113 · 2026-12-24 · a retry\n",
+        decisions="## D-113 · 2026-12-24 · Retry of the 2025 test read: a crash (#33)\n",
         commit=COMMIT,
         now=lambda: OPEN,
         build=build,

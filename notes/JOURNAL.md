@@ -7765,3 +7765,50 @@ numbers.
 
   All three boxes ticked with the evidence; closing #36 is left to the owner. Links outside
   GitHub (a course submission, a CV) are the owner's to check.
+
+## 2026-12-16 late night: #376, the pages' design figures by macro (D-119) (CST, 22:18 to 22:45)
+
+- **Start:** clock checked 22:18 CST (04:18 UTC 12-17), Wed 12-16; the freeze is Wed 12-23
+  (D-014). Nothing was run on 2025 and no file that could hold a test result was opened;
+  `results.json`'s test and live keys were all null before and after.
+
+### Done
+
+- **Premise, read only:** six of #376's figures have a constant that defines or enforces them;
+  D-052's CAMS gap is a live-days report (2026-04-03 to 11-22, against AirNow); D-106's count
+  has no file outside 2025 (a scratch script made it, and T27's read counts it but writes it
+  nowhere); of the cost caps only Prefect's has an enforcing constant.
+- **Owner's choices (D-119):** D-106's count stays in words, the gaps named by their dates
+  (the recommended option); the cost caps stay in words, no keys (against the recommended
+  Prefect key).
+- **On `376-design-keys`, test first:** six `design` keys from `results.design()` and a
+  `cams_check` section; 8 new tests failed first. Six planted mistakes were caught (a feature
+  count off by one, the LSTM on Ridge's grid, a stale CAMS start, the wrong CAMS field, a
+  changed constant with the committed file left stale, a timing run read); the timing plant
+  first slipped through (below), and the test was fixed. The writer was rerun on the stored
+  reports: only the new keys changed, and the newest AQS validation report (#305's) is now
+  the one cited, with the same counts.
+- **Pages, one commit each, every check after each** (docs check, outline test, Vale,
+  markdownlint, strict build, draw, the artifact dry run and compare): models, forecast,
+  how it runs, data, limits. Core suite 2,856 passed. CI run 49976758361 on the branch:
+  lychee green in the docs job.
+- **mutmut** (D-111) on `results.py`, GitHub run 49976039069: 10 not killed, none in the new
+  code; the same functions as the 2026-12-16 evening record (`schema`, `check`, `_text`,
+  `write`, sorted in #350; `write_live`'s message separator, wording).
+
+### Traps
+
+- **A timing file sorts before its own day's full report** (`-` before `.`), so a test whose
+  timing file shares the full report's date can't show a glob that lets timing runs in.
+- **A planted edit of the same size, restored within the same second, leaves a stale `.pyc`**
+  (Python checks a cache by size and whole-second mtime): the plant script now touches the
+  file and clears the caches after each restore.
+- **The data page hit its 1,000-word cap** and "the two" tripped the number-word rule; the
+  passage was tightened, not the check.
+- **SPEC criterion 7's AWS billing alarm** is in no Terraform file and no record says it was
+  created; `how-it-runs.md` says the job runs with one. Unchecked: SSO had expired.
+
+### Next
+
+1. **#376's PR** (Refs #376 and #34) at the owner's go; the AWS alarm checked once SSO is live.
+2. **#34's PR** and the rest of the late entry's Next, unchanged.

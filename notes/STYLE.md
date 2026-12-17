@@ -47,6 +47,9 @@ are for a technical reader, with each term defined at first use *(review)*.
 - **Banned words:** the list lives in `styles/AirWatch/Banned.yml` (Vale, an error in CI). They
   are hype or hedges that say nothing checkable. Replace each one with what happened and its
   number.
+- **v1 lives on one page:** `docs/v1.md`, with no link, repo name or URL to the old code. The
+  README and every other page name no earlier version (`v1`, `v2`); a test allows them only
+  on that page (D-002, D-116).
 - **Absolute words** ("never", "every", "only", "always"): test each against the failure path (a
   retry, a late run, a missing day) before keeping it *(review)*.
 - When tightening, keep a sentence that qualifies a nearby claim. Cutting it can turn a hedged
@@ -81,7 +84,13 @@ are for a technical reader, with each term defined at first use *(review)*.
 
 ## When prose gets written
 
-- Skeletons (headings, bullets, charts) may come early. Chapter prose comes only once its results
-  are frozen (research freeze, 2026-12-23).
+- Skeletons (headings, bullets, charts) may come early. A section's prose comes once its results
+  are frozen: design, CV, validation and skew sections are drafted before the freeze; the test
+  result, the drill and the live record wait for theirs (D-117).
+- **Verdict-neutral until the read:** a pending result appears only as its macro. No adjective
+  and no sentence may assume its direction ("beats", "a clear gain"), so the draft is true
+  whatever the read returns *(review)*.
+- **Each page cites every decision in its "Built on" column** in OUTLINE.md
+  (`tests/unit/test_docs_outline.py`). Citing is checked; explaining is *(review)*.
 - Check every claim against the actual output before it goes into a title, caption or page.
   Look up every cited study; never quote research from memory *(review)*.

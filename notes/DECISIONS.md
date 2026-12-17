@@ -32,6 +32,8 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
   - Delete the old repo. Rejected because it cannot be undone.
 - **Status:** Agreed. Not done yet: creating the new repo and switching the old one to private
   both change public state, so each waits for an explicit go-ahead.
+  *Refined 2026-12-16 (#34, D-116):* v1's prose lives on one page, `docs/v1.md`, and nowhere
+  else in the write-up; the evidence for its claims stays in a private, uncommitted note.
 - **Carry over:** These notes (`notes/JOURNAL.md`, `notes/DECISIONS.md`) move to the new repo.
 
 ---
@@ -582,7 +584,9 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
   needed many review passes. The owner asked to start light and be able to expand.
 - **Status:** Active. *Refined 2026-11-21 (D-043):* the bottom line is `docs/index.md`, the
   outline `notes/OUTLINE.md`, the style sheet `notes/STYLE.md`; the caps are 400 and 1,000
-  words.
+  words. *Refined 2026-12-16 (#34, D-117):* sections whose results are frozen are drafted
+  before the freeze, in verdict-neutral words; a test checks that each page cites its
+  decisions.
 
 ---
 
@@ -1505,6 +1509,8 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   refinement had not been noted on this line).
   *Refined 2026-12-16 (#366, D-114):* the snapshot is as of 12-23, built after the 12-25 run
   scores that day; the model's days and the launch period in detail; one common set of rows.
+  *Refined 2026-12-16 (#34, D-116, D-117):* eight pages, the eighth `docs/v1.md`; frozen
+  sections are drafted before the freeze.
 
 ---
 
@@ -4574,6 +4580,67 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 - **Page:** process only.
 - **Status:** Active. 2026-12-16. Refines D-112 (point 3's D-entry); D-008 (**Frozen**) is
   unchanged: read once, by one script, in one place.
+
+---
+
+## D-116 · 2026-12-16 · v1 on one page of its own; nowhere else in the write-up (#34)
+
+- **Facts (2026-12-16):** the 2025 repo was found with `gh repo list`, then read through a
+  clone in a temporary folder with its remote removed. Nothing was pushed, and authors and
+  e-mails were never read (`git blame -s`). The README's three claims (a random split, a model
+  chosen on the test set, a "forecast" that only backfilled) each hold at a file, a line and a
+  commit. Three more hold: the model saw only the date and the monitor's position, there was
+  no baseline, and serving ignored the selector. No pin, Pages site, release or fork points to
+  it, and nothing tracked here names it.
+- **Decision (owner's choices, 2026-12-16):**
+  1. **The evidence stays private:** a file under `notes/private/`, listed in
+     `.git/info/exclude` like `LEARNING.md` and never committed (the recommended option).
+  2. **v1 gets one page, `docs/v1.md`,** an eighth page in the nav (the owner's choice, against
+     the recommended README section). The README and every other page name no earlier version
+     unless it can't be avoided. A test allows `v1` or `v2` only on that page.
+- **Why:** v1 was among the owner's first projects. Its lessons are worth one honest page, but
+  repeating them on every page would make v1 the first impression, which is what D-002 set
+  out to avoid. Keeping the evidence private lets the write-up's claims be checked without
+  copying old code into a public repo.
+- **Alternatives (offered, not chosen):** the evidence in a file outside the repo, in a public
+  `notes/` file as paraphrase, or nowhere; v1's page as the README's section, or as a section
+  of the models page.
+- **Page:** `docs/v1.md`.
+- **Status:** Active. 2026-12-16. Refines D-002 (where v1's prose lives) and D-044 (eight
+  pages, not seven).
+
+---
+
+## D-117 · 2026-12-16 · Frozen sections drafted now; each page cites its decisions (#34)
+
+- **Facts (2026-12-16 21:40 CST, 03:40 UTC 12-17):** in `results/results.json`, every design,
+  CV, skew, validation and headline-model key is set. Every `test_vs.*`, `headline.test_mae`,
+  `headline.skill_vs_persistence` and `live.*` key is null. The test is read on or after
+  2026-12-23 (D-008, D-112), and the snapshot comes after the 12-25 run (D-114). Nothing on
+  2025 was run or opened.
+- **Decision (owner's choice, 2026-12-16, the recommended option):**
+  1. **Draft every section whose results are frozen now:** the bottom line first, then the
+     forecast, the data, the models page's CV, tuning and selection, how it runs, the limits
+     and v1's page.
+  2. **These stay skeletons until their results exist:** the models page's test result, the
+     drill's outcome (#35, on 12-23) and the live record.
+  3. **Verdict-neutral wording:** a pending result is shown only by its macro (a verdict,
+     an MAE), never with an adjective or a sentence that assumes its direction. The prose then
+     stays true whatever the read returns.
+  4. **Each page cites every decision in its "Built on" column** (`notes/OUTLINE.md`). A test
+     (`tests/unit/test_docs_outline.py`) checks this and was written before the prose. Pairs
+     not yet cited are listed as strict expected failures, so the list can only shrink, and
+     the test fails once one is cited and still listed. The test checks that a decision is
+     cited, not that the page explains it; that stays a review.
+- **Why:** design, CV and validation results can't change before the freeze, so prose about
+  them won't move. Writing it now leaves only the test and live fill-ins after the read.
+  Without point 3, a draft written before the read could claim a win the verdict doesn't
+  give, and no check would see it, since the macro still resolves.
+- **Alternatives (offered, not chosen):** draft only the design pages; draft only the bottom
+  line and v1's page; draft nothing before 2026-12-23.
+- **Page:** process only (the write-up's rules: `notes/STYLE.md`, `notes/OUTLINE.md`).
+- **Status:** Active. 2026-12-16. Refines D-022 and D-044 (prose before the freeze, for
+  frozen sections only). D-008 (**Frozen**) is unchanged.
 
 ---
 

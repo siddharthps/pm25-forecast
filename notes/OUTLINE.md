@@ -1,8 +1,10 @@
 # Write-up outline (D-022, D-044)
 
-Seven short pages plus the README. Every page backs up a claim on the bottom line. The prose
-comes after the research freeze (2026-12-23); until then each page is a skeleton. The style
-sheet is [STYLE.md](STYLE.md).
+Eight short pages plus the README (D-116). Every page backs up a claim on the bottom line.
+Sections whose results are frozen are drafted before the research freeze (2026-12-23), in
+verdict-neutral words; the test result, the drill and the live record stay skeletons until
+their results exist (D-117). Each page cites every decision in its "Built on" column, and
+`tests/unit/test_docs_outline.py` checks it. The style sheet is [STYLE.md](STYLE.md).
 
 ## Readers (D-044)
 
@@ -22,6 +24,7 @@ sheet is [STYLE.md](STYLE.md).
 | The live record | `docs/live.md` | How the daily forecasts have scored, by forecaster | `live.*`; **chart 3** | D-042, D-044 | #80 skeleton, T28, after T29 |
 | How it runs | `docs/how-it-runs.md` | How the daily job stays up and acts once, and how a trained model becomes the one it forecasts with | job, watchdog, drill, tests, cost; the daily feature rows, kept once; the weekly drift verdict (shown after go-live; the full report private) and its flags; the training logbook (MLflow on the owner's PC, backed up to S3), the final fit's model file, and the pointer (`models/production.json`) that only `promote --apply` changes; the retrain rule (the model's 30-day MAE against persistence's) and how the watchdog relays a flag once; the public page, its AQI rules and credits, and the two buckets; the infrastructure in Terraform and the keyless AWS access; how it's tested (property tests on the must-never rules, mutation testing) | D-011 to D-013, D-018, D-019, D-024, D-025, D-028, D-036, D-040 to D-042, D-048, D-059, D-066, D-082 to D-084, D-086 to D-089, D-100, D-110, D-111 | T28 |
 | Limits and next steps | `docs/limits.md` | What would change the answer; what v2 doesn't do | `skew.*`; the backfilled days' stand-in inputs (D-083); the live scores' AQS re-score, not evaluated (D-104); the test's CAMS bar, stronger than CAMS was live (stitched history, D-052); the test year's unscored site-days (D-106); what a team running it would add (owner's ask, 2026-12-16): a second person reviewing each change (here automated checks stand in), a staging copy of the pipeline, on-call with an agreed service target and postmortems, a new model shadowing the live one before it takes over (here `promote --apply` switches at once), service guarantees from the data providers and a monitoring dashboard, more than one person who knows the system, cost and security sign-off; and testing effort in proportion to risk, strictest on the must-never rules | SPEC § Out of scope, D-052, D-083, D-104, D-106 | T28 |
+| v1 | `docs/v1.md` | What the first version got wrong, and how this one avoids it | none: design only | D-002, D-008, D-010, D-019, D-116 | T28 |
 
 A page is added to `docs/` (and the nav) in the task that writes its skeleton. The docs check
 runs on every page from its first commit.
@@ -61,5 +64,6 @@ at the owner's go. The switch, `REPORT_LIVE` in `pages.yml`, and the builder: D-
 
 ## The README
 
-What it is, the live link, and how v2 avoids v1's mistakes (D-002: prose only, no link to v1).
-It stays short and points to the bottom line.
+What it is, the live link, and where to read on. It names no earlier version: v1 has one
+page, `docs/v1.md`, with no link to its code (D-002, D-116). It stays short and points to
+the bottom line.

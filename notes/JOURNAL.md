@@ -7820,3 +7820,39 @@ numbers.
 1. **#376's PR** (Refs #376 and #34) at the owner's go; the AWS alarm checked once SSO is live.
 2. **From the late entry's Next, unchanged:** #160 from 12-18 10:54 UTC; the drill on
    12-22; T27's read on or after 12-23 at the owner's go; the live snapshot on 12-25.
+
+## 2026-12-18: #160, xdist 3.9.0's groups measured and removed (D-120) (CST, 11:59 to 12:40)
+
+- **Start:** clock checked 11:59 CST (17:59 UTC), Fri 12-18; pytest-xdist 3.9.0 became
+  lockable at 04:54 CST (D-056). Nothing was run on 2025; `results.json` untouched.
+
+### Done
+
+- **Lock:** `uv lock --upgrade-package pytest-xdist` took 3.9.0, nothing else; the three
+  `requirements/*.txt` exports came out unchanged (D-113's exception).
+- **Check, test first:** D-069's strict xfail flipped to XPASS(strict) as designed. Rewritten to
+  our hook's shape (a `tryfirst` hook groups by fixture, `-m` deselects after it,
+  pytest-xdist#1399): fails on 3.8.0 ("one group ran on ['gw0', 'gw1']"), passes on 3.9.0,
+  also 12 copies at once.
+- **Owner's rule before the runs (Rule A, recommended):** `loadgroup` only if 1 s faster,
+  else `loadfile` stays and the group goes. Quiet runs: `loadfile` median 75.75 s,
+  `loadgroup` 80.05 s. Applied: group hook and scheduler check deleted; a static test fails on
+  any `xdist_group` under `tests/` (D-120).
+
+### Traps
+
+- **Under xdist the controller never counts `deselected`:** workers deselect, so
+  `assert_outcomes(deselected=…)` sees 0. Check the deselected tests' side effects instead.
+- **`loadgroup`'s hand-out is racy for ungrouped tests:** a worker asks for more only with two
+  or fewer left, so the group's worker may get no free test. An assertion that both workers ran
+  free tests failed once in a full run; asserting only the group's one worker is deterministic.
+- **A guard over `session.items` sees only the selected files:** it passed a planted group when
+  its file ran alone. Replaced by a static scan of `tests/`, which caught the plant.
+- **The suite's quiet median (75.75 s) is far past D-085's 50 s goal** (44.3 s on 12-08), in
+  both modes, not this change. The owner chose not to pursue the goal further: no issue.
+
+### Next
+
+1. **From the late entry's Next, unchanged:** the weekly lock PR on 12-21 waits (D-113); pause
+   Prefect on 12-22 evening for the drill on 12-23; T27's read on or after 12-23 at the
+   owner's go; the live snapshot on 12-25.

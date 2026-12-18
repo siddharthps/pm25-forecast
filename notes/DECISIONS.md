@@ -2491,6 +2491,8 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   *2026-12-16:* pytest-xdist 3.9.0 (PyPI, 2026-12-11) lists the fix (#1386); D-056's wait lets
   it into the lock from 2026-12-18. #160 moved to milestone D at the cut line; its D-entry
   choosing the fix comes with that lock.
+  *Superseded 2026-12-18 (#160, D-120):* 3.9.0 locked and groups proved to work; measured 4.3 s
+  slower than `loadfile`, so the group and its check were removed.
 
 ---
 
@@ -3197,6 +3199,9 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 - **Alternatives (offered, not chosen):** keep `loadgroup`; keep 43 s and hunt more seconds
   (likely in the property tests); 46 s (about 4 % headroom: one task's tests break it).
 - **Status:** Active. 2026-12-08. Refines D-071 (the mode) and D-079 (the goal's number).
+  *2026-12-18 (#160, D-120):* the modes measured again once groups worked: `loadfile` stays
+  (75.75 s against 80.05 s), the `prefect` group hook and D-069's check removed. That median is
+  past this entry's 50 s goal; the goal itself is unchanged here.
 
 ---
 
@@ -4725,6 +4730,46 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 - **Status:** Active. 2026-12-16. Refines D-080 (more design keys, a new section) and applies
   D-052 (the gap on the pages). Differs from D-106 in one detail: its gaps are named by
   dates, not counts. D-008 and D-009 (**Frozen**) are unchanged.
+
+---
+
+## D-120 · 2026-12-18 · xdist 3.9.0's groups work, but run slower: by file stays (#160)
+
+- **Facts (2026-12-18):**
+  - **pytest-xdist 3.9.0** (PyPI, 2026-12-11 10:54 UTC; D-056's week passed 12-18 10:54 UTC)
+    fixes groups under pytest 9 (pytest-xdist#1386), and a group added by an early hook before
+    a later `-m` deselects (#1399), the shape of ours. The lock took it on 12-18; only
+    pytest-xdist changed, and the three `requirements/*.txt` exports came out unchanged
+    (D-113's exception).
+  - **The check proved the fix both ways:** a group added by a `tryfirst` hook, with `-m`
+    deselecting after it, ran on one worker under 3.9.0 (also 12 runs at once) and on both
+    under 3.8.0 ("one group ran on ['gw0', 'gw1']").
+  - **Modes measured** (12:16 to 12:27 CST, 18:16 to 18:27 UTC; owner's PC up 4.7 h, WSL and
+    Docker stopped, background CPU about 11 %, VS Code open; 2,857 core tests; pytest's own
+    times; one cold run each, then three rounds alternating which goes first):
+    `loadfile` 74.03 / 75.75 / 77.55 s, median **75.75 s**; `loadgroup` with the `prefect`
+    group 79.42 / 80.05 / 80.13 s, median **80.05 s**. `loadgroup` is **4.3 s slower**. Prefect's
+    tests sit in four files, so by file at most four workers import it; scattering every other
+    file's tests costs more than the one import saved.
+  - **The suite's median is well past D-085's 50 s goal** (44.3 s on 2026-12-08): a separate
+    finding, not caused by this change (both modes, the same tests).
+- **Decision (owner's rule, fixed before the runs, the recommended option):** switch to
+  `loadgroup` only if its median beats `loadfile`'s by 1 s or more (about 2 % of the suite,
+  twice D-085's run-to-run spread); otherwise `loadfile` stays and the group hook and its check
+  go, since `loadfile` ignores groups. An exact tie keeps `loadfile`. Applied: **`loadfile`
+  stays; the `prefect` group and the scheduler check are deleted.** A test now fails if any
+  file under `tests/` uses an xdist group, because under `loadfile` it would do nothing without
+  a word, as groups did under 3.8.0.
+- **Why:** measured, grouping costs time rather than saving it, and a hook that does nothing is
+  code and a test protecting nothing. The 1 s gap prices in the simpler, incumbent setup.
+- **Alternatives (offered, not chosen):** the same gap but keeping the hook and its check
+  unused; whichever median is lower, however small the gap. Already closed by D-069: a
+  workaround of our own, a pin on pytest.
+- **Upstream report:** existing reports linked (#1386, #1407; D-069); nothing posted by us.
+- **Page:** process only.
+- **Status:** Active. 2026-12-18. Supersedes D-069 (its wait is over, its group removed);
+  applies D-085's first point (the modes measured again; `loadfile` unchanged), D-056 and
+  D-113's exception. D-085's 50 s goal is unchanged here; its breach is its own issue.
 
 ---
 

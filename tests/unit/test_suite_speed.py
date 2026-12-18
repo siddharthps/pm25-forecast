@@ -8,7 +8,6 @@ MLflow (about 2.4 s) comes through the `tracking` fixture the same way (#23).
 
 import ast
 from pathlib import Path
-from types import ModuleType
 
 import pytest
 
@@ -56,90 +55,19 @@ def test_no_test_file_imports_prefect_at_the_top() -> None:
     assert not found, f"import these through the `daily` or `tracking` fixture: {found}"
 
 
-def test_every_prefect_test_shares_one_worker(
-    request: pytest.FixtureRequest, daily: ModuleType
-) -> None:
-    """#124: the `daily` fixture's users are one xdist group, kept for when a release applies
-    groups (D-069). #222: the suite distributes by file meanwhile, measured fastest on 12
-    workers (D-085), so a file's one-time imports are paid by one worker."""
-    marker = request.node.get_closest_marker("xdist_group")
-    assert marker is not None
-    assert marker.args == ("prefect",)
-    assert daily.__name__ == "airwatch.flows.daily"
+def test_the_suite_distributes_by_file_and_groups_nothing(request: pytest.FixtureRequest) -> None:
+    """The suite runs each file on one worker (D-085), measured faster than an xdist group for
+    the Prefect tests once groups worked (D-120, #160). Under `loadfile` a group marker is
+    ignored without a word, as groups were under xdist 3.8.0 (D-069), so none may be added."""
     addopts = request.config.getini("addopts")
     assert addopts[addopts.index("--dist") + 1] == "loadfile"
-
-
-GROUPED_CONFTEST = """
-import pytest
-
-
-@pytest.fixture
-def heavy():
-    return "heavy"
-
-
-@pytest.hookimpl(tryfirst=True)
-def pytest_collection_modifyitems(items):
-    for item in items:
-        if "heavy" in item.fixturenames:
-            item.add_marker(pytest.mark.xdist_group("g"))
-"""
-
-GROUPED = """
-import os
-from pathlib import Path
-
-import pytest
-
-
-def _seen(name):
-    Path(os.environ["SEEN_DIR"], name).write_text(
-        os.environ["PYTEST_XDIST_WORKER"], encoding="utf-8"
+    word = "xdist" + "_group"
+    grouped = sorted(
+        p.relative_to(TESTS).as_posix()
+        for p in TESTS.rglob("*.py")
+        if word in p.read_text(encoding="utf-8")
     )
-
-
-@pytest.mark.parametrize("i", range(12))
-def test_grouped(i, heavy):
-    _seen(f"g{i}.txt")
-
-
-@pytest.mark.parametrize("i", range(12))
-def test_free(i):
-    _seen(f"f{i}.txt")
-
-
-@pytest.mark.parametrize("i", range(6))
-@pytest.mark.skipme
-def test_deselected(i, heavy):
-    _seen(f"d{i}.txt")
-"""
-
-
-def test_a_group_runs_on_one_worker(
-    pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    """With `--dist loadgroup`, twelve tests in one group run on a single worker (D-069, #160).
-
-    The group comes as ours does: a `tryfirst` hook adds it by fixture, and `-m` deselects
-    tests after it (pytest-xdist#1399). Checks what the scheduler does, not a node ID's
-    spelling; under pytest 9.2 with xdist 3.8.0 the group ran on both workers."""
-    seen = tmp_path / "seen"
-    seen.mkdir()
-    monkeypatch.setenv("SEEN_DIR", str(seen))
-    pytester.makeconftest(GROUPED_CONFTEST)
-    pytester.makeini("[pytest]\nmarkers =\n    skipme: deselected by -m\n")
-    pytester.makepyfile(GROUPED)
-    result = pytester.runpytest_subprocess(
-        "-n", "2", "--dist", "loadgroup", "-m", "not skipme", "-p", "no:cacheprovider"
-    )
-    result.assert_outcomes(passed=24)
-    grouped = {p.read_text(encoding="utf-8") for p in seen.glob("g*.txt")}
-    free = {p.read_text(encoding="utf-8") for p in seen.glob("f*.txt")}
-    assert len(list(seen.glob("g*.txt"))) == 12
-    assert not list(seen.glob("d*.txt"))
-    assert len(grouped) == 1, f"one group ran on {sorted(grouped)}"
-    assert grouped | free <= {"gw0", "gw1"}
+    assert not grouped, f"xdist groups do nothing under loadfile (D-120): {grouped}"
 
 
 def test_the_suite_runs_one_worker_per_logical_cpu(request: pytest.FixtureRequest) -> None:

@@ -3201,7 +3201,8 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 - **Status:** Active. 2026-12-08. Refines D-071 (the mode) and D-079 (the goal's number).
   *2026-12-18 (#160, D-120):* the modes measured again once groups worked: `loadfile` stays
   (75.75 s against 80.05 s), the `prefect` group hook and D-069's check removed. That median is
-  past this entry's 50 s goal; the goal itself is unchanged here.
+  past this entry's 50 s goal. The owner chose not to pursue the goal further (no issue,
+  2026-12-18); CI's 213 s limit (D-090) still applies.
 
 ---
 
@@ -4751,8 +4752,9 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
     group 79.42 / 80.05 / 80.13 s, median **80.05 s**. `loadgroup` is **4.3 s slower**. Prefect's
     tests sit in four files, so by file at most four workers import it; scattering every other
     file's tests costs more than the one import saved.
-  - **The suite's median is well past D-085's 50 s goal** (44.3 s on 2026-12-08): a separate
-    finding, not caused by this change (both modes, the same tests).
+  - **The suite's median is well past D-085's 50 s goal** (44.3 s on 2026-12-08), not caused
+    by this change (both modes, the same tests). The owner chose not to pursue the goal
+    further: no issue opened (2026-12-18).
 - **Decision (owner's rule, fixed before the runs, the recommended option):** switch to
   `loadgroup` only if its median beats `loadfile`'s by 1 s or more (about 2 % of the suite,
   twice D-085's run-to-run spread); otherwise `loadfile` stays and the group hook and its check
@@ -4769,7 +4771,7 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 - **Page:** process only.
 - **Status:** Active. 2026-12-18. Supersedes D-069 (its wait is over, its group removed);
   applies D-085's first point (the modes measured again; `loadfile` unchanged), D-056 and
-  D-113's exception. D-085's 50 s goal is unchanged here; its breach is its own issue.
+  D-113's exception. D-085's 50 s goal is no longer pursued (owner, 2026-12-18; no issue).
 
 ---
 

@@ -7849,11 +7849,10 @@ numbers.
 - **A guard over `session.items` sees only the selected files:** it passed a planted group when
   its file ran alone. Replaced by a static scan of `tests/`, which caught the plant.
 - **The suite's quiet median (75.75 s) is far past D-085's 50 s goal** (44.3 s on 12-08), in
-  both modes: a separate issue, not this change.
+  both modes, not this change. The owner chose not to pursue the goal further: no issue.
 
 ### Next
 
-1. **The suite-time finding** as its own issue, at the owner's go.
-2. **From the late entry's Next, unchanged:** the weekly lock PR on 12-21 waits (D-113); pause
+1. **From the late entry's Next, unchanged:** the weekly lock PR on 12-21 waits (D-113); pause
    Prefect on 12-22 evening for the drill on 12-23; T27's read on or after 12-23 at the
    owner's go; the live snapshot on 12-25.

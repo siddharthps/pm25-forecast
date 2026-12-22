@@ -145,6 +145,7 @@ line** (2026-12-16) · **D: Complete**.
 | [#366](https://github.com/siddharthps/pm25-forecast/issues/366) | The live snapshot: results.json's live keys and chart 3's data (D-044; serves #79 and T29's #35; built and tested before the window ends; D-114: as of 12-23, run once after the 12-25 run scores that day; merged #370, closed 2026-12-17 UTC) | T29's remaining work, listed at the owner's question, 2026-12-16 | D |
 | [#369](https://github.com/siddharthps/pm25-forecast/issues/369) | T27's retry gate accepts any newer D-entry, not one written for the retry (D-112; before the test read) | #366's D-114, the owner's go, 2026-12-16 | D |
 | [#376](https://github.com/siddharthps/pm25-forecast/issues/376) | results.json design keys the write-up needs but can't print (serves #34; D-043, D-118) | T28's drafts, 2026-12-16 | D |
+| [#383](https://github.com/siddharthps/pm25-forecast/issues/383) | Merge the held weekly lock PR after the test read: D-067's filter, the orjson alerts (D-113; PR #382) | The Dependabot alerts, 2026-12-22 | D |
 
 The **State** column is a snapshot. GitHub is the source of truth, and this column is not kept in
 sync.

@@ -7856,3 +7856,35 @@ numbers.
 1. **From the late entry's Next, unchanged:** the weekly lock PR on 12-21 waits (D-113); pause
    Prefect on 12-22 evening for the drill on 12-23; T27's read on or after 12-23 at the
    owner's go; the live snapshot on 12-25.
+
+## 2026-12-22: the drill's pause, and the Dependabot alerts (#35, #383) (CST, 09:35 to 09:45)
+
+- **Start:** clock checked 09:35 CST (15:35 UTC), Tue 12-22. Nothing was run on 2025.
+
+### Done
+
+- **The daily schedule paused at 09:36 CST** at the owner's go, for #35's drill on 12-23. The
+  06:00 run had completed and issued 12-23's forecast. Checked after: the daily schedule is
+  inactive, its pre-created runs are gone, `weekly-drift` is still active.
+- **14 open Dependabot alerts, six distinct flaws, no fixed release for any:** `orjson` (four
+  flaws in three files; only Prefect needs it), LightGBM and Pillow (dev only). Our code never
+  imports `orjson` or Pillow, loads no LightGBM model file and uses no SHAP prediction.
+- **#383 opened:** the lock PR (#382) removes `orjson` through Prefect 3.9.8. It stays held
+  (D-113), and D-067's filter must be settled before it can merge.
+
+### Traps
+
+- **D-067's test fires on any MLflow above 3.18.0, fix or not:** 3.18.1 still has
+  `lazy="noload"`. The fix is in 3.19.0's changelog (2026-12-21).
+
+### Next
+
+1. **Wed 12-23, after 09:30 CST: resume the daily schedule:**
+   `uv run --frozen prefect deployment schedule resume daily-forecast/daily-forecast
+   fd7eb7eb-6231-411d-8ac6-fa65312fcf02`, then `prefect deployment schedule ls
+   daily-forecast/daily-forecast` must show it active.
+2. **The drill's evidence (#35):** exactly one record for the day in S3 and the watchdog's
+   emails; then how-it-runs' drill section. The 14 records are still to be proven from S3 (AWS
+   SSO had expired).
+3. **Unchanged:** T27's read on or after 12-23, and the live snapshot on 12-25, each at the
+   owner's go. #383 follows the read's results PR.

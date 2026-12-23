@@ -4470,6 +4470,9 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   *Refined 2026-12-16 (#369, D-115):* a retry's D-entry must also name the retry in its
   heading and be dated on or after the read's start in America/Chicago; the rest of point 3
   is unchanged.
+  *Read 2026-12-23 (#33):* at the owner's go, started 10:45 CST (16:45 UTC) at `466db9d` and
+  finished in one run, no retry; the 2024 proof had passed again that morning under the same
+  lock. The 2025 test can't be read again.
 
 ---
 

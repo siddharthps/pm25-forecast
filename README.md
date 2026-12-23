@@ -5,8 +5,8 @@ record.
 
 **Live page:** <https://siddharthps.github.io/pm25-forecast/>
 
-> Draft: the write-up is drafted, and its test and live results fill in after the research
-> freeze (2026-12-23). The [issues](https://github.com/siddharthps/pm25-forecast/issues) hold
+> Draft: the test result is in, read once at the research freeze (2026-12-23); the live results
+> are still to fill in. The [issues](https://github.com/siddharthps/pm25-forecast/issues) hold
 > the plan.
 
 ## What it is
@@ -17,7 +17,7 @@ record.
 - Each forecast is saved before it goes public, and scored against the day's readings once
   they are in. A backup check starts the job if a morning is missed, and the job can't act
   twice on one day.
-- The model was chosen by a rule fixed before any result, on a split by time, and is tested
+- The model was chosen by a rule fixed before any result, on a split by time, and was tested
   once, at the freeze, on a year it never saw. The write-up reports it against simple
   baselines and a physics forecast, whatever the result.
 

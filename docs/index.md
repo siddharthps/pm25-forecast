@@ -1,8 +1,7 @@
 # Bottom line
 
 !!! note "Draft"
-    Written before the 2025 test was read. Each *(pending)* fills in from `results/results.json`
-    once its result exists; the words around it assume no direction.
+    The 2025 test result is final; the live record is *(pending)*.
 
 ## What AirWatch does
 
@@ -43,11 +42,13 @@ today's numbers.
 - The model learned from 2009–2024. Each year from {{ results.cv.first_year }} on was scored
   by a version trained only on the days before it.
 - The models to try, the scores and the rule for choosing were written down before any result.
-- 2025 was read once, at the end, by one script.
+- 2025 was read once, by one script.
 
 ## How far to trust it
 
-- **Predicted weather:** the model learned from measured weather but forecasts with predicted
+- **Not an alarm:** it missed more than half of 2025's monitor-days rated "Unhealthy for
+  Sensitive Groups" or worse ([models](models.md)).
+- **Predicted weather:** it learned from measured weather but forecasts with predicted
   weather. Tried on a simpler model over the second half of 2024, that raised the average
   error by {{ results.skew.weather_forecast_vs_observed_mae_gap }} µg/m³.
 - **Provisional readings:** live scores use AirNow's provisional values, read once they stop

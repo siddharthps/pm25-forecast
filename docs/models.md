@@ -1,8 +1,7 @@
 # Models and evaluation: which variants, how each was tuned, how the headline was chosen
 
 !!! note "Draft"
-    Cross-validation is final. The test result fills in after the single 2025 read; until then
-    its numbers and charts read *(pending)*.
+    Cross-validation and the test result are final. The live record has its own page.
 
 ## The answer
 
@@ -57,9 +56,16 @@ other variants keep their CV scores alone, so the test can't become a second sel
 
 {{ chart("chart_months.json") }}
 
+The model's error was below persistence's in each month. The lead is uneven: January, the worst
+month for both, supplied about half of the year's gap.
+
 #### Bad-air days
 
 {{ chart("chart_bad_air.json") }}
+
+The model called more of these days than any baseline and still missed over half. The count is
+small, so a few days either way would move the share, and it has no interval. Recall also leaves
+out false alarms.
 
 ## How we know
 

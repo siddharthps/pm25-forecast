@@ -1,7 +1,7 @@
 # How it runs: one forecast a day, acted on once
 
 !!! note "Draft"
-    The system as built. The watchdog drill's outcome fills in after the drill (#35).
+    The system as built, with the watchdog drill's outcome.
 
 ## The answer
 
@@ -54,8 +54,11 @@ Prefect's identity token is exchanged for a role valid for an hour at most.
 
 ### The watchdog drill
 
-On 2026-12-23 the schedule is paused for a day, and the watchdog must start the run itself
-or email (#35). *(The outcome fills in after the drill.)*
+On 2026-12-23 the schedule was paused on purpose, so no run started at 06:00. At 08:00 Chicago
+time the watchdog found no record for 2026-12-24, started the run itself and emailed that it
+had. That run recorded and published the forecast within minutes. At 09:00 the watchdog found
+the record and sent nothing. The private bucket, which keeps every version of a file, holds
+exactly one record for that day. The schedule was switched back on the same morning.
 
 ## How we know
 

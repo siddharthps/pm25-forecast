@@ -7888,3 +7888,41 @@ numbers.
    SSO had expired).
 3. **Unchanged:** T27's read on or after 12-23, and the live snapshot on 12-25, each at the
    owner's go. #383 follows the read's results PR.
+
+## 2026-12-23: the drill passed, and the 2025 test read once (#35, #33) (CST, 10:39 to 10:55)
+
+- **Start:** clock checked 10:39 CST (16:39 UTC), Wed 12-23, the freeze day.
+
+### Done
+
+- **The drill (#35):** no 06:00 run. The watchdog's 08:00 check logged `record: missing`,
+  `retry: started` and emailed; the retry recorded 2026-12-24 at 08:03 CST (`tcn`, 10 monitors,
+  no fallback); the 09:00 check logged `record: present`, so no second email. S3 holds one
+  version of that record and no delete marker.
+- **The daily schedule resumed** at about 10:40 CST; Prefect lists it active, with the 12-24
+  06:00 run scheduled.
+- **The 14 records (#35):** 2026-12-10 to 2026-12-23, one version each, no delete marker, each
+  `tcn` with no fallback. Month to date: AWS $0.01 (Cost Explorer), Prefect 112 minutes; the
+  cost box waits for the month's end.
+- **T27 (#33):** the 2024 proof passed again under today's lock (59 s). Then, at the owner's
+  go, the 2025 test was read once, 10:45 to 10:46 CST, at `466db9d`: 3,650 site-days, 140
+  without a label, 40 without a D-1 mean, 3,470 exam rows, all with CAMS. `started.json` and
+  `finished.json` are in the private bucket. The numbers are in `results.json` only; the raw
+  output is committed unedited, before the prose.
+- **Pages:** the bottom line, models and README on `33-test-read-2025`; the drill on
+  `35-drill-outcome`. The month and bad-air sentences describe charts 2 and 4, no new test.
+
+### Traps
+
+- **A day's `records/` folder holds three files** (`forecast.json`, `cams.json`,
+  `features.parquet`): count versions of `forecast.json`, not of the folder.
+- **The bottom line sits at its 400-word cap:** a new sentence there needs one cut.
+
+### Next
+
+1. **The PRs at the owner's go:** `33-test-read-2025`, `35-drill-outcome` and this one. After
+   the merges: #33's boxes, then close it; tick #35's first two.
+2. **#383** once #33's PR has merged (D-113): D-067's filter, then the lock PR.
+3. **Fri 12-25, after the 06:00 run, at the owner's go:** the live snapshot (D-114), then
+   `docs/live.md` (#79, #81, #34).
+4. **Early January:** #35's cost check for December.

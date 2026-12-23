@@ -103,30 +103,30 @@
   "headline": {
     "model": "tcn",
     "reason": "lowest mean CV MAE",
-    "test_mae": null,
-    "skill_vs_persistence": null
+    "test_mae": 2.48,
+    "skill_vs_persistence": 0.35
   },
   "test_vs": {
     "persistence": {
-      "mae": null,
-      "gap": null,
-      "ci_low": null,
-      "ci_high": null,
-      "verdict": null
+      "mae": 3.81,
+      "gap": 1.33,
+      "ci_low": 0.7,
+      "ci_high": 2.31,
+      "verdict": "better"
     },
     "climatology": {
-      "mae": null,
-      "gap": null,
-      "ci_low": null,
-      "ci_high": null,
-      "verdict": null
+      "mae": 3.16,
+      "gap": 0.68,
+      "ci_low": 0.36,
+      "ci_high": 1.09,
+      "verdict": "better"
     },
     "cams": {
-      "mae": null,
-      "gap": null,
-      "ci_low": null,
-      "ci_high": null,
-      "verdict": null
+      "mae": 5.61,
+      "gap": 3.13,
+      "ci_low": 2.74,
+      "ci_high": 3.53,
+      "verdict": "better"
     }
   },
   "skew": {

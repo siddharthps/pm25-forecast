@@ -7,98 +7,98 @@
   "months": [
     {
       "month": 1,
-      "rows": null,
+      "rows": 304,
       "mae": {
-        "tcn": null,
-        "persistence": null
+        "tcn": 5.7910921155208515,
+        "persistence": 13.346368566240205
       }
     },
     {
       "month": 2,
-      "rows": null,
+      "rows": 278,
       "mae": {
-        "tcn": null,
-        "persistence": null
+        "tcn": 2.6928437515121235,
+        "persistence": 3.4188378770667676
       }
     },
     {
       "month": 3,
-      "rows": null,
+      "rows": 301,
       "mae": {
-        "tcn": null,
-        "persistence": null
+        "tcn": 1.8561978586628645,
+        "persistence": 3.290895971956206
       }
     },
     {
       "month": 4,
-      "rows": null,
+      "rows": 294,
       "mae": {
-        "tcn": null,
-        "persistence": null
+        "tcn": 1.532274092112531,
+        "persistence": 2.004714110940819
       }
     },
     {
       "month": 5,
-      "rows": null,
+      "rows": 297,
       "mae": {
-        "tcn": null,
-        "persistence": null
+        "tcn": 1.6079174929523221,
+        "persistence": 2.037537255356755
       }
     },
     {
       "month": 6,
-      "rows": null,
+      "rows": 266,
       "mae": {
-        "tcn": null,
-        "persistence": null
+        "tcn": 1.600589687917601,
+        "persistence": 1.7531232649739301
       }
     },
     {
       "month": 7,
-      "rows": null,
+      "rows": 302,
       "mae": {
-        "tcn": null,
-        "persistence": null
+        "tcn": 2.831511861672266,
+        "persistence": 3.611889751241176
       }
     },
     {
       "month": 8,
-      "rows": null,
+      "rows": 302,
       "mae": {
-        "tcn": null,
-        "persistence": null
+        "tcn": 2.4165999208087836,
+        "persistence": 3.199796458580291
       }
     },
     {
       "month": 9,
-      "rows": null,
+      "rows": 286,
       "mae": {
-        "tcn": null,
-        "persistence": null
+        "tcn": 1.9431702522583727,
+        "persistence": 2.730718322832427
       }
     },
     {
       "month": 10,
-      "rows": null,
+      "rows": 296,
       "mae": {
-        "tcn": null,
-        "persistence": null
+        "tcn": 1.8687454439364446,
+        "persistence": 2.2376831034260953
       }
     },
     {
       "month": 11,
-      "rows": null,
+      "rows": 285,
       "mae": {
-        "tcn": null,
-        "persistence": null
+        "tcn": 2.2537338613301423,
+        "persistence": 3.925611756664389
       }
     },
     {
       "month": 12,
-      "rows": null,
+      "rows": 259,
       "mae": {
-        "tcn": null,
-        "persistence": null
+        "tcn": 3.2522896197113003,
+        "persistence": 3.6401294746472908
       }
     }
   ]

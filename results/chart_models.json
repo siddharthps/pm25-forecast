@@ -47,8 +47,8 @@
         }
       ],
       "test": {
-        "forecaster": null,
-        "mae": null
+        "forecaster": "tcn",
+        "mae": 2.4784142134913294
       }
     },
     {

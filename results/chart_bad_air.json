@@ -1,27 +1,27 @@
 {
   "year": 2025,
   "usg_aqi": 101,
-  "bad_air_days": null,
+  "bad_air_days": 20,
   "bars": [
     {
       "forecaster": "tcn",
-      "called": null,
-      "recall": null
+      "called": 9,
+      "recall": 0.45
     },
     {
       "forecaster": "persistence",
-      "called": null,
-      "recall": null
+      "called": 1,
+      "recall": 0.05
     },
     {
       "forecaster": "climatology",
-      "called": null,
-      "recall": null
+      "called": 0,
+      "recall": 0.0
     },
     {
       "forecaster": "cams",
-      "called": null,
-      "recall": null
+      "called": 0,
+      "recall": 0.0
     }
   ]
 }

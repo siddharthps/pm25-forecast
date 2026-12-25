@@ -1,4 +1,277 @@
 {
-  "as_of": null,
-  "days": []
+  "as_of": "2026-12-23",
+  "days": [
+    {
+      "day": "2026-11-20",
+      "method": "persistence",
+      "monitors": 10,
+      "forecast_mean": 5.8950000000000005,
+      "actual_mean": 6.554166666666667,
+      "mae": 1.6865909090909093
+    },
+    {
+      "day": "2026-11-21",
+      "method": "persistence",
+      "monitors": 10,
+      "forecast_mean": 6.794409090909092,
+      "actual_mean": 6.298115942028986,
+      "mae": 1.2024295125164692
+    },
+    {
+      "day": "2026-11-22",
+      "method": "persistence",
+      "monitors": 10,
+      "forecast_mean": 6.554166666666667,
+      "actual_mean": 8.043959156785244,
+      "mae": 2.6339591567852434
+    },
+    {
+      "day": "2026-11-23",
+      "method": "persistence",
+      "monitors": 10,
+      "forecast_mean": 6.298115942028986,
+      "actual_mean": 9.426413043478261,
+      "mae": 3.2043840579710148
+    },
+    {
+      "day": "2026-11-24",
+      "method": "persistence",
+      "monitors": 10,
+      "forecast_mean": 8.043959156785244,
+      "actual_mean": 8.05078933747412,
+      "mae": 1.0565558535667232
+    },
+    {
+      "day": "2026-11-25",
+      "method": "persistence",
+      "monitors": 10,
+      "forecast_mean": 9.426413043478261,
+      "actual_mean": 8.075681818181817,
+      "mae": 2.932651515151516
+    },
+    {
+      "day": "2026-11-26",
+      "method": "persistence",
+      "monitors": 10,
+      "forecast_mean": 8.05078933747412,
+      "actual_mean": 11.425416666666667,
+      "mae": 4.0643012422360245
+    },
+    {
+      "day": "2026-11-27",
+      "method": "persistence",
+      "monitors": 10,
+      "forecast_mean": 8.075681818181817,
+      "actual_mean": 15.566666666666666,
+      "mae": 7.490984848484847
+    },
+    {
+      "day": "2026-11-28",
+      "method": "persistence",
+      "monitors": 10,
+      "forecast_mean": 11.425416666666667,
+      "actual_mean": 13.744818840579711,
+      "mae": 3.7061775362318854
+    },
+    {
+      "day": "2026-11-29",
+      "method": "persistence",
+      "monitors": 10,
+      "forecast_mean": 15.566666666666666,
+      "actual_mean": 10.512083333333333,
+      "mae": 5.077916666666666
+    },
+    {
+      "day": "2026-11-30",
+      "method": "persistence",
+      "monitors": 10,
+      "forecast_mean": 13.744818840579711,
+      "actual_mean": 7.889688215102973,
+      "mae": 5.947304538520215
+    },
+    {
+      "day": "2026-12-01",
+      "method": "persistence",
+      "monitors": 10,
+      "forecast_mean": 10.512083333333333,
+      "actual_mean": 6.639800724637681,
+      "mae": 5.170615942028986
+    },
+    {
+      "day": "2026-12-02",
+      "method": "persistence",
+      "monitors": 10,
+      "forecast_mean": 7.889688215102973,
+      "actual_mean": 2.670289855072464,
+      "mae": 5.219398360030511
+    },
+    {
+      "day": "2026-12-03",
+      "method": "persistence",
+      "monitors": 10,
+      "forecast_mean": 6.639800724637681,
+      "actual_mean": 9.012037480063796,
+      "mae": 4.031798158934887
+    },
+    {
+      "day": "2026-12-04",
+      "method": "persistence",
+      "monitors": 10,
+      "forecast_mean": 2.670289855072464,
+      "actual_mean": 5.188349802371541,
+      "mae": 2.518059947299078
+    },
+    {
+      "day": "2026-12-05",
+      "method": "persistence",
+      "monitors": 10,
+      "forecast_mean": 9.012037480063796,
+      "actual_mean": 6.0825,
+      "mae": 3.0662041467304633
+    },
+    {
+      "day": "2026-12-06",
+      "method": "persistence",
+      "monitors": 10,
+      "forecast_mean": 5.188349802371541,
+      "actual_mean": 9.2425,
+      "mae": 4.054150197628458
+    },
+    {
+      "day": "2026-12-07",
+      "method": "persistence",
+      "monitors": 10,
+      "forecast_mean": 6.0825,
+      "actual_mean": 7.416648550724636,
+      "mae": 1.9774818840579713
+    },
+    {
+      "day": "2026-12-08",
+      "method": "persistence",
+      "monitors": 10,
+      "forecast_mean": 9.2425,
+      "actual_mean": 4.856488095238095,
+      "mae": 4.802678571428572
+    },
+    {
+      "day": "2026-12-09",
+      "method": "persistence",
+      "monitors": 9,
+      "forecast_mean": 7.596759259259258,
+      "actual_mean": 9.460648148148149,
+      "mae": 2.327777777777777
+    },
+    {
+      "day": "2026-12-10",
+      "method": "tcn",
+      "monitors": 10,
+      "forecast_mean": 14.113260843772801,
+      "actual_mean": 10.66480031600741,
+      "mae": 4.01690380781718
+    },
+    {
+      "day": "2026-12-11",
+      "method": "tcn",
+      "monitors": 10,
+      "forecast_mean": 14.881085028379522,
+      "actual_mean": 10.823333333333332,
+      "mae": 4.057751695046191
+    },
+    {
+      "day": "2026-12-12",
+      "method": "tcn",
+      "monitors": 10,
+      "forecast_mean": 11.093222399908402,
+      "actual_mean": 11.601177536231884,
+      "mae": 1.5882221715011051
+    },
+    {
+      "day": "2026-12-13",
+      "method": "tcn",
+      "monitors": 10,
+      "forecast_mean": 7.23904992526815,
+      "actual_mean": 4.419583333333334,
+      "mae": 2.819466591934818
+    },
+    {
+      "day": "2026-12-14",
+      "method": "tcn",
+      "monitors": 10,
+      "forecast_mean": 10.755469592276024,
+      "actual_mean": 10.121022727272727,
+      "mae": 1.2435685595197166
+    },
+    {
+      "day": "2026-12-15",
+      "method": "tcn",
+      "monitors": 10,
+      "forecast_mean": 12.826899537834194,
+      "actual_mean": 10.346369047619048,
+      "mae": 2.557403057450506
+    },
+    {
+      "day": "2026-12-16",
+      "method": "tcn",
+      "monitors": 10,
+      "forecast_mean": 15.098889035087442,
+      "actual_mean": 9.835833333333332,
+      "mae": 5.263055701754107
+    },
+    {
+      "day": "2026-12-17",
+      "method": "tcn",
+      "monitors": 10,
+      "forecast_mean": 15.514106888142454,
+      "actual_mean": 13.837727272727273,
+      "mae": 2.687303755637942
+    },
+    {
+      "day": "2026-12-18",
+      "method": "tcn",
+      "monitors": 10,
+      "forecast_mean": 16.904471327258555,
+      "actual_mean": 15.11860507246377,
+      "mae": 2.076707869369014
+    },
+    {
+      "day": "2026-12-19",
+      "method": "tcn",
+      "monitors": 10,
+      "forecast_mean": 19.666810174355508,
+      "actual_mean": 17.169999999999998,
+      "mae": 2.628795739759163
+    },
+    {
+      "day": "2026-12-20",
+      "method": "tcn",
+      "monitors": 9,
+      "forecast_mean": 17.72554763984044,
+      "actual_mean": 15.48703703703704,
+      "mae": 2.273615162855142
+    },
+    {
+      "day": "2026-12-21",
+      "method": "tcn",
+      "monitors": 10,
+      "forecast_mean": 10.82972315136381,
+      "actual_mean": 9.925227272727273,
+      "mae": 1.8439251028603074
+    },
+    {
+      "day": "2026-12-22",
+      "method": "tcn",
+      "monitors": 10,
+      "forecast_mean": 8.50007149075365,
+      "actual_mean": 2.7279435817805386,
+      "mae": 5.77212790897311
+    },
+    {
+      "day": "2026-12-23",
+      "method": "tcn",
+      "monitors": 10,
+      "forecast_mean": 1.3085328106228444,
+      "actual_mean": 3.6343181818181813,
+      "mae": 2.449103850522405
+    }
+  ]
 }

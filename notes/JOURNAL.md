@@ -7926,3 +7926,38 @@ numbers.
 3. **Fri 12-25, after the 06:00 run, at the owner's go:** the live snapshot (D-114), then
    `docs/live.md` (#79, #81, #34).
 4. **Early January:** #35's cost check for December.
+
+## 2026-12-25: the live snapshot, and the live page's prose (#79, #81, #34) (CST, from 13:35)
+
+- **Start:** clock checked 13:35 CST (19:35 UTC), Fri 12-25.
+
+### Done
+
+- **Before the snapshot:** the 06:00 run published at 06:02 CST. In S3, all 34 days from
+  2026-11-20 to 12-23 had a record and a score, and all 14 TCN days a CAMS save (names and
+  dates only, no score read).
+- **The live snapshot (D-114),** once, at the owner's go, 13:37 CST, as of 2026-12-23: 14 model
+  days, 137 common monitor-days, no day left out or empty. Only `live` and its checksum changed
+  in `results.json`; chart 3's data is written. The report stays in the gitignored
+  `data/reports/live/`.
+- **`docs/live.md` written,** its two decisions moved from `NOT_YET_COVERED` (now empty) to
+  `PHRASES`, which failed first. The bottom line's note no longer says pending.
+- **Seen, not tested:** the city's forecast mean was above the measured one on 12 of the 14
+  model days. The page says so as an observation; nothing was adjusted.
+
+### Traps
+
+- **Scores live under `reports/scores/`,** not `scores/`: a guessed prefix lists nothing and
+  looks like missing data. Take prefixes from the code (`record.SCORE_PREFIX`).
+- **"Fixed before any live comparison was computed" would have been false:** the public page
+  charts live errors daily. The page gives the date the rules were written down instead.
+
+### Next
+
+1. **This branch's PR** (`34-live-snapshot`) at the owner's go; after the merge, the snapshot
+   boxes of #79 and #81, then each issue's other boxes against the evidence.
+2. **#34's rest:** a review of each page against its "Built on" column, then the report's
+   switch, at the owner's go only.
+3. **From Mon 12-28: #383** (owner's choice 12-23, which corrects the 12-23 entry's Next): D-067's
+   filter, then #382.
+4. **Early January:** #35's cost check for December.

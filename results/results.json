@@ -153,39 +153,39 @@
     }
   },
   "live": {
-    "as_of": null,
+    "as_of": "2026-12-23",
     "model": {
-      "first_day": null,
-      "days_scored": null,
-      "mae": null
+      "first_day": "2026-12-10",
+      "days_scored": 14,
+      "mae": 2.96
     },
     "model_vs": {
       "persistence": {
-        "mae": null,
-        "gap": null,
-        "ci_low": null,
-        "ci_high": null,
-        "verdict": null
+        "mae": 4.99,
+        "gap": 2.03,
+        "ci_low": 0.84,
+        "ci_high": 3.2,
+        "verdict": "better"
       },
       "climatology": {
-        "mae": null,
-        "gap": null,
-        "ci_low": null,
-        "ci_high": null,
-        "verdict": null
+        "mae": 4.96,
+        "gap": 2.0,
+        "ci_low": 0.85,
+        "ci_high": 3.17,
+        "verdict": "better"
       },
       "cams": {
-        "mae": null,
-        "gap": null,
-        "ci_low": null,
-        "ci_high": null,
-        "verdict": null
+        "mae": 5.38,
+        "gap": 2.42,
+        "ci_low": 1.78,
+        "ci_high": 3.05,
+        "verdict": "better"
       }
     },
     "launch_period": {
-      "first_day": null,
-      "days_scored": null,
-      "mae": null
+      "first_day": "2026-11-20",
+      "days_scored": 20,
+      "mae": 3.62
     }
   },
   "sources": {
@@ -197,6 +197,7 @@
     "cv/ridge.json": "55727055bcb1a54227dfa6b50005e60fe1b1aad2528762c0023736bdb2c5fa07",
     "cv/tcn.json": "5e1388c1479c1653dbba0b2812f5c2b4ba2b445e080d9228fa24571d14723853",
     "cv/xgboost.json": "2185fa174cc9d520de15040a9da1d852e28ffc1e4e6a460c9e2ef35cc3cf6e6b",
+    "live/snapshot.json": "779842f52d01809699ad24abd617c888d0c2feb0e2c96b95a01f66a786b7ae28",
     "skew/airnow.json": "27504cab8024578328a2f5119b8ee3dc295c7865dfaeb3ac420f8671ba500b0d",
     "skew/weather.json": "b420d4009a9a4b6b581e6ef87210c20c4c9b4edd5dc77c0a74f0bb7211a09031",
     "validation/validation_airnow_20261124T163841Z.json": "2f47b39f136f21074be6f1541b852608a0db4f1a68ae43682df32934a56be827",

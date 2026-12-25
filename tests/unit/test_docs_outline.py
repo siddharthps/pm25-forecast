@@ -22,9 +22,7 @@ VERSION_NAME = re.compile(r"\bv[12]\b(?!\.\d)", re.IGNORECASE)
 RANGE = re.compile(r"D-(\d{3}) to D-(\d{3})")
 DECISION_ID = re.compile(r"D-\d{3}")
 
-NOT_YET_COVERED: dict[str, set[str]] = {
-    "docs/live.md": {"D-042", "D-044"},
-}
+NOT_YET_COVERED: dict[str, set[str]] = {}
 
 PHRASES: dict[str, dict[str, str]] = {
     "docs/forecast.md": {
@@ -68,6 +66,10 @@ PHRASES: dict[str, dict[str, str]] = {
         "D-078": "calendar-day blocks",
         "D-081": "A model of the leader's own rank never displaces it",
         "D-112": "so the test can't become a second selection",
+    },
+    "docs/live.md": {
+        "D-042": "scored once, on the second morning after it",
+        "D-044": "The record is split by forecaster",
     },
     "docs/how-it-runs.md": {
         "D-011": "with a create-only write",

@@ -1,7 +1,7 @@
 # Bottom line
 
 !!! note "Draft"
-    The 2025 test result is final; the live record is *(pending)*.
+    The 2025 test and the live snapshot are final.
 
 ## What AirWatch does
 

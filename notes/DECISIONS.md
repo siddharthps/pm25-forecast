@@ -4559,7 +4559,8 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   or a separate `results/live.json`.
 - **Page:** `docs/live.md`, and the bottom line's live figures.
 - **Status:** Active. 2026-12-16. Refines D-044 (the snapshot's date, rows and days), D-091
-  (the live-only write) and applies D-097's common set and D-078's empty days.
+  (the live-only write) and applies D-097's common set and D-078's empty days. Taken once on
+  2026-12-25 at 13:37 CST: all 14 model days scored, none left out, none empty.
 
 ---
 

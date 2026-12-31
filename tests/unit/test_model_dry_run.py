@@ -7,6 +7,7 @@ and `problems` fails a fallback, another method, a missed monitor or an insane f
 
 from __future__ import annotations
 
+import importlib.metadata
 import importlib.util
 from datetime import timedelta
 from types import ModuleType
@@ -44,6 +45,14 @@ def _script() -> ModuleType:
 
 
 dry = _script()
+
+WRITTEN_WITH = {"f2d6c1f09e2d": "1.9.1"}
+
+
+def test_the_lock_keeps_the_scikit_learn_that_wrote_the_model_file() -> None:
+    """D-121: the file's preparation is a scikit-learn pickle, unsupported in any other version.
+    A new final file has a new prefix, so it fails here until its own version is written down."""
+    assert importlib.metadata.version("scikit-learn") == WRITTEN_WITH[dry.FINAL_SHA_PREFIX]
 
 
 def view(base: MemoryStore, extra: dict[str, bytes] | None = None) -> Any:

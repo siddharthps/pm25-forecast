@@ -61,7 +61,8 @@ class Model:
 
     def forecast(self, fitted: Any, valid: pd.DataFrame) -> np.ndarray:
         assert fitted == "fitted"
-        return valid["label"].to_numpy(float) + self.offset
+        out: np.ndarray = valid["label"].to_numpy(float) + self.offset
+        return out
 
 
 class Run:

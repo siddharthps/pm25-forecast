@@ -139,7 +139,8 @@ def windows(x: np.ndarray, index: pd.MultiIndex, rows: pd.DataFrame, n: int) -> 
 
 def _scaled(values: np.ndarray, mean: float, spread: float) -> np.ndarray:
     """Labels on the scale the net trains on: mean 0, spread 1 on the rows trained on."""
-    return (values - mean) / spread
+    scaled: np.ndarray = (values - mean) / spread
+    return scaled
 
 
 def _dense(prep: ColumnTransformer, inputs: pd.DataFrame) -> np.ndarray:
@@ -372,7 +373,8 @@ def _run_net(net: Any, w: Any, mean: float, spread: float) -> np.ndarray:
     net.eval()
     with torch.no_grad():
         parts = [net(chunk).numpy() for chunk in w.split(PREDICT_CHUNK)]
-    return np.concatenate(parts).astype(float) * spread + mean
+    out: np.ndarray = np.concatenate(parts).astype(float) * spread + mean
+    return out
 
 
 NETWORKS: dict[str, Any] = {

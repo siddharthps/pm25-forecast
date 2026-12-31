@@ -68,7 +68,8 @@ class FakeModel:
     def forecast(self, inputs: pd.DataFrame, rows: pd.DataFrame) -> np.ndarray:
         assert {"monitor", "target_day"} <= set(inputs.columns)
         assert "label" not in inputs.columns
-        return rows["pm_mean_d1"].to_numpy(float) - 0.5
+        out: np.ndarray = rows["pm_mean_d1"].to_numpy(float) - 0.5
+        return out
 
 
 def _features(days: list[date]) -> pd.DataFrame:

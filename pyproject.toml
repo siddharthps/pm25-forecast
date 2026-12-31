@@ -16,9 +16,10 @@ dependencies = [
     "prefect>=3.9.2",
     "pyarrow>=26.0.1",
     "pydantic-settings>=2.16.3",
-    # The daily run serves the promoted sequence model with them (#212, D-084): the lock's
-    # versions are the ones it was trained with. torch comes from the CPU index below.
-    "scikit-learn>=1.9.1",
+    # The daily run serves the promoted sequence model with them (#212, D-084). Its file holds a
+    # scikit-learn pickle, which only the version that wrote it may read: the cap stays until the
+    # model is refitted (D-121). torch comes from the CPU index below.
+    "scikit-learn>=1.9.1,<1.10",
     "torch>=2.15.0",
     "tzdata>=2026.6",
 ]
@@ -223,7 +224,6 @@ markers = [
 xfail_strict = true
 filterwarnings = [
     "error",
-    "ignore:The ``noload`` loader strategy is deprecated:sqlalchemy.exc.SADeprecationWarning",
     # Evidently's dependencies on pandas 3.1, numpy 2 and litestar 2.23: each warning by its
     # message, category and the third-party module raising it, so ours still fail (#232, D-086).
     "ignore:The 'mode.chained_assignment' option is deprecated:pandas.errors.Pandas4Warning:plotly\\.figure_factory\\._county_choropleth",

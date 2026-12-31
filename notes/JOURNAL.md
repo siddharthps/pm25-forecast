@@ -7961,3 +7961,33 @@ numbers.
 3. **From Mon 12-28: #383** (owner's choice 12-23, which corrects the 12-23 entry's Next): D-067's
    filter, then #382.
 4. **Early January:** #35's cost check for December.
+
+## 2026-12-30: the held lock PR, made mergeable (#383, D-121) (CST, from 20:35)
+
+- **Start:** clock checked 20:35 CST (2026-12-31 02:35 UTC). The daily run published at 06:02 CST;
+  Monday's drift check raised no flag.
+
+### Done
+
+- **`383-weekly-lock`:** #382's lock and exports, plus what they needed. mypy 2.5.0 found six type
+  errors in five files (fixed with annotations, no behaviour change), which had kept CI from
+  reaching the tests. D-067's filter and its two tests are gone: MLflow is at 3.19.0.
+- **scikit-learn held at 1.9.1 (D-121):** 1.10.0 warns on the served model's pickle.
+- **The served model compared, old libraries against new:** identical on 36,530 rows.
+
+### Traps
+
+- **"The tests pass" missed this:** the suite fits its own small models, so none loads a file
+  written by an older scikit-learn. Only the real file showed the warning.
+- **mypy runs before the tests in CI's first job:** its failure hides any test failure behind it.
+- **A Playwright upgrade needs its Chromium installed** (DEVELOPMENT.md): without it, all 37
+  browser tests error.
+
+### Next
+
+1. **The PR for `383-weekly-lock`** at the owner's go; it replaces #382. After the merge: confirm
+   the `orjson` alerts closed, then the next 06:00 run's record on Prefect 3.9.8.
+2. **The LightGBM and Pillow alerts:** leave open or dismiss, each with its reason (#383).
+3. **#34's rest:** each page against its "Built on" column, then the report's switch, at the
+   owner's go only.
+4. **From 1 January:** #35's cost check for December.

@@ -2434,6 +2434,8 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 - **Status:** Active, temporary. 2026-12-01. Ends when an MLflow release includes #27467.
   *2026-12-08 (#232, D-086):* six more test-only filters, for Evidently's dependencies, follow
   the same rule (each scoped to the third-party module raising it); the test lists all seven.
+  *Ended 2026-12-30 (#383):* MLflow 3.19.0 has the fix (no `noload` left in its code); the filter
+  and its two tests are removed, and the suite passes without them.
 
 ---
 
@@ -3151,6 +3153,7 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
   promoted model forecasts) and D-083 (a rows failure now also means a persistence day).
   *2026-12-08 (#224):* the fact that the page doesn't read `method` is overtaken: `latest.json`
   names the issuing forecaster and the page shows it (D-036's Status).
+  *2026-12-30 (#383, D-121):* scikit-learn is held at the version that wrote the model file.
 
 ---
 
@@ -4776,6 +4779,35 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 - **Status:** Active. 2026-12-18. Supersedes D-069 (its wait is over, its group removed);
   applies D-085's first point (the modes measured again; `loadfile` unchanged), D-056 and
   D-113's exception. D-085's 50 s goal is no longer pursued (owner, 2026-12-18; no issue).
+
+---
+
+## D-121 · 2026-12-30 · scikit-learn stays at the version that wrote the model file (#383)
+
+- **Decision (owner's choice, 2026-12-30, the recommended option):** scikit-learn is capped below
+  1.10 (`pyproject.toml`) until the served model is refitted. A test ties the installed version
+  to the final model file's sha256 prefix, so a new file fails it until its own version is
+  written down.
+- **Facts (2026-12-30):** the promoted file holds two parts (D-082): PyTorch weights, plain
+  numbers loaded with `weights_only`, and the input preparation, a scikit-learn pickle written by
+  1.9.1. scikit-learn 1.10.0 (2026-12-10) loads it with an `InconsistentVersionWarning` for each
+  of its six kinds of step: reading a pickle in another version is unsupported. The rule set
+  before the run was no warning on load and no forecast moved by more than 0.001 µg/m³, on
+  36,530 rows of 2015 to 2024, for the final file and fold 2024's:
+
+  | Libraries | Largest difference | Warnings | Verdict |
+  | --- | --- | --- | --- |
+  | PyTorch 2.16.0, scikit-learn 1.10.0 | 0 | six kinds | fails |
+  | PyTorch 2.16.0, scikit-learn 1.9.1 | 0 | none | passes |
+
+- **Why:** equal forecasts today don't make the load supported tomorrow; a later release could
+  refuse the file, and the daily run would fall back to persistence (D-084). Everything else in
+  the weekly lock still moves.
+- **Alternatives (offered, not chosen):** take 1.10.0 on the equal forecasts; the same cap plus
+  an issue to save the preparation as plain numbers, which would end the tie.
+- **Page:** process only.
+- **Status:** Active, until the model is refitted. 2026-12-30. Refines D-084 (its libraries) and
+  D-056 (one package held back from the weekly lock).
 
 ---
 

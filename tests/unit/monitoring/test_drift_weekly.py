@@ -328,7 +328,7 @@ def test_the_public_schema_refuses_an_extra_field() -> None:
     summary = weekly.judge(
         _reference(), pd.DataFrame(), run_day=RUN_DAY, thresholds=THRESHOLDS, build=FakeBuild()
     )[0]
-    payload = weekly.public_payload(summary) | {"site_rows": []}
+    payload: dict[str, Any] = weekly.public_payload(summary) | {"site_rows": []}
     with pytest.raises(PublishRefusedError, match="drift_latest schema"):
         check_public(payload, "drift_latest")
 

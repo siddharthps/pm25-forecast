@@ -166,7 +166,7 @@ def test_the_secret_scan_refuses_secret_shapes(secret: str) -> None:
 @pytest.mark.parametrize("method", ["tcn", "lstm"])
 def test_a_model_record_publishes_its_forecast_and_keeps_the_rest_private(method: str) -> None:
     """D-084: the model a daily run can serve; persistence and the model block stay private."""
-    model = record() | {
+    model: dict[str, Any] = record() | {
         "version": 2,
         "method": method,
         "model": {"sha256": "0" * 64, "fallback": None},

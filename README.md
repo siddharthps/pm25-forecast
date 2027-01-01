@@ -5,15 +5,15 @@ record.
 
 **Live page:** <https://siddharthps.github.io/pm25-forecast/>
 
-> Draft: the test result is in, read once at the research freeze (2026-12-23); the live results
-> are still to fill in. The [issues](https://github.com/siddharthps/pm25-forecast/issues) hold
-> the plan.
+> Draft: the test result, read once at the research freeze, and the live results up to
+> 2026-12-23 are both in the write-up. The
+> [issues](https://github.com/siddharthps/pm25-forecast/issues) hold the plan.
 
 ## What it is
 
 - Every morning at 06:00 Chicago time, a scheduled job forecasts tomorrow's average level of
-  fine particles (PM2.5) at each air monitor in the Phoenix area, and publishes it to the live
-  page.
+  fine particles (PM2.5) at the Phoenix-area air monitors that passed a data check, and
+  publishes it to the live page.
 - Each forecast is saved before it goes public, and scored against the day's readings once
   they are in. A backup check starts the job if a morning is missed, and the job can't act
   twice on one day.

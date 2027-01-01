@@ -108,45 +108,16 @@ test and the live scores use predicted weather, so they already pay that cost.
 ## How a forecast is made
 
 ```mermaid
-flowchart LR
-    subgraph sources [Sources]
-        AQS[EPA AQS<br/>checked history]
-        ERA[ERA5<br/>past weather]
-        AIR[EPA AirNow<br/>live hourly readings]
-        GFS[NOAA GFS<br/>weather forecast]
-        CAMS[CAMS<br/>physics forecast]
-    end
-
-    subgraph training [Training, on a PC]
-        CV[Cross-validation<br/>and model choice]
-        ML[(MLflow<br/>logbook)]
-    end
-
-    subgraph daily [Every morning, Prefect Cloud]
-        CHECK[Check the data]
-        FC[Forecast]
-        SCORE[Score past days]
-    end
-
-    PRIV[(Private S3<br/>records, models)]
-    PUB[(Public S3<br/>derived JSON)]
-    PAGE[GitHub Pages<br/>live page]
-    DOG[AWS Lambda<br/>watchdog]
-
-    AQS --> CV
-    ERA --> CV
-    CV --> ML
-    CV -- promoted by hand --> PRIV
-    AIR --> CHECK --> FC
-    GFS --> FC
-    PRIV -- model --> FC
-    FC -- record first --> PRIV
-    FC -- then publish --> PUB --> PAGE
-    AIR --> SCORE
-    PRIV -- saved forecast --> SCORE --> PUB
-    CAMS -- saved as issued --> PRIV
-    DOG -- is this morning's record there? --> PRIV
-    DOG -. if not, start the run .-> daily
+flowchart TB
+    CLOCK[Prefect schedule<br/>06:00] --> JOB
+    LIVE[AirNow readings,<br/>GFS weather, CAMS] --> JOB
+    DOG[AWS watchdog<br/>08:00] -. starts it if no record .-> JOB
+    JOB[Daily job<br/>check, forecast, score]
+    TRAIN[Training on a PC<br/>EPA history, past weather] -- model, promoted by hand --> PRIV
+    JOB -- record first --> PRIV[(Private S3<br/>records, models)]
+    PRIV -- model, past forecasts --> JOB
+    JOB -- then publish --> PUB[(Public S3<br/>derived JSON)]
+    PUB --> PAGE[Live page]
 ```
 
 On day D, the daily job:

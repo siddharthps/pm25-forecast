@@ -125,6 +125,9 @@ with no scored rows still counts as a day, so a block never joins days more than
   closer). The variant had only the archive's short history, which the gap also holds.
 - **CV's years differ.** Each year's MAE moves with its smoke season; the standard errors show
   how much, and the paired rule is built for it.
+- **Some winners sat at the edge of their grid.** In some years, tuning chose the largest or
+  smallest value on offer for every family but ridge, so a wider grid might have done better.
+  No grid was changed after its results.
 - **The test reads one model.** Its result says how the chosen model does, not whether another
   variant would have done better on 2025.
 

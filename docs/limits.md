@@ -10,8 +10,8 @@ after a result.
 
 - **The test's CAMS bar is stronger than CAMS was live.** No as-issued CAMS forecast
   from 2025 survives, so the test scores the stitched history, which takes each hour from less
-  than half a day ahead; a real forecast at 06:00 for D+1 looks more than a day ahead. On live
-  days, the as-issued forecast's MAE minus the stitched history's was
+  than half a day ahead; a real forecast at 06:00 for D+1 looks more than a day ahead. On
+  days in 2026, the as-issued forecast's MAE minus the stitched history's was
   {{ results.cams_check.mae_gap }} µg/m³ ([data](data.md)). CAMS's test score is never
   adjusted. A model that only ties CAMS on the test may still beat the CAMS a user could have
   had; the live record, which saves CAMS as issued each morning, is the fair comparison.
@@ -31,7 +31,8 @@ after a result.
   the archived GFS forecasts rather than the live ones. Those rows are marked, and they feed
   only the first live forecasts' windows.
 - **Some test site-days have no label.** Durango Complex's hours from 2025-12-22 were
-  filed under a temporary site ID, and South Phoenix has no label from 2025-11-20. They are
+  filed under a temporary site ID, and South Phoenix has no label from 2025-11-20; other
+  unlabelled days had too few hours. They are
   counted, not scored, so the test year covers slightly fewer site-days at the year's end.
 
 ## How we know

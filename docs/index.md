@@ -6,14 +6,14 @@
 ## What AirWatch does
 
 Every morning at 06:00 Chicago time, AirWatch forecasts tomorrow's average level of fine
-particles (PM2.5) at each air monitor in the Phoenix metro area, and publishes it on
-[the live page](https://siddharthps.github.io/pm25-forecast/). Each forecast is saved once,
-before it goes public, then scored once the day's readings are in.
+particles (PM2.5) at {{ results.design.monitors }} air monitors in the Phoenix metro area, and
+publishes it on [the live page](https://siddharthps.github.io/pm25-forecast/). Each forecast is
+saved once, before it goes public, then scored once the day's readings are in.
 
 ## The answer
 
 The forecaster is **{{ model_name(results.headline.model) }}**, picked by a rule fixed before any
-result was seen. On 2025, a year set aside while it was built and checked once at the end, its
+result was seen. On 2025, a year set aside while it was built and read once at the end, its
 forecasts were off by {{ results.headline.test_mae }} µg/m³ on average. Against the simple ways
 of guessing tomorrow:
 
@@ -32,7 +32,7 @@ difference" otherwise. The rule was written down before any result.
 Since it took over on {{ results.live.model.first_day }}, the model has been scored on
 {{ results.live.model.days_scored }} days, off by {{ results.live.model.mae }} µg/m³ on average.
 Against {{ model_name("persistence", "short") }}:
-**{{ results.live.model_vs.persistence.verdict }}**.
+**{{ results.live.model_vs.persistence.verdict }}**, on one stretch of December.
 Before that, from {{ results.live.launch_period.first_day }}, the page published the simple
 guess, scored apart. [The live page](https://siddharthps.github.io/pm25-forecast/) shows
 today's numbers.
@@ -42,7 +42,6 @@ today's numbers.
 - The model learned from 2009–2024. Each year from {{ results.cv.first_year }} on was scored
   by a version trained only on the days before it.
 - The models to try, the scores and the rule for choosing were written down before any result.
-- 2025 was read once, by one script.
 
 ## How far to trust it
 
@@ -50,7 +49,8 @@ today's numbers.
   Sensitive Groups" or worse ([models](models.md)).
 - **Predicted weather:** it learned from measured weather but forecasts with predicted
   weather. Tried on a simpler model over the second half of 2024, that raised the average
-  error by {{ results.skew.weather_forecast_vs_observed_mae_gap }} µg/m³.
+  error by {{ results.skew.weather_forecast_vs_observed_mae_gap }} µg/m³. The scores
+  above include it.
 - **Provisional readings:** live scores use AirNow's provisional values, read once they stop
   changing; EPA's checked record replaces them later. Over 2019–2024, values of that kind
   differed from the checked record by {{ results.skew.airnow_vs_aqs_mae_gap }} µg/m³ on

@@ -8,8 +8,8 @@
 
 **The city.** Phoenix, chosen by a data check whose rules were fixed before any candidate's
 data was fetched. Chicago, Salt Lake City, Los Angeles and Phoenix were scored on
-coverage alone, never on a model result: enough monitors in both EPA sources, enough years
-of hourly history, enough complete days and enough bad-air days.
+coverage alone, never on a model result: enough monitors in both EPA sources, years
+of hourly history, complete days and bad-air days.
 Only Phoenix passed every rule, with {{ results.design.monitors }} qualifying monitors.
 
 **PM2.5 for training: EPA's Air Quality System (AQS).** AQS holds the checked, final record,
@@ -19,14 +19,15 @@ equivalent kind are used, the same kind that reports live, so a label and a live
 measure the same thing. Over the whole download, 2009 to the end of 2025, the
 validation report read {{ results.validation.aqs.rows_in }} hourly AQS rows, kept
 {{ results.validation.aqs.rows_kept }} and excluded
-{{ results.validation.aqs.rows_excluded }}. These are counts of readings, not of any forecast.
+{{ results.validation.aqs.rows_excluded }}.
 
 **PM2.5 live: AirNow.** AQS can't drive a live forecast: agencies file their data up to a
-quarter later. AirNow carries the same monitors hour by hour, provisionally. The
-same checks run inside every daily forecast, and a hard finding stops it before any record
-is written. On one day's run, 2026-11-23, the report read
+quarter later. AirNow carries the same monitors hour by hour, provisionally. Every
+daily forecast runs the checks below, except those that need outside site records, and a hard
+finding stops it before any record is written. On 2026-11-23, the report read
 {{ results.validation.airnow.rows_in }} AirNow rows, kept
-{{ results.validation.airnow.rows_kept }} and excluded {{ results.validation.airnow.rows_excluded }}.
+{{ results.validation.airnow.rows_kept }} and excluded {{ results.validation.airnow.rows_excluded
+}}.
 
 **Weather.** Training uses ECMWF's reanalysis, the weather as it was, rebuilt from
 observations; forecasting uses NOAA's GFS forecasts. Both come through Open-Meteo at each
@@ -43,11 +44,11 @@ fresher, so the test errs against the model.
 hour comes from the first half-day of some run, so on paper CAMS forecasts less than half a
 day ahead. A real CAMS forecast for D+1 at 06:00 looks more than a day ahead. No as-issued
 CAMS forecast from 2025 survives, so the test's CAMS bar is the stitched history, stronger
-than CAMS was live. On live days from {{ results.cams_check.first_day }} to
+than CAMS was live. From {{ results.cams_check.first_day }} to
 {{ results.cams_check.last_day }}, over {{ results.cams_check.monitor_days }} monitor-days
 scored against AirNow, the as-issued forecast's MAE minus the stitched history's was
-{{ results.cams_check.mae_gap }} µg/m³; CAMS's score is never adjusted by it. Each morning
-now, the daily job saves CAMS's forecast as issued, beside the forecast record, so the live
+{{ results.cams_check.mae_gap }} µg/m³. Each morning,
+the daily job saves CAMS's forecast as issued, beside the forecast record, so the live
 comparison is fair.
 
 ## How we know
@@ -55,14 +56,13 @@ comparison is fair.
 **Known at the issue time means published strictly before it.** A row stamped exactly
 at 06:00 isn't known at 06:00. AirNow rewrites each hourly file for hours after its hour, so
 the daily run drops and counts every row published later. The features and the CAMS
-save follow the same rule, and property tests check it.
+save do the same, and property tests check it.
 
-**Raw data is kept as received.** Downloads keep every reading. Judging happens
+**Raw data is kept as received.** Judging happens
 downstream, where every rule is visible: a guessed upper bound once blocked a real New
 Year's fireworks reading.
 
-**A validation report on every source.** It checks whole classes of problem,
-not single cases:
+**A validation report on every source,** by class of problem:
 
 | Class | What it catches |
 | --- | --- |
@@ -75,7 +75,8 @@ not single cases:
 | Units | AirNow rows in a unit other than µg/m³ |
 
 A fault in a source stops the run; a problem in some rows is reported, and the rule says
-whether they are kept.
+whether they are kept. Downloaded weather and CAMS files have their own report: missing or
+misdated hours, and values outside a physical range.
 
 **The daily record's edge cases.** A monitor without a valid day before D is left out
 of that day's forecast and listed in the record with its hour count, never filled from an
@@ -83,7 +84,7 @@ older day. With no monitor left, the run writes no record, so a retry can succee
 AirNow's files arrive.
 
 **The test year's inputs.** The 2025 feature table is built only inside the single
-test read, from the same sources: the archived GFS forecasts as issued, with a lead-in before
+test read, on the archived GFS forecasts as issued, with a lead-in before
 January, so the first windows hold forecast days, as live ones do.
 
 ## How far to trust it
@@ -95,10 +96,12 @@ January, so the first windows hold forecast days, as live ones do.
   forecast's own inputs, read earlier, may differ more.
 - **Site-days without a label in 2025.** From 2025-12-22, Durango Complex's hours
   were filed under a temporary second site ID, and South Phoenix has no label from 2025-11-20,
-  an outage. The test scores a site-day only where the site's own ID has a label, as
+  an outage. Other unlabelled days had too few hours. The test scores a site-day only
+  where the site's own ID has a label, as
   cross-validation does: those days are counted, not scored or borrowed.
-- **History depth.** Phoenix's hourly instruments began reporting between 2010 and 2012, so
-  the first development years hold fewer monitors than the last.
+- **History depth.** Most of these monitors' hourly records begin between 2010 and 2012, Casa
+  Grande's in 2015 and Hidden Valley's in 2016, so the early development years hold fewer
+  monitors than the last.
 
 ## Where to look next
 

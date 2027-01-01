@@ -7991,3 +7991,33 @@ numbers.
 3. **#34's rest:** each page against its "Built on" column, then the report's switch, at the
    owner's go only.
 4. **From 1 January:** #35's cost check for December.
+
+## 2026-12-31: #383 closed, and each page checked against its decisions (#383, #34) (CST, from 21:13)
+
+- **Start:** clock checked 21:13 CST (2027-01-01 03:13 UTC).
+
+### Done
+
+- **#383 closed:** the 12-31 06:00 CST run recorded 2027-01-01 (`tcn`, 10 monitors, no fallback,
+  one version). Its heartbeat event names Prefect 3.9.8; the day before's named 3.9.6.
+- **#34's page review:** every page read against its "Built on" decisions and `results.json`. No
+  number was wrong. Corrected: the relay's marker order, what Terraform holds, where its tests
+  run, an RMSE no page shows, the two monitors whose history starts in 2015 and 2016, which
+  checks the daily run skips, "each air monitor" and "live days". Added: the persistence
+  fallback, tuning winners at a grid's edge, the weather files' own checks, the other unlabelled
+  days. Status notes on D-005, D-009 and D-018.
+- **The phrase checks:** five now name the corrected claim; each failed on the old pages.
+
+### Traps
+
+- **A phrase test proves a phrase is there, not that its sentence is true:** the wrong marker order
+  sat in the sentence after D-089's phrase.
+- **The Prefect image tag moves (`3-python3.12`):** it became 3.10.0 on 12-30, hours before the run.
+  The record doesn't name Prefect's version; the run's heartbeat event does
+  (`prefect.version`), and it matched the lock.
+
+### Next
+
+1. **This branch's PR** (`34-page-review`) at the owner's go, the README read closely first.
+2. **#34's last box:** the report's switch, at the owner's go only.
+3. **#35's cost check** for December: due now.

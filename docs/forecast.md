@@ -5,15 +5,16 @@
 
 ## The answer
 
-**What is predicted.** Each morning, for each air monitor in the Phoenix metro area, AirWatch
-predicts tomorrow's mean PM2.5 in µg/m³ over the local calendar day. One model is
+**What is predicted.** Each morning, for each of {{ results.design.monitors }} air monitors in the
+Phoenix metro area, those that passed a [coverage check](data.md), AirWatch predicts
+tomorrow's mean PM2.5 in µg/m³ over the local calendar day. One model is
 pooled across all monitors: it learns from every monitor's history at once, and a monitor's
 identity is one of its inputs. The target is per monitor because a city-wide average changes
 meaning whenever a monitor opens or closes.
 
 **When.** The run starts at 06:00 Chicago time on day D and forecasts D+1. It may use
-only what existed before 06:00: complete observations up to the end of the day before, and the weather
-forecast run most recently published before then. Day D itself isn't over, so none of it is
+only what existed before 06:00: complete observations up to the end of the day before, and the
+weather forecast run most recently published before then. Day D itself isn't over, so none of it is
 used. The issue time follows the publisher's clock; Phoenix's day before has ended hours earlier.
 
 **A valid day.** A monitor's daily value is the mean of its hourly readings, with co-located
@@ -24,9 +25,9 @@ label nor a score.
 **How it is scored.** The headline metric is the mean absolute error (MAE): the average, over
 every monitor-day, of how far the forecast was from what happened, in µg/m³. PM2.5 is
 right-skewed, so a squared error would be ruled by a few smoke days; MAE reads as "off by this
-much on a typical day". The root mean squared error, a skill score against persistence (one
-minus the model's MAE over persistence's) and recall on days rated "Unhealthy for Sensitive
-Groups" or worse are reported beside it. None of them is used to choose a model.
+much on a typical day". A skill score against persistence (one minus the model's MAE over
+persistence's) and recall on days rated "Unhealthy for Sensitive Groups" or worse are reported
+beside it. Neither is used to choose a model.
 
 **The bars to beat.** {{ results.design.baselines }} baselines, each scored on the same rows
 as the model:

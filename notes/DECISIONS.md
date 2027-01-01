@@ -119,6 +119,8 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
   - SPEC § Key definitions sets a valid day at ≥ 18 of 24 hours, with POCs averaged per hour.
   - The local-day zone is the `city_tz` setting (T3, #7), fixed when T4 picks the city.
   - AQS's daily-record rules: settled by D-032 (labels from hourly data with this rule; T5).
+  - *2026-12-31 (#34):* the page's city figure is the highest monitor, by EPA's document, not the
+    median (D-036, 2026-11-19; this line was missed then).
 
 ---
 
@@ -269,6 +271,9 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
   skipped and listed, never filled from an older day): D-034.
   *Refined 2026-11-21 (D-045):* a reported-only 95% interval and verdict per baseline;
   the metrics and the selection are unchanged.
+  *Noted 2026-12-31 (#34):* RMSE is computed in every CV report but isn't in `results.json`, so
+  no page shows it, and the forecast page no longer says one does. Adding a 2025 RMSE now would
+  be a new test output after the single read (D-008).
   *Noted 2026-11-24 (D-052):* the CAMS history is stitched from each run's first 12 hours, so
   the test's CAMS bar is stronger than CAMS was live; the gap is measured and stated, the
   baseline unchanged.
@@ -512,6 +517,9 @@ Format: **ID · date · decision**, then *Why*, *Alternatives*, and *Status*.
   - Terraform 1.17.2 was installed in T0c (checksum and signature verified).
   - The first resources were applied in T3b (#8, PR #41): `hashicorp/aws` 6.73.0, with state in
     `pm25-forecast-tfstate-65bc08`.
+  - *2026-12-31 (#34):* made by hand, outside Terraform: the state bucket (T0c), the $5 budget
+    (notes/guides/PHASE0.md) and the three SSM parameters (D-041, D-058, D-089). The how-it-runs
+    page says so.
 
 ---
 

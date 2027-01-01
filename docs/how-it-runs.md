@@ -5,12 +5,13 @@
 
 ## The answer
 
-**The daily job.** A Prefect Cloud schedule starts the flow at 06:00 Chicago time on a free
-managed work pool. In order, it:
+**The daily job.** A Prefect Cloud schedule starts the flow at 06:00 Chicago time. In order, it:
 
 1. builds the day's feature rows with the training code and keeps them once;
 2. fetches AirNow, validates it, and stops on a hard finding before anything is written;
-3. forecasts D+1 with the promoted model, persistence beside it;
+3. forecasts D+1 with the promoted model, persistence beside it; if its inputs are
+   missing or its forecast fails, persistence is issued instead, the record says why, and the
+   run ends as failed;
 4. **records** the forecast in the private bucket with a create-only write, keyed by the
    target day, so a second run can't write a second record;
 5. only then **publishes** derived JSON to the public bucket;
@@ -20,11 +21,12 @@ managed work pool. In order, it:
 "Done" is that record in the private bucket, never a local file or Prefect's own run state.
 
 **The watchdog.** An AWS EventBridge schedule starts a small Lambda twice each
-morning. At the first check, a missing record triggers the Prefect deployment through its API,
-with an idempotency key for the day, so a repeated call returns the same run; at the second,
+morning. At the first check, a missing record triggers an email and the Prefect
+deployment through its API, with an idempotency key for the day, so a repeated call returns the
+same run; at the second,
 a still-missing record sends an email. It also relays flag files: each flag gets an
-email, and a drift or retrain flag a GitHub issue, at most once, since a done marker is
-written before each action and any existing issue is looked up first.
+email, and a drift or retrain flag a GitHub issue, at most once: an attempt marker is written
+before each action and a done marker after, and a retry first looks for an existing issue.
 
 **From training to the forecast.** Training runs on the author's PC, logged in
 MLflow, whose store is backed up to a versioned prefix of the private bucket. The headline's
@@ -44,10 +46,9 @@ the forecast; retraining stays a decision a person makes.
 **The public page.** A static page on GitHub Pages reads the public JSON. Its
 AQI follows EPA's technical document, with the area's value at its highest monitor. AirNow
 values are labelled preliminary, and the agencies, AirNow, Open-Meteo and CAMS are credited.
-A deploy needed a gate, opened at go-live.
 
-**Infrastructure.** Every AWS resource is in Terraform, with
-remote state in a versioned private bucket and tests that run on each plan. The private
+**Infrastructure.** AWS resources are in Terraform, except the budget, the stored keys and the
+bucket for Terraform's state, made by hand. Tests of the plan run in CI. The private
 bucket blocks all public access. The public one serves objects to anyone but lists them to no
 one, and the pipeline may only put JSON there and list it. The pipeline holds no AWS key:
 Prefect's identity token is exchanged for a role valid for an hour at most.
@@ -58,7 +59,7 @@ On 2026-12-23 the schedule was paused on purpose, so no run started at 06:00. At
 time the watchdog found no record for 2026-12-24, started the run itself and emailed that it
 had. That run recorded and published the forecast within minutes. At 09:00 the watchdog found
 the record and sent nothing. The private bucket, which keeps every version of a file, holds
-exactly one record for that day. The schedule was switched back on the same morning.
+exactly one record for that day.
 
 ## How we know
 

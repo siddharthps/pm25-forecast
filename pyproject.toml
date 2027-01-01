@@ -322,6 +322,7 @@ only_mutate = [
     "src/airwatch/weather/openmeteo.py",
     "src/airwatch/validation/report.py",
     "src/airwatch/devtools/docs_check.py",
+    "src/airwatch/devtools/readme.py",
 ]
 also_copy = [
     ".claude/",

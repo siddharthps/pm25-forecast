@@ -17,13 +17,16 @@ DECISIONS.md (D-118). One home per fact; other pages link to it.
 
 ## Readers
 
-The bottom line and the README are for anyone: plain words, no unexplained terms. The chapters
+The bottom line and the README's opening and results are for anyone: plain words, no unexplained
+terms. The rest of the README is for a technical reader (D-122). The chapters
 are for a technical reader, with each term defined at first use *(review)*.
 
 ## Numbers
 
 - **Never type a number into prose.** Each comes from `results/results.json` through a macro,
   such as `{{ results.design.variants }}`. A result that is still null shows *(pending)*.
+- **The README has no macros:** its tables are written from `results/` between markers by
+  `airwatch.devtools.readme`; a core test fails on a stale one or a typed number (D-122).
 - **Counts as words are numbers too:** "two" to "twelve" are banned in `docs/`
   (`styles/AirWatchDocs/NumberWords.yml`). "One" is allowed.
 - **Allowed as typed text:** dates, years, clock times, decision and task IDs, issue numbers,

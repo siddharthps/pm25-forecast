@@ -67,6 +67,7 @@ uv run python -m airwatch.evaluation.charts --pending  # write charts 2 to 4's p
 uv run --group docs zensical build --strict  # build docs/ into site_build/; fails on undefined macros, broken links or anchors
 uv run --group docs zensical serve     # preview at http://localhost:8000 while editing
 uv run python -m airwatch.devtools.docs_check  # typed numbers, unresolved macros, page length (D-022)
+uv run python -m airwatch.devtools.readme      # the README's result tables, rewritten from results/ (D-122); --check only compares; a core test fails on a stale table or a typed number
 uv run pre-commit run vale --all-files # the style sheet's banned words (notes/STYLE.md)
 ```
 

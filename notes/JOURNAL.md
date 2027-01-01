@@ -8007,6 +8007,8 @@ numbers.
   fallback, tuning winners at a grid's edge, the weather files' own checks, the other unlabelled
   days. Status notes on D-005, D-009 and D-018.
 - **The phrase checks:** five now name the corrected claim; each failed on the old pages.
+- **The README rewritten in depth (D-122),** at the owner's ask. Its tables are written from
+  `results/` by `airwatch.devtools.readme`, whose tests came first.
 
 ### Traps
 

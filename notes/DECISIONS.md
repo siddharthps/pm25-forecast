@@ -4819,6 +4819,30 @@ in `notes/OUTLINE.md`, the writing rules in `notes/STYLE.md`.
 
 ---
 
+## D-122 · 2026-12-31 · The README in depth, its figures written from `results/` (#34)
+
+- **Decision:**
+  1. **The README becomes the project's full front page** (owner's ask, 2026-12-31): the result
+     first, in plain words, then the method, the operations, the tests, the limits, the tools, a
+     quickstart and a map of the repo.
+  2. **It shows the headline figures** (the agent's, from point 1; the owner reviews it in the PR).
+     GitHub renders no macros, so `airwatch.devtools.readme` writes its tables between markers from
+     `results.json` and the bad-air chart's data. A core test fails on a stale table, or on a
+     number typed outside them.
+  3. **The quickstart's commands must all be in DEVELOPMENT.md,** their one home (D-043); a test
+     checks it.
+- **Why:** most readers of a repo open only its README. One that says to click through for the
+  result loses them. Written tables keep the rule that no figure is typed.
+- **Alternatives:** no figures, only links; figures typed by hand with a test comparing them (a
+  second copy to edit at each change); a template file rendered into the README (a second README
+  to keep in mind when editing).
+- **Page:** the README.
+- **Status:** Active. 2026-12-31. Refines D-022 (a short README) and D-044 (the README's reader:
+  its opening and results for anyone, the rest technical). D-116 and D-118 apply unchanged: it
+  names no earlier version and no decision ID.
+
+---
+
 ## Open questions (to settle, then move into a D-entry)
 
 - Further open items are listed in [SPEC.md](SPEC.md) § Open Questions.

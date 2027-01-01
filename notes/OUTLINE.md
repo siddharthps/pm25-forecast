@@ -65,6 +65,8 @@ at the owner's go. The switch, `REPORT_LIVE` in `pages.yml`, and the builder: D-
 
 ## The README
 
-What it is, the live link, and where to read on. It names no earlier version: v1 has one
-page, `docs/v1.md`, with no link to its code (D-002, D-116). It stays short and points to
-the bottom line.
+The project's front page, in depth (D-122): the result in plain words first, then for a technical
+reader why the scores can be trusted, how a day runs, the data, the models, the operations, the
+tests, the limits, the tools, a quickstart and a map of the repo. Its figures are written from
+`results/` by `airwatch.devtools.readme`. It names no earlier version: v1 has one page,
+`docs/v1.md`, with no link to its code (D-002, D-116). Detail stays on the pages it links to.

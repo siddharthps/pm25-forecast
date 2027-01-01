@@ -8,6 +8,7 @@ quickstart command that DEVELOPMENT.md, the commands' one home, doesn't have.
 import copy
 import json
 import re
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -84,7 +85,12 @@ def test_the_test_block_quotes_each_gap_interval_and_verdict(
 def test_a_pending_result_says_so(results: dict[str, Any], bad_air: dict[str, Any]) -> None:
     pending = copy.deepcopy(results)
     pending["headline"]["test_mae"] = None
-    assert "*(pending)*" in readme.blocks(pending, bad_air)["test"]
+    pending["test_vs"]["cams"] = dict.fromkeys(results["test_vs"]["cams"])
+    block = readme.blocks(pending, bad_air)["test"]
+    assert "***(pending)* µg/m³**" in block
+    cams = next(row for row in block.splitlines() if row.startswith("| CAMS |"))
+    assert cams.count("*(pending)*") == 5
+    assert "None" not in block
 
 
 def test_the_models_block_marks_the_headline_and_only_it(
@@ -106,14 +112,42 @@ def test_an_unclosed_block_is_refused() -> None:
         readme.fill("<!-- results:test -->\nold\n", {"test": "x"})
 
 
-def test_main_writes_then_finds_nothing_to_change(tmp_path: Any, capsys: Any) -> None:
+@pytest.fixture
+def page(tmp_path: Path) -> Path:
     (tmp_path / "results").mkdir()
     for name in (readme.RESULTS, readme.BAD_AIR):
         (tmp_path / name).write_bytes((ROOT / name).read_bytes())
-    page = tmp_path / "README.md"
-    page.write_bytes(b"# T\n\n<!-- results:test -->\nold\n<!-- /results -->\n")
+    path = tmp_path / "README.md"
+    path.write_bytes(b"# T\n\n<!-- results:test -->\nold\n<!-- /results -->\n")
+    return path
+
+
+def test_main_works_on_the_current_folder(page: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(page.parent)
+    assert readme.main([]) == 0
+    assert b"old" not in page.read_bytes()
+
+
+def test_main_refuses_a_broken_readme_and_leaves_it(
+    page: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    broken = b"<!-- results:nope -->\nold\n<!-- /results -->\n"
+    page.write_bytes(broken)
+    assert readme.main(["--root", str(page.parent)]) == 1
+    assert page.read_bytes() == broken
+    shown = capsys.readouterr()
+    assert "nope" in shown.err
+    assert shown.out == ""
+
+
+def test_main_writes_then_finds_nothing_to_change(
+    page: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     assert readme.main(["--root", str(tmp_path), "--check"]) == 1
     assert b"old" in page.read_bytes()
+    shown = capsys.readouterr()
+    assert "README.md" in shown.err
+    assert shown.out == ""
     assert readme.main(["--root", str(tmp_path)]) == 0
     written = page.read_bytes()
     assert b"old" not in written

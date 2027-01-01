@@ -8008,7 +8008,10 @@ numbers.
   days. Status notes on D-005, D-009 and D-018.
 - **The phrase checks:** five now name the corrected claim; each failed on the old pages.
 - **The README rewritten in depth (D-122),** at the owner's ask. Its tables are written from
-  `results/` by `airwatch.devtools.readme`, whose tests came first.
+  `results/` by `airwatch.devtools.readme`, whose tests came first. mutmut on GitHub (run
+  53082857366) left 27 survivors: 11 showed gaps, now tested (a pending verdict printed as
+  "None", the command with no options, a broken README refused, where errors print); 16 change
+  only help text, wording, an encoding's spelling or nothing (a wrap width, blanked text).
 
 ### Traps
 
